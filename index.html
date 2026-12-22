@@ -61,6 +61,42 @@
       <div class="player-shell">
         <div class="player-frame">
           <div id="yt-player"></div>
+          <aside class="scoreboard" id="scoreboard" aria-live="polite" aria-label="即時計分板">
+            <div class="scoreboard-header" id="scoreboard-header">比賽計分板</div>
+            <div class="scoreboard-body">
+              <div class="scoreboard-side">
+                <div class="scoreboard-row" id="scoreboard-row-a">
+                  <span class="scoreboard-marker team-a" aria-hidden="true"></span>
+                  <span class="scoreboard-names" id="scoreboard-names-a">—</span>
+                  <span class="scoreboard-serve" id="scoreboard-serve-a" hidden></span>
+                </div>
+                <div class="scoreboard-row" id="scoreboard-row-b">
+                  <span class="scoreboard-marker team-b" aria-hidden="true"></span>
+                  <span class="scoreboard-names" id="scoreboard-names-b">—</span>
+                  <span class="scoreboard-serve" id="scoreboard-serve-b" hidden></span>
+                </div>
+              </div>
+              <div class="scoreboard-col scoreboard-games" aria-label="局數">
+                <span id="scoreboard-games-a">0</span>
+                <span id="scoreboard-games-b">0</span>
+              </div>
+              <div class="scoreboard-col scoreboard-points" aria-label="比數">
+                <span id="scoreboard-points-a">0</span>
+                <span id="scoreboard-points-b">0</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+        <div class="player-toolbar">
+          <p class="chapter-now" id="chapter-now">目前播放：第 1 局</p>
+          <button type="button" class="btn btn-ghost scoreboard-toggle" id="btn-scoreboard-toggle" aria-pressed="true">隱藏計分板</button>
+        </div>
+        <div class="game-chapters" id="game-chapters" aria-label="全部分局分段列">
+          <div class="game-chapters-head">
+            <span>全部分局分段列</span>
+            <span class="game-chapters-hint">點選任一局即可從該局開始播放</span>
+          </div>
+          <div class="game-chapters-track" id="game-chapters-track" role="list"></div>
         </div>
         <div class="rally-banner" id="rally-banner" aria-live="polite">尚未選取回合</div>
         <div class="player-controls">
@@ -68,7 +104,7 @@
           <button type="button" class="btn btn-primary" id="btn-replay">重播此球</button>
           <button type="button" class="btn" id="btn-next">下一球</button>
         </div>
-        <p class="player-note" id="player-note">點選時間軸、回合標籤或播放按鈕，即可跳至該球發球前約 2 秒。</p>
+        <p class="player-note" id="player-note">點選分局分段列、時間軸、回合標籤或播放按鈕，即可跳至該球發球前約 2 秒。播放時時間軸上的紅色播放頭會跟著影片移動。</p>
       </div>
     </section>
 
