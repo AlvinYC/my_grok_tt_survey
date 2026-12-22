@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="桌球單場深度分析：依局數、發球與接發球篩選回合，並同步播放 YouTube 影片。" />
+  <title>桌球單場深度分析</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <p class="eyebrow">桌球單場深度分析</p>
+        <h1 id="page-title">載入比賽資料中…</h1>
+        <p class="meta-line" id="match-meta">正在讀取比賽清單</p>
+      </div>
+      <label class="match-picker">
+        <span>選擇比賽</span>
+        <select id="match-select" aria-label="選擇比賽"></select>
+      </label>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card filter-card" aria-labelledby="filter-heading">
+      <div class="section-head">
+        <h2 id="filter-heading">篩選條件</h2>
+        <p class="count-badge" id="match-count" aria-live="polite">符合條件：0 球</p>
+      </div>
+
+      <div class="preset-row" id="preset-row" role="group" aria-label="快速預設條件"></div>
+
+      <div class="filter-grid">
+        <label>
+          <span>局數</span>
+          <select id="f-game"></select>
+        </label>
+        <label>
+          <span>發球方</span>
+          <select id="f-server"></select>
+        </label>
+        <label>
+          <span>接發球方</span>
+          <select id="f-receiver"></select>
+        </label>
+        <label>
+          <span>發球方式</span>
+          <select id="f-type"></select>
+        </label>
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" class="btn btn-ghost" id="btn-reset">重設篩選</button>
+      </div>
+    </section>
+
+    <section class="player-section" aria-labelledby="player-heading">
+      <h2 id="player-heading" class="visually-hidden">比賽影片</h2>
+      <div class="player-shell">
+        <div class="player-frame">
+          <div id="yt-player"></div>
+        </div>
+        <div class="rally-banner" id="rally-banner" aria-live="polite">尚未選取回合</div>
+        <div class="player-controls">
+          <button type="button" class="btn" id="btn-prev">上一球</button>
+          <button type="button" class="btn btn-primary" id="btn-replay">重播此球</button>
+          <button type="button" class="btn" id="btn-next">下一球</button>
+        </div>
+        <p class="player-note" id="player-note">點選時間軸、回合標籤或播放按鈕，即可跳至該球發球前約 2 秒。</p>
+      </div>
+    </section>
+
+    <section class="card timeline-card" aria-labelledby="timeline-heading">
+      <div class="section-head">
+        <h2 id="timeline-heading">回合時間軸</h2>
+        <div class="legend">
+          <span><i class="dot fh"></i>正手發球</span>
+          <span><i class="dot bh"></i>反手發球</span>
+        </div>
+      </div>
+      <div class="timeline-svg-wrap">
+        <svg id="timeline-svg" role="img" aria-label="符合條件的回合時間軸"></svg>
+      </div>
+      <div class="chip-scroll" id="rally-chips" aria-label="可點選的回合標籤"></div>
+    </section>
+
+    <section class="card" aria-labelledby="stats-heading">
+      <div class="section-head">
+        <h2 id="stats-heading">發球統計摘要</h2>
+      </div>
+      <div class="stats-players" id="stats-players"></div>
+      <h3 class="subhead">各局摘要</h3>
+      <div class="game-cards" id="game-cards"></div>
+    </section>
+
+    <section class="card" aria-labelledby="list-heading">
+      <div class="section-head">
+        <h2 id="list-heading">回合列表</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>局數</th>
+              <th>球序</th>
+              <th>時間</th>
+              <th>發球方</th>
+              <th>接發球方</th>
+              <th>發球方式</th>
+              <th>比分</th>
+              <th>播放</th>
+            </tr>
+          </thead>
+          <tbody id="rally-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details class="card calib-drawer" id="calib-drawer">
+      <summary>比分校正（選用）</summary>
+      <p class="calib-help">多數推論比分信心偏低。可在此修正目前選取回合的得分方，並匯出更新後的 JSON。校正只會改動瀏覽器中的暫存資料，不會覆寫網站上的原始檔。</p>
+      <div id="calib-body"></div>
+    </details>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>資料來源為電腦視覺、骨架與語音辨識交叉分析結果。球員名稱僅顯示 Alvin、Howard、Bruce、Ike。</p>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
