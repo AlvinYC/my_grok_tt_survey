@@ -3,6 +3,7 @@
   "video_id": "kNCGdS3Kb8I",
   "video_url": "https://www.youtube.com/watch?v=kNCGdS3Kb8I",
   "title": "20261217-10 Alvin/Howard VS Bruce/Ike",
+  "serve_algo": "v2_pure_skeleton",
   "match_type": "doubles",
   "duration_sec": 1473,
   "duration_str": "24:33",
@@ -50,6 +51,119 @@
     "serve_stats_by_player": {
       "Alvin": {
         "total": 34,
+        "forehand": 3,
+        "backhand": 31,
+        "forehand_pct": 8.8,
+        "backhand_pct": 91.2
+      },
+      "Howard": {
+        "total": 16,
+        "forehand": 2,
+        "backhand": 14,
+        "forehand_pct": 12.5,
+        "backhand_pct": 87.5
+      },
+      "Bruce": {
+        "total": 30,
+        "forehand": 15,
+        "backhand": 15,
+        "forehand_pct": 50.0,
+        "backhand_pct": 50.0
+      },
+      "Ike": {
+        "total": 18,
+        "forehand": 3,
+        "backhand": 15,
+        "forehand_pct": 16.7,
+        "backhand_pct": 83.3
+      }
+    },
+    "matchup_matrix": {
+      "Alvin -> Bruce": 21,
+      "Alvin -> Ike": 13,
+      "Howard -> Bruce": 9,
+      "Howard -> Ike": 7,
+      "Bruce -> Alvin": 11,
+      "Bruce -> Howard": 19,
+      "Ike -> Alvin": 7,
+      "Ike -> Howard": 11
+    },
+    "score_confidence_counts": {
+      "high": 1,
+      "medium": 0,
+      "low": 97
+    },
+    "serve_type_confidence_counts": {
+      "high": 95,
+      "medium": 3,
+      "low": 0
+    },
+    "serve_algo": "v2_pure_skeleton",
+    "serve_win_rate_by_type": {
+      "Alvin": {
+        "forehand": {
+          "serves": 3,
+          "server_team_won": 2,
+          "win_pct": 66.7
+        },
+        "backhand": {
+          "serves": 31,
+          "server_team_won": 23,
+          "win_pct": 74.2
+        }
+      },
+      "Howard": {
+        "forehand": {
+          "serves": 2,
+          "server_team_won": 1,
+          "win_pct": 50.0
+        },
+        "backhand": {
+          "serves": 14,
+          "server_team_won": 10,
+          "win_pct": 71.4
+        }
+      },
+      "Bruce": {
+        "forehand": {
+          "serves": 15,
+          "server_team_won": 9,
+          "win_pct": 60.0
+        },
+        "backhand": {
+          "serves": 15,
+          "server_team_won": 15,
+          "win_pct": 100.0
+        }
+      },
+      "Ike": {
+        "forehand": {
+          "serves": 3,
+          "server_team_won": 3,
+          "win_pct": 100.0
+        },
+        "backhand": {
+          "serves": 15,
+          "server_team_won": 13,
+          "win_pct": 86.7
+        }
+      },
+      "ALL": {
+        "forehand": {
+          "serves": 23,
+          "server_team_won": 15,
+          "win_pct": 65.2
+        },
+        "backhand": {
+          "serves": 75,
+          "server_team_won": 61,
+          "win_pct": 81.3
+        }
+      }
+    },
+    "serve_stats_by_player_v1": {
+      "Alvin": {
+        "total": 34,
         "forehand": 11,
         "backhand": 23,
         "forehand_pct": 32.4,
@@ -77,26 +191,7 @@
         "backhand_pct": 61.1
       }
     },
-    "matchup_matrix": {
-      "Alvin -> Bruce": 21,
-      "Alvin -> Ike": 13,
-      "Howard -> Bruce": 9,
-      "Howard -> Ike": 7,
-      "Bruce -> Alvin": 11,
-      "Bruce -> Howard": 19,
-      "Ike -> Alvin": 7,
-      "Ike -> Howard": 11
-    },
-    "score_confidence_counts": {
-      "high": 1,
-      "medium": 0,
-      "low": 97
-    },
-    "serve_type_confidence_counts": {
-      "high": 87,
-      "medium": 5,
-      "low": 6
-    }
+    "serve_label_changes_v1_to_v2": 30
   },
   "games": [
     {
@@ -123,6 +218,36 @@
         "server_first": 0.75,
         "fixed_team_a_first": 0.75,
         "fixed_team_b_first": 0.75
+      },
+      "serve_stats_by_player": {
+        "Alvin": {
+          "total": 9,
+          "forehand": 1,
+          "backhand": 8,
+          "forehand_pct": 11.1,
+          "backhand_pct": 88.9
+        },
+        "Howard": {
+          "total": 4,
+          "forehand": 1,
+          "backhand": 3,
+          "forehand_pct": 25.0,
+          "backhand_pct": 75.0
+        },
+        "Bruce": {
+          "total": 9,
+          "forehand": 4,
+          "backhand": 5,
+          "forehand_pct": 44.4,
+          "backhand_pct": 55.6
+        },
+        "Ike": {
+          "total": 4,
+          "forehand": 0,
+          "backhand": 4,
+          "forehand_pct": 0.0,
+          "backhand_pct": 100.0
+        }
       }
     },
     {
@@ -149,6 +274,36 @@
         "server_first": 0.42,
         "fixed_team_a_first": 0.42,
         "fixed_team_b_first": 0.42
+      },
+      "serve_stats_by_player": {
+        "Alvin": {
+          "total": 5,
+          "forehand": 0,
+          "backhand": 5,
+          "forehand_pct": 0.0,
+          "backhand_pct": 100.0
+        },
+        "Howard": {
+          "total": 4,
+          "forehand": 1,
+          "backhand": 3,
+          "forehand_pct": 25.0,
+          "backhand_pct": 75.0
+        },
+        "Bruce": {
+          "total": 3,
+          "forehand": 2,
+          "backhand": 1,
+          "forehand_pct": 66.7,
+          "backhand_pct": 33.3
+        },
+        "Ike": {
+          "total": 4,
+          "forehand": 1,
+          "backhand": 3,
+          "forehand_pct": 25.0,
+          "backhand_pct": 75.0
+        }
       }
     },
     {
@@ -175,6 +330,36 @@
         "server_first": 0.63,
         "fixed_team_a_first": 0.63,
         "fixed_team_b_first": 0.63
+      },
+      "serve_stats_by_player": {
+        "Alvin": {
+          "total": 10,
+          "forehand": 2,
+          "backhand": 8,
+          "forehand_pct": 20.0,
+          "backhand_pct": 80.0
+        },
+        "Howard": {
+          "total": 2,
+          "forehand": 0,
+          "backhand": 2,
+          "forehand_pct": 0.0,
+          "backhand_pct": 100.0
+        },
+        "Bruce": {
+          "total": 7,
+          "forehand": 5,
+          "backhand": 2,
+          "forehand_pct": 71.4,
+          "backhand_pct": 28.6
+        },
+        "Ike": {
+          "total": 2,
+          "forehand": 0,
+          "backhand": 2,
+          "forehand_pct": 0.0,
+          "backhand_pct": 100.0
+        }
       }
     },
     {
@@ -201,6 +386,36 @@
         "server_first": 0.54,
         "fixed_team_a_first": 0.54,
         "fixed_team_b_first": 0.54
+      },
+      "serve_stats_by_player": {
+        "Alvin": {
+          "total": 6,
+          "forehand": 0,
+          "backhand": 6,
+          "forehand_pct": 0.0,
+          "backhand_pct": 100.0
+        },
+        "Howard": {
+          "total": 3,
+          "forehand": 0,
+          "backhand": 3,
+          "forehand_pct": 0.0,
+          "backhand_pct": 100.0
+        },
+        "Bruce": {
+          "total": 5,
+          "forehand": 2,
+          "backhand": 3,
+          "forehand_pct": 40.0,
+          "backhand_pct": 60.0
+        },
+        "Ike": {
+          "total": 5,
+          "forehand": 1,
+          "backhand": 4,
+          "forehand_pct": 20.0,
+          "backhand_pct": 80.0
+        }
       }
     },
     {
@@ -230,6 +445,36 @@
         "server_first": 5.42,
         "fixed_team_a_first": 5.42,
         "fixed_team_b_first": 5.42
+      },
+      "serve_stats_by_player": {
+        "Alvin": {
+          "total": 4,
+          "forehand": 0,
+          "backhand": 4,
+          "forehand_pct": 0.0,
+          "backhand_pct": 100.0
+        },
+        "Howard": {
+          "total": 3,
+          "forehand": 0,
+          "backhand": 3,
+          "forehand_pct": 0.0,
+          "backhand_pct": 100.0
+        },
+        "Bruce": {
+          "total": 6,
+          "forehand": 2,
+          "backhand": 4,
+          "forehand_pct": 33.3,
+          "backhand_pct": 66.7
+        },
+        "Ike": {
+          "total": 3,
+          "forehand": 1,
+          "backhand": 2,
+          "forehand_pct": 33.3,
+          "backhand_pct": 66.7
+        }
       }
     }
   ],
@@ -246,9 +491,12 @@
       "serve_time_str": "00:14",
       "server": "Alvin",
       "receiver": "Bruce",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.663,
+      "serve_fh_score_v1": 0.663,
       "server_visual_agree": true,
       "score_before": "0-0",
       "score_after": "1-0",
@@ -256,7 +504,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 14.514,
+      "serve_v2_fh_score": -1.034,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 2,
@@ -271,8 +522,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.191,
+      "serve_fh_score_v1": -1.191,
       "server_visual_agree": false,
       "score_before": "1-0",
       "score_after": "2-0",
@@ -280,7 +534,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 22.489,
+      "serve_v2_fh_score": -1.272,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 3,
@@ -295,8 +552,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.352,
+      "serve_fh_score_v1": -1.352,
       "server_visual_agree": true,
       "score_before": "2-0",
       "score_after": "2-1",
@@ -304,7 +564,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 34.968,
+      "serve_v2_fh_score": -1.256,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 4,
@@ -318,9 +581,12 @@
       "serve_time_str": "00:58",
       "server": "Bruce",
       "receiver": "Howard",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.657,
+      "serve_fh_score_v1": -1.657,
       "server_visual_agree": true,
       "score_before": "2-1",
       "score_after": "2-2",
@@ -328,7 +594,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 57.291,
+      "serve_v2_fh_score": 0.915,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 5,
@@ -343,8 +612,11 @@
       "server": "Howard",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.993,
+      "serve_fh_score_v1": -2.993,
       "server_visual_agree": false,
       "score_before": "2-2",
       "score_after": "3-2",
@@ -352,7 +624,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 73.006,
+      "serve_v2_fh_score": -2.259,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 6,
@@ -366,9 +641,12 @@
       "serve_time_str": "01:34",
       "server": "Ike",
       "receiver": "Alvin",
-      "serve_type": "正手發球",
-      "serve_type_confidence": "medium",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "medium",
       "serve_fh_score": 0.207,
+      "serve_fh_score_v1": 0.207,
       "server_visual_agree": false,
       "score_before": "3-2",
       "score_after": "3-3",
@@ -376,7 +654,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 7
+      "n_hits": 7,
+      "t_serve": 94.528,
+      "serve_v2_fh_score": -1.584,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 7,
@@ -390,9 +671,12 @@
       "serve_time_str": "01:40",
       "server": "Alvin",
       "receiver": "Bruce",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.665,
+      "serve_fh_score_v1": 0.665,
       "server_visual_agree": true,
       "score_before": "3-3",
       "score_after": "4-3",
@@ -400,7 +684,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 8
+      "n_hits": 8,
+      "t_serve": 99.9,
+      "serve_v2_fh_score": -1.312,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 8,
@@ -415,8 +702,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.41,
+      "serve_fh_score_v1": -1.41,
       "server_visual_agree": true,
       "score_before": "4-3",
       "score_after": "5-3",
@@ -424,7 +714,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 124.624,
+      "serve_v2_fh_score": -1.797,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 9,
@@ -439,8 +732,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.888,
+      "serve_fh_score_v1": -1.888,
       "server_visual_agree": false,
       "score_before": "5-3",
       "score_after": "5-4",
@@ -448,7 +744,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 138.305,
+      "serve_v2_fh_score": -1.405,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 10,
@@ -463,8 +762,11 @@
       "server": "Howard",
       "receiver": "Ike",
       "serve_type": "正手發球",
-      "serve_type_confidence": "high",
+      "serve_type_v1": "正手發球",
+      "serve_type_confidence": "medium",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.581,
+      "serve_fh_score_v1": 0.581,
       "server_visual_agree": true,
       "score_before": "5-4",
       "score_after": "6-4",
@@ -472,7 +774,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 13
+      "n_hits": 13,
+      "t_serve": 172.539,
+      "serve_v2_fh_score": 0.322,
+      "serve_v2_confidence": "medium"
     },
     {
       "rally_id": 11,
@@ -487,8 +792,11 @@
       "server": "Howard",
       "receiver": "Ike",
       "serve_type": "反手發球",
-      "serve_type_confidence": "medium",
+      "serve_type_v1": "反手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "medium",
       "serve_fh_score": -1.222,
+      "serve_fh_score_v1": -1.222,
       "server_visual_agree": true,
       "score_before": "6-4",
       "score_after": "7-4",
@@ -496,7 +804,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 187.421,
+      "serve_v2_fh_score": -1.834,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 12,
@@ -511,8 +822,11 @@
       "server": "Ike",
       "receiver": "Alvin",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.224,
+      "serve_fh_score_v1": -1.224,
       "server_visual_agree": true,
       "score_before": "7-4",
       "score_after": "7-5",
@@ -520,7 +834,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 7
+      "n_hits": 7,
+      "t_serve": 199.032,
+      "serve_v2_fh_score": -1.22,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 13,
@@ -535,8 +852,11 @@
       "server": "Ike",
       "receiver": "Alvin",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -0.686,
+      "serve_fh_score_v1": -0.686,
       "server_visual_agree": false,
       "score_before": "7-5",
       "score_after": "7-6",
@@ -544,7 +864,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 206.54,
+      "serve_v2_fh_score": -1.441,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 14,
@@ -558,9 +881,12 @@
       "serve_time_str": "03:45",
       "server": "Alvin",
       "receiver": "Bruce",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.475,
+      "serve_fh_score_v1": 0.475,
       "server_visual_agree": true,
       "score_before": "7-6",
       "score_after": "8-6",
@@ -568,7 +894,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 8
+      "n_hits": 8,
+      "t_serve": 225.091,
+      "serve_v2_fh_score": -1.234,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 15,
@@ -582,9 +911,12 @@
       "serve_time_str": "04:00",
       "server": "Alvin",
       "receiver": "Bruce",
-      "serve_type": "正手發球",
-      "serve_type_confidence": "low",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "low",
       "serve_fh_score": 0.0,
+      "serve_fh_score_v1": 0.0,
       "server_visual_agree": false,
       "score_before": "8-6",
       "score_after": "9-6",
@@ -592,7 +924,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 238.238,
+      "serve_v2_fh_score": -1.517,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 16,
@@ -606,9 +941,12 @@
       "serve_time_str": "04:16",
       "server": "Alvin",
       "receiver": "Bruce",
-      "serve_type": "正手發球",
-      "serve_type_confidence": "low",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "low",
       "serve_fh_score": 0.0,
+      "serve_fh_score_v1": 0.0,
       "server_visual_agree": true,
       "score_before": "9-6",
       "score_after": "10-6",
@@ -616,7 +954,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 255.288,
+      "serve_v2_fh_score": -1.594,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 17,
@@ -631,8 +972,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "正手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.634,
+      "serve_fh_score_v1": 0.634,
       "server_visual_agree": true,
       "score_before": "10-6",
       "score_after": "10-7",
@@ -640,7 +984,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 268.335,
+      "serve_v2_fh_score": 0.892,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 18,
@@ -655,8 +1002,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.743,
+      "serve_fh_score_v1": -1.743,
       "server_visual_agree": true,
       "score_before": "10-7",
       "score_after": "10-8",
@@ -664,7 +1014,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 17
+      "n_hits": 17,
+      "t_serve": 272.406,
+      "serve_v2_fh_score": -1.641,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 19,
@@ -678,9 +1031,12 @@
       "serve_time_str": "04:44",
       "server": "Bruce",
       "receiver": "Howard",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.417,
+      "serve_fh_score_v1": -1.417,
       "server_visual_agree": true,
       "score_before": "10-8",
       "score_after": "10-9",
@@ -688,7 +1044,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 9
+      "n_hits": 9,
+      "t_serve": 283.149,
+      "serve_v2_fh_score": 0.974,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 20,
@@ -703,8 +1062,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "反手發球",
-      "serve_type_confidence": "high",
+      "serve_type_v1": "反手發球",
+      "serve_type_confidence": "medium",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.441,
+      "serve_fh_score_v1": -1.441,
       "server_visual_agree": false,
       "score_before": "10-9",
       "score_after": "10-10",
@@ -712,7 +1074,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 291.291,
+      "serve_v2_fh_score": -0.088,
+      "serve_v2_confidence": "medium"
     },
     {
       "rally_id": 21,
@@ -727,8 +1092,11 @@
       "server": "Howard",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.13,
+      "serve_fh_score_v1": -2.13,
       "server_visual_agree": true,
       "score_before": "10-10",
       "score_after": "11-10",
@@ -736,7 +1104,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 297.364,
+      "serve_v2_fh_score": -2.202,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 22,
@@ -751,8 +1122,11 @@
       "server": "Ike",
       "receiver": "Alvin",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.398,
+      "serve_fh_score_v1": -1.398,
       "server_visual_agree": true,
       "score_before": "11-10",
       "score_after": "11-11",
@@ -760,7 +1134,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 304.905,
+      "serve_v2_fh_score": -1.435,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 23,
@@ -774,9 +1151,12 @@
       "serve_time_str": "05:10",
       "server": "Alvin",
       "receiver": "Bruce",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.484,
+      "serve_fh_score_v1": -1.484,
       "server_visual_agree": true,
       "score_before": "11-11",
       "score_after": "12-11",
@@ -784,7 +1164,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 309.342,
+      "serve_v2_fh_score": 0.766,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 24,
@@ -799,8 +1182,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "反手發球",
-      "serve_type_confidence": "medium",
+      "serve_type_v1": "反手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "medium",
       "serve_fh_score": -0.075,
+      "serve_fh_score_v1": -0.075,
       "server_visual_agree": false,
       "score_before": "12-11",
       "score_after": "13-11",
@@ -808,7 +1194,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 317.551,
+      "serve_v2_fh_score": -1.404,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 25,
@@ -823,8 +1212,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.816,
+      "serve_fh_score_v1": -1.816,
       "server_visual_agree": true,
       "score_before": "13-11",
       "score_after": "13-12",
@@ -832,7 +1224,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 14
+      "n_hits": 14,
+      "t_serve": 329.329,
+      "serve_v2_fh_score": -1.302,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 26,
@@ -847,8 +1242,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "正手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.594,
+      "serve_fh_score_v1": 0.594,
       "server_visual_agree": true,
       "score_before": "13-12",
       "score_after": "14-12",
@@ -856,7 +1254,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 12
+      "n_hits": 12,
+      "t_serve": 345.345,
+      "serve_v2_fh_score": 0.969,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 27,
@@ -870,9 +1271,12 @@
       "serve_time_str": "06:07",
       "server": "Alvin",
       "receiver": "Ike",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.652,
+      "serve_fh_score_v1": 0.652,
       "server_visual_agree": true,
       "score_before": "0-0",
       "score_after": "0-1",
@@ -880,7 +1284,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 366.666,
+      "serve_v2_fh_score": -1.326,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 28,
@@ -895,8 +1302,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.288,
+      "serve_fh_score_v1": -1.288,
       "server_visual_agree": true,
       "score_before": "0-1",
       "score_after": "1-1",
@@ -904,7 +1314,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 9
+      "n_hits": 9,
+      "t_serve": 383.316,
+      "serve_v2_fh_score": -1.692,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 29,
@@ -919,8 +1332,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.039,
+      "serve_fh_score_v1": -1.039,
       "server_visual_agree": true,
       "score_before": "1-1",
       "score_after": "1-2",
@@ -928,7 +1344,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 407.107,
+      "serve_v2_fh_score": -1.924,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 30,
@@ -943,8 +1362,11 @@
       "server": "Ike",
       "receiver": "Howard",
       "serve_type": "正手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 1.101,
+      "serve_fh_score_v1": 1.101,
       "server_visual_agree": true,
       "score_before": "1-2",
       "score_after": "1-3",
@@ -952,7 +1374,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 7
+      "n_hits": 7,
+      "t_serve": 420.22,
+      "serve_v2_fh_score": 0.803,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 31,
@@ -966,9 +1391,12 @@
       "serve_time_str": "07:15",
       "server": "Ike",
       "receiver": "Howard",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.764,
+      "serve_fh_score_v1": 0.764,
       "server_visual_agree": true,
       "score_before": "1-3",
       "score_after": "2-3",
@@ -976,7 +1404,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 10
+      "n_hits": 10,
+      "t_serve": 434.134,
+      "serve_v2_fh_score": -1.7,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 32,
@@ -991,8 +1422,11 @@
       "server": "Howard",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.704,
+      "serve_fh_score_v1": -1.704,
       "server_visual_agree": false,
       "score_before": "2-3",
       "score_after": "2-4",
@@ -1000,7 +1434,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 8
+      "n_hits": 8,
+      "t_serve": 445.679,
+      "serve_v2_fh_score": -0.736,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 33,
@@ -1015,8 +1452,11 @@
       "server": "Howard",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.219,
+      "serve_fh_score_v1": -1.219,
       "server_visual_agree": true,
       "score_before": "2-4",
       "score_after": "2-5",
@@ -1024,7 +1464,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 26
+      "n_hits": 26,
+      "t_serve": 455.088,
+      "serve_v2_fh_score": -0.567,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 34,
@@ -1039,8 +1482,11 @@
       "server": "Bruce",
       "receiver": "Alvin",
       "serve_type": "正手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.716,
+      "serve_fh_score_v1": 0.716,
       "server_visual_agree": true,
       "score_before": "2-5",
       "score_after": "2-6",
@@ -1048,7 +1494,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 8
+      "n_hits": 8,
+      "t_serve": 477.844,
+      "serve_v2_fh_score": 1.115,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 35,
@@ -1063,8 +1512,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.938,
+      "serve_fh_score_v1": -1.938,
       "server_visual_agree": true,
       "score_before": "2-6",
       "score_after": "3-6",
@@ -1072,7 +1524,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 493.126,
+      "serve_v2_fh_score": -0.481,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 36,
@@ -1087,8 +1542,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.273,
+      "serve_fh_score_v1": -1.273,
       "server_visual_agree": true,
       "score_before": "3-6",
       "score_after": "3-7",
@@ -1096,7 +1554,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 502.969,
+      "serve_v2_fh_score": -0.423,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 37,
@@ -1111,8 +1572,11 @@
       "server": "Ike",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.39,
+      "serve_fh_score_v1": -1.39,
       "server_visual_agree": true,
       "score_before": "3-7",
       "score_after": "3-8",
@@ -1120,7 +1584,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 17
+      "n_hits": 17,
+      "t_serve": 526.993,
+      "serve_v2_fh_score": -1.449,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 38,
@@ -1135,8 +1602,11 @@
       "server": "Ike",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.595,
+      "serve_fh_score_v1": -1.595,
       "server_visual_agree": true,
       "score_before": "3-8",
       "score_after": "4-8",
@@ -1144,7 +1614,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 9
+      "n_hits": 9,
+      "t_serve": 546.546,
+      "serve_v2_fh_score": -2.017,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 39,
@@ -1159,8 +1632,11 @@
       "server": "Howard",
       "receiver": "Bruce",
       "serve_type": "正手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.655,
+      "serve_fh_score_v1": 0.655,
       "server_visual_agree": false,
       "score_before": "4-8",
       "score_after": "4-9",
@@ -1168,7 +1644,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 561.361,
+      "serve_v2_fh_score": 0.821,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 40,
@@ -1183,8 +1662,11 @@
       "server": "Howard",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -3.555,
+      "serve_fh_score_v1": -3.555,
       "server_visual_agree": false,
       "score_before": "4-9",
       "score_after": "4-10",
@@ -1192,7 +1674,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 589.222,
+      "serve_v2_fh_score": -1.091,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 41,
@@ -1206,9 +1691,12 @@
       "serve_time_str": "10:03",
       "server": "Bruce",
       "receiver": "Alvin",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.523,
+      "serve_fh_score_v1": -1.523,
       "server_visual_agree": false,
       "score_before": "4-10",
       "score_after": "5-10",
@@ -1216,7 +1704,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 20
+      "n_hits": 20,
+      "t_serve": 603.002,
+      "serve_v2_fh_score": 0.975,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 42,
@@ -1230,9 +1721,12 @@
       "serve_time_str": "10:22",
       "server": "Bruce",
       "receiver": "Alvin",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.523,
+      "serve_fh_score_v1": 0.523,
       "server_visual_agree": false,
       "score_before": "5-10",
       "score_after": "5-11",
@@ -1240,7 +1734,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 7
+      "n_hits": 7,
+      "t_serve": 622.455,
+      "serve_v2_fh_score": -0.991,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 43,
@@ -1255,8 +1752,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.031,
+      "serve_fh_score_v1": -2.031,
       "server_visual_agree": true,
       "score_before": "0-0",
       "score_after": "1-0",
@@ -1264,7 +1764,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 8
+      "n_hits": 8,
+      "t_serve": 638.805,
+      "serve_v2_fh_score": -1.368,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 44,
@@ -1279,8 +1782,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.519,
+      "serve_fh_score_v1": -2.519,
       "server_visual_agree": true,
       "score_before": "1-0",
       "score_after": "1-1",
@@ -1288,7 +1794,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 652.252,
+      "serve_v2_fh_score": -1.764,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 45,
@@ -1302,9 +1811,12 @@
       "serve_time_str": "11:04",
       "server": "Bruce",
       "receiver": "Howard",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.29,
+      "serve_fh_score_v1": -1.29,
       "server_visual_agree": false,
       "score_before": "1-1",
       "score_after": "2-1",
@@ -1312,7 +1824,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 8
+      "n_hits": 8,
+      "t_serve": 662.428,
+      "serve_v2_fh_score": 0.918,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 46,
@@ -1326,9 +1841,12 @@
       "serve_time_str": "11:16",
       "server": "Bruce",
       "receiver": "Howard",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.388,
+      "serve_fh_score_v1": -1.388,
       "server_visual_agree": true,
       "score_before": "2-1",
       "score_after": "2-2",
@@ -1336,7 +1854,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 675.642,
+      "serve_v2_fh_score": 0.849,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 47,
@@ -1351,8 +1872,11 @@
       "server": "Howard",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.774,
+      "serve_fh_score_v1": -2.774,
       "server_visual_agree": true,
       "score_before": "2-2",
       "score_after": "3-2",
@@ -1360,7 +1884,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 692.992,
+      "serve_v2_fh_score": -1.722,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 48,
@@ -1375,8 +1902,11 @@
       "server": "Ike",
       "receiver": "Alvin",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -0.231,
+      "serve_fh_score_v1": -0.231,
       "server_visual_agree": false,
       "score_before": "3-2",
       "score_after": "3-3",
@@ -1384,7 +1914,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 698.631,
+      "serve_v2_fh_score": -1.68,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 49,
@@ -1399,8 +1932,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "正手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.774,
+      "serve_fh_score_v1": 0.774,
       "server_visual_agree": false,
       "score_before": "3-3",
       "score_after": "4-3",
@@ -1408,7 +1944,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 702.702,
+      "serve_v2_fh_score": 0.577,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 50,
@@ -1423,8 +1962,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.468,
+      "serve_fh_score_v1": -1.468,
       "server_visual_agree": true,
       "score_before": "4-3",
       "score_after": "4-4",
@@ -1432,7 +1974,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 7
+      "n_hits": 7,
+      "t_serve": 713.947,
+      "serve_v2_fh_score": -1.753,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 51,
@@ -1446,9 +1991,12 @@
       "serve_time_str": "12:09",
       "server": "Alvin",
       "receiver": "Bruce",
-      "serve_type": "正手發球",
-      "serve_type_confidence": "low",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "low",
       "serve_fh_score": 0.1,
+      "serve_fh_score_v1": 0.1,
       "server_visual_agree": true,
       "score_before": "4-4",
       "score_after": "5-4",
@@ -1456,7 +2004,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 729.128,
+      "serve_v2_fh_score": -1.566,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 52,
@@ -1470,9 +2021,12 @@
       "serve_time_str": "12:46",
       "server": "Bruce",
       "receiver": "Howard",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -0.342,
+      "serve_fh_score_v1": -0.342,
       "server_visual_agree": true,
       "score_before": "5-4",
       "score_after": "6-4",
@@ -1480,7 +2034,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 765.031,
+      "serve_v2_fh_score": 0.932,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 53,
@@ -1495,8 +2052,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.59,
+      "serve_fh_score_v1": -1.59,
       "server_visual_agree": true,
       "score_before": "6-4",
       "score_after": "6-5",
@@ -1504,7 +2064,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 769.836,
+      "serve_v2_fh_score": -1.084,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 54,
@@ -1519,8 +2082,11 @@
       "server": "Howard",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.495,
+      "serve_fh_score_v1": -1.495,
       "server_visual_agree": false,
       "score_before": "6-5",
       "score_after": "7-5",
@@ -1528,7 +2094,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 11
+      "n_hits": 11,
+      "t_serve": 793.993,
+      "serve_v2_fh_score": -2.451,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 55,
@@ -1543,8 +2112,11 @@
       "server": "Ike",
       "receiver": "Alvin",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.762,
+      "serve_fh_score_v1": -2.762,
       "server_visual_agree": false,
       "score_before": "7-5",
       "score_after": "7-6",
@@ -1552,7 +2124,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 8
+      "n_hits": 8,
+      "t_serve": 804.07,
+      "serve_v2_fh_score": -1.195,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 56,
@@ -1566,9 +2141,12 @@
       "serve_time_str": "13:37",
       "server": "Alvin",
       "receiver": "Bruce",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.543,
+      "serve_fh_score_v1": 0.543,
       "server_visual_agree": true,
       "score_before": "7-6",
       "score_after": "8-6",
@@ -1576,7 +2154,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 10
+      "n_hits": 10,
+      "t_serve": 815.882,
+      "serve_v2_fh_score": -1.217,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 57,
@@ -1590,9 +2171,12 @@
       "serve_time_str": "13:46",
       "server": "Alvin",
       "receiver": "Bruce",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.163,
+      "serve_fh_score_v1": -2.163,
       "server_visual_agree": false,
       "score_before": "8-6",
       "score_after": "8-7",
@@ -1600,7 +2184,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 825.391,
+      "serve_v2_fh_score": 1.485,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 58,
@@ -1615,8 +2202,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.543,
+      "serve_fh_score_v1": -1.543,
       "server_visual_agree": true,
       "score_before": "8-7",
       "score_after": "9-7",
@@ -1624,7 +2214,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 836.702,
+      "serve_v2_fh_score": -3.054,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 59,
@@ -1639,8 +2232,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.633,
+      "serve_fh_score_v1": -1.633,
       "server_visual_agree": true,
       "score_before": "9-7",
       "score_after": "9-8",
@@ -1648,7 +2244,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 849.515,
+      "serve_v2_fh_score": -1.697,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 60,
@@ -1663,8 +2262,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.85,
+      "serve_fh_score_v1": -1.85,
       "server_visual_agree": true,
       "score_before": "9-8",
       "score_after": "10-8",
@@ -1672,7 +2274,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 854.821,
+      "serve_v2_fh_score": -2.419,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 61,
@@ -1687,8 +2292,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -0.29,
+      "serve_fh_score_v1": -0.29,
       "server_visual_agree": true,
       "score_before": "10-8",
       "score_after": "10-9",
@@ -1696,7 +2304,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 859.959,
+      "serve_v2_fh_score": -1.46,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 62,
@@ -1710,9 +2321,12 @@
       "serve_time_str": "14:30",
       "server": "Bruce",
       "receiver": "Howard",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.283,
+      "serve_fh_score_v1": -1.283,
       "server_visual_agree": true,
       "score_before": "10-9",
       "score_after": "11-9",
@@ -1720,7 +2334,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 8
+      "n_hits": 8,
+      "t_serve": 869.302,
+      "serve_v2_fh_score": 1.026,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 63,
@@ -1734,9 +2351,12 @@
       "serve_time_str": "14:41",
       "server": "Bruce",
       "receiver": "Howard",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.958,
+      "serve_fh_score_v1": -1.958,
       "server_visual_agree": true,
       "score_before": "11-9",
       "score_after": "11-9",
@@ -1744,7 +2364,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 880.913,
+      "serve_v2_fh_score": 0.865,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 64,
@@ -1758,9 +2381,12 @@
       "serve_time_str": "14:53",
       "server": "Bruce",
       "receiver": "Alvin",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.836,
+      "serve_fh_score_v1": 0.836,
       "server_visual_agree": false,
       "score_before": "0-0",
       "score_after": "0-1",
@@ -1768,7 +2394,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 892.558,
+      "serve_v2_fh_score": -1.88,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 65,
@@ -1783,8 +2412,11 @@
       "server": "Bruce",
       "receiver": "Alvin",
       "serve_type": "正手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.377,
+      "serve_fh_score_v1": 0.377,
       "server_visual_agree": true,
       "score_before": "0-1",
       "score_after": "0-2",
@@ -1792,7 +2424,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 899.799,
+      "serve_v2_fh_score": 1.114,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 66,
@@ -1807,8 +2442,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.072,
+      "serve_fh_score_v1": -2.072,
       "server_visual_agree": true,
       "score_before": "0-2",
       "score_after": "0-3",
@@ -1816,7 +2454,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 27
+      "n_hits": 27,
+      "t_serve": 911.11,
+      "serve_v2_fh_score": -2.067,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 67,
@@ -1831,8 +2472,11 @@
       "server": "Ike",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.167,
+      "serve_fh_score_v1": -1.167,
       "server_visual_agree": true,
       "score_before": "0-3",
       "score_after": "0-4",
@@ -1840,7 +2484,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 961.194,
+      "serve_v2_fh_score": -2.108,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 68,
@@ -1855,8 +2502,11 @@
       "server": "Ike",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.161,
+      "serve_fh_score_v1": -2.161,
       "server_visual_agree": false,
       "score_before": "0-4",
       "score_after": "0-5",
@@ -1864,7 +2514,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 983.783,
+      "serve_v2_fh_score": -1.22,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 69,
@@ -1879,8 +2532,11 @@
       "server": "Howard",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.629,
+      "serve_fh_score_v1": -1.629,
       "server_visual_agree": false,
       "score_before": "0-5",
       "score_after": "1-5",
@@ -1888,7 +2544,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 990.389,
+      "serve_v2_fh_score": -0.422,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 70,
@@ -1902,9 +2561,12 @@
       "serve_time_str": "16:43",
       "server": "Bruce",
       "receiver": "Alvin",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.431,
+      "serve_fh_score_v1": -1.431,
       "server_visual_agree": true,
       "score_before": "1-5",
       "score_after": "1-6",
@@ -1912,7 +2574,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 7
+      "n_hits": 7,
+      "t_serve": 1002.768,
+      "serve_v2_fh_score": 1.124,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 71,
@@ -1927,8 +2592,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.47,
+      "serve_fh_score_v1": -1.47,
       "server_visual_agree": true,
       "score_before": "1-6",
       "score_after": "2-6",
@@ -1936,7 +2604,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 1029.428,
+      "serve_v2_fh_score": -0.257,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 72,
@@ -1951,8 +2622,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -0.469,
+      "serve_fh_score_v1": -0.469,
       "server_visual_agree": true,
       "score_before": "2-6",
       "score_after": "3-6",
@@ -1960,7 +2634,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 1040.506,
+      "serve_v2_fh_score": -0.43,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 73,
@@ -1975,8 +2652,11 @@
       "server": "Ike",
       "receiver": "Howard",
       "serve_type": "正手發球",
-      "serve_type_confidence": "low",
+      "serve_type_v1": "正手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "low",
       "serve_fh_score": 0.0,
+      "serve_fh_score_v1": 0.0,
       "server_visual_agree": true,
       "score_before": "3-6",
       "score_after": "3-7",
@@ -1984,7 +2664,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 14
+      "n_hits": 14,
+      "t_serve": 1054.754,
+      "serve_v2_fh_score": 1.291,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 74,
@@ -1999,8 +2682,11 @@
       "server": "Howard",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.116,
+      "serve_fh_score_v1": -1.116,
       "server_visual_agree": true,
       "score_before": "3-7",
       "score_after": "4-7",
@@ -2008,7 +2694,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 1070.336,
+      "serve_v2_fh_score": -1.169,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 75,
@@ -2022,9 +2711,12 @@
       "serve_time_str": "18:04",
       "server": "Bruce",
       "receiver": "Alvin",
-      "serve_type": "正手發球",
-      "serve_type_confidence": "low",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "low",
       "serve_fh_score": 0.0,
+      "serve_fh_score_v1": 0.0,
       "server_visual_agree": true,
       "score_before": "4-7",
       "score_after": "4-8",
@@ -2032,7 +2724,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 1084.517,
+      "serve_v2_fh_score": -2.135,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 76,
@@ -2047,8 +2742,11 @@
       "server": "Bruce",
       "receiver": "Alvin",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.478,
+      "serve_fh_score_v1": -1.478,
       "server_visual_agree": true,
       "score_before": "4-8",
       "score_after": "4-9",
@@ -2056,7 +2754,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 1095.528,
+      "serve_v2_fh_score": -0.27,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 77,
@@ -2071,8 +2772,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.801,
+      "serve_fh_score_v1": -1.801,
       "server_visual_agree": true,
       "score_before": "4-9",
       "score_after": "5-9",
@@ -2080,7 +2784,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 1103.469,
+      "serve_v2_fh_score": -1.461,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 78,
@@ -2095,8 +2802,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.954,
+      "serve_fh_score_v1": -1.954,
       "server_visual_agree": true,
       "score_before": "5-9",
       "score_after": "6-9",
@@ -2104,7 +2814,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 1111.177,
+      "serve_v2_fh_score": -1.483,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 79,
@@ -2119,8 +2832,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.354,
+      "serve_fh_score_v1": -1.354,
       "server_visual_agree": false,
       "score_before": "6-9",
       "score_after": "7-9",
@@ -2128,7 +2844,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 8
+      "n_hits": 8,
+      "t_serve": 1122.321,
+      "serve_v2_fh_score": -1.393,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 80,
@@ -2143,8 +2862,11 @@
       "server": "Ike",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.441,
+      "serve_fh_score_v1": -1.441,
       "server_visual_agree": true,
       "score_before": "7-9",
       "score_after": "7-10",
@@ -2152,7 +2874,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 1137.403,
+      "serve_v2_fh_score": -1.686,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 81,
@@ -2166,9 +2891,12 @@
       "serve_time_str": "19:28",
       "server": "Ike",
       "receiver": "Howard",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.341,
+      "serve_fh_score_v1": 0.341,
       "server_visual_agree": true,
       "score_before": "7-10",
       "score_after": "7-11",
@@ -2176,7 +2904,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 1166.666,
+      "serve_v2_fh_score": -2.93,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 82,
@@ -2191,8 +2922,11 @@
       "server": "Howard",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.568,
+      "serve_fh_score_v1": -1.568,
       "server_visual_agree": true,
       "score_before": "7-11",
       "score_after": "8-11",
@@ -2200,7 +2934,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 1179.278,
+      "serve_v2_fh_score": -0.503,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 83,
@@ -2215,8 +2952,11 @@
       "server": "Alvin",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.603,
+      "serve_fh_score_v1": -2.603,
       "server_visual_agree": true,
       "score_before": "0-0",
       "score_after": "0-1",
@@ -2224,7 +2964,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 1189.655,
+      "serve_v2_fh_score": -0.855,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 84,
@@ -2239,8 +2982,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.993,
+      "serve_fh_score_v1": -1.993,
       "server_visual_agree": true,
       "score_before": "0-1",
       "score_after": "0-2",
@@ -2248,7 +2994,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 1210.009,
+      "serve_v2_fh_score": -1.679,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 85,
@@ -2263,8 +3012,11 @@
       "server": "Bruce",
       "receiver": "Howard",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.032,
+      "serve_fh_score_v1": -1.032,
       "server_visual_agree": true,
       "score_before": "0-2",
       "score_after": "0-3",
@@ -2272,7 +3024,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 1224.39,
+      "serve_v2_fh_score": -1.199,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 86,
@@ -2286,9 +3041,12 @@
       "serve_time_str": "20:37",
       "server": "Bruce",
       "receiver": "Howard",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.331,
+      "serve_fh_score_v1": -1.331,
       "server_visual_agree": true,
       "score_before": "0-3",
       "score_after": "0-4",
@@ -2296,7 +3054,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 6
+      "n_hits": 6,
+      "t_serve": 1236.535,
+      "serve_v2_fh_score": 0.943,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 87,
@@ -2311,8 +3072,11 @@
       "server": "Howard",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.668,
+      "serve_fh_score_v1": -1.668,
       "server_visual_agree": false,
       "score_before": "0-4",
       "score_after": "1-4",
@@ -2320,7 +3084,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 1244.91,
+      "serve_v2_fh_score": -1.716,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 88,
@@ -2335,8 +3102,11 @@
       "server": "Ike",
       "receiver": "Alvin",
       "serve_type": "反手發球",
-      "serve_type_confidence": "medium",
+      "serve_type_v1": "反手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "medium",
       "serve_fh_score": -0.064,
+      "serve_fh_score_v1": -0.064,
       "server_visual_agree": true,
       "score_before": "1-4",
       "score_after": "1-5",
@@ -2344,7 +3114,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 3
+      "n_hits": 3,
+      "t_serve": 1257.156,
+      "serve_v2_fh_score": -1.345,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 89,
@@ -2358,9 +3131,12 @@
       "serve_time_str": "21:28",
       "server": "Alvin",
       "receiver": "Bruce",
-      "serve_type": "正手發球",
-      "serve_type_confidence": "low",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "low",
       "serve_fh_score": 0.0,
+      "serve_fh_score_v1": 0.0,
       "server_visual_agree": true,
       "score_before": "1-5",
       "score_after": "2-5",
@@ -2368,7 +3144,10 @@
       "score_source": "rule_anchor_5pt_swap",
       "score_confidence": "high",
       "asr_cue": "第5局5分換邊",
-      "n_hits": 14
+      "n_hits": 14,
+      "t_serve": 1287.353,
+      "serve_v2_fh_score": -1.27,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 90,
@@ -2383,8 +3162,11 @@
       "server": "Bruce",
       "receiver": "Alvin",
       "serve_type": "正手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.995,
+      "serve_fh_score_v1": 0.995,
       "server_visual_agree": false,
       "score_before": "2-5",
       "score_after": "2-6",
@@ -2392,7 +3174,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 1330.663,
+      "serve_v2_fh_score": 0.517,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 91,
@@ -2407,8 +3192,11 @@
       "server": "Bruce",
       "receiver": "Alvin",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.259,
+      "serve_fh_score_v1": -1.259,
       "server_visual_agree": true,
       "score_before": "2-6",
       "score_after": "2-7",
@@ -2416,7 +3204,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 13
+      "n_hits": 13,
+      "t_serve": 1357.857,
+      "serve_v2_fh_score": -0.36,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 92,
@@ -2431,8 +3222,11 @@
       "server": "Howard",
       "receiver": "Bruce",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.241,
+      "serve_fh_score_v1": -1.241,
       "server_visual_agree": false,
       "score_before": "2-7",
       "score_after": "2-8",
@@ -2440,7 +3234,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 9
+      "n_hits": 9,
+      "t_serve": 1372.438,
+      "serve_v2_fh_score": -1.488,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 93,
@@ -2454,9 +3251,12 @@
       "serve_time_str": "23:01",
       "server": "Ike",
       "receiver": "Howard",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.697,
+      "serve_fh_score_v1": 0.697,
       "server_visual_agree": true,
       "score_before": "2-8",
       "score_after": "2-9",
@@ -2464,7 +3264,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 1379.378,
+      "serve_v2_fh_score": -0.597,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 94,
@@ -2478,9 +3281,12 @@
       "serve_time_str": "23:11",
       "server": "Alvin",
       "receiver": "Ike",
-      "serve_type": "正手發球",
-      "serve_type_confidence": "medium",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
+      "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "medium",
       "serve_fh_score": 0.183,
+      "serve_fh_score_v1": 0.183,
       "server_visual_agree": true,
       "score_before": "2-9",
       "score_after": "3-9",
@@ -2488,7 +3294,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 10
+      "n_hits": 10,
+      "t_serve": 1391.423,
+      "serve_v2_fh_score": -1.972,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 95,
@@ -2503,8 +3312,11 @@
       "server": "Alvin",
       "receiver": "Ike",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -1.532,
+      "serve_fh_score_v1": -1.532,
       "server_visual_agree": true,
       "score_before": "3-9",
       "score_after": "4-9",
@@ -2512,7 +3324,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 4
+      "n_hits": 4,
+      "t_serve": 1405.304,
+      "serve_v2_fh_score": -0.313,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 96,
@@ -2527,8 +3342,11 @@
       "server": "Bruce",
       "receiver": "Alvin",
       "serve_type": "反手發球",
+      "serve_type_v1": "反手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": -2.198,
+      "serve_fh_score_v1": -2.198,
       "server_visual_agree": false,
       "score_before": "4-9",
       "score_after": "4-10",
@@ -2536,7 +3354,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 1425.124,
+      "serve_v2_fh_score": -1.45,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 97,
@@ -2550,9 +3371,12 @@
       "serve_time_str": "24:06",
       "server": "Howard",
       "receiver": "Bruce",
-      "serve_type": "正手發球",
+      "serve_type": "反手發球",
+      "serve_type_v1": "正手發球",
       "serve_type_confidence": "high",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.855,
+      "serve_fh_score_v1": 0.855,
       "server_visual_agree": true,
       "score_before": "4-10",
       "score_after": "5-10",
@@ -2560,7 +3384,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 5
+      "n_hits": 5,
+      "t_serve": 1445.811,
+      "serve_v2_fh_score": -1.302,
+      "serve_v2_confidence": "high"
     },
     {
       "rally_id": 98,
@@ -2575,8 +3402,11 @@
       "server": "Ike",
       "receiver": "Howard",
       "serve_type": "正手發球",
-      "serve_type_confidence": "high",
+      "serve_type_v1": "正手發球",
+      "serve_type_confidence": "medium",
+      "serve_type_confidence_v1": "high",
       "serve_fh_score": 0.406,
+      "serve_fh_score_v1": 0.406,
       "server_visual_agree": true,
       "score_before": "5-10",
       "score_after": "5-11",
@@ -2584,7 +3414,10 @@
       "score_source": "inferred_no_asr",
       "score_confidence": "low",
       "asr_cue": "",
-      "n_hits": 11
+      "n_hits": 11,
+      "t_serve": 1461.794,
+      "serve_v2_fh_score": 0.25,
+      "serve_v2_confidence": "medium"
     }
   ],
   "asr_score_anchors": [
