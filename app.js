@@ -19,7 +19,10 @@
     server: "ALL",
     receiver: "ALL",
     type: "ALL",
-    selectedId: null
+    selectedId: null,
+    scoreboardVisible: true,
+    playbackSec: 0,
+    playingGameNum: 1
   };
 
   let ytPlayer = null;
@@ -28,6 +31,10 @@
   let currentVideoId = "";
   let lastSeek = null;
   let resizeTimer = null;
+  let playheadTimer = null;
+  let suppressFollowUntil = 0;
+  let lastFollowRallyId = null;
+  let lastSeekAt = 0;
 
   const els = {};
 
@@ -76,6 +83,134 @@
   function selectedRally() {
     const list = getFiltered();
     return list.find(function (r) { return r.rally_id === state.selectedId; }) || null;
+  }
+
+  function playerOnTeam(player, team) {
+    return (team || []).indexOf(player) !== -1;
+  }
+
+  function parseScore(score) {
+    const parts = String(score || "0-0").split("-");
+    return {
+      a: Math.max(0, parseInt(parts[0], 10) || 0),
+      b: Math.max(0, parseInt(parts[1], 10) || 0)
+    };
+  }
+
+  function gameRallies(gameNum) {
+    if (!state.data) return [];
+    return state.data.rallies.filter(function (r) { return r.game_num === gameNum; });
+  }
+
+  function gameByNum(gameNum) {
+    if (!state.data) return null;
+    return state.data.games.find(function (g) { return g.game_num === gameNum; }) || null;
+  }
+
+  function gameAtTime(sec) {
+    if (!state.data || !state.data.games.length) return null;
+    const t = Number(sec) || 0;
+    const games = state.data.games;
+    if (t < games[0].start_sec) return games[0];
+    for (let i = 0; i < games.length; i += 1) {
+      const game = games[i];
+      const next = games[i + 1];
+      if (t <= game.end_sec) return game;
+      if (next && t < next.start_sec) return game;
+    }
+    return games[games.length - 1];
+  }
+
+  function rallyAtTime(sec) {
+    if (!state.data || !state.data.rallies.length) return null;
+    const t = Number(sec) || 0;
+    const rallies = state.data.rallies;
+    let current = rallies[0];
+    for (let i = 0; i < rallies.length; i += 1) {
+      if (t + 0.05 >= getSeekSec(rallies[i])) current = rallies[i];
+      else break;
+    }
+    return current;
+  }
+
+  function gameIsComplete(game, sec) {
+    if (!game) return false;
+    const rallies = gameRallies(game.game_num);
+    const last = rallies[rallies.length - 1];
+    if (last && sec >= last.end_sec) return true;
+    return sec >= game.end_sec;
+  }
+
+  function gamesWonAtTime(sec) {
+    const current = gameAtTime(sec);
+    let a = 0;
+    let b = 0;
+    if (!state.data || !current) return { a: a, b: b, game: current };
+    state.data.games.forEach(function (game) {
+      const prior = game.game_num < current.game_num;
+      const finishedCurrent = game.game_num === current.game_num && gameIsComplete(game, sec);
+      if (!prior && !finishedCurrent) return;
+      if (game.final_score_team_a > game.final_score_team_b) a += 1;
+      else if (game.final_score_team_b > game.final_score_team_a) b += 1;
+    });
+    return { a: a, b: b, game: current };
+  }
+
+  function scoreAtTime(sec) {
+    const game = gameAtTime(sec);
+    const empty = { a: 0, b: 0, server: "", game: game };
+    if (!game) return empty;
+    const rallies = gameRallies(game.game_num);
+    if (!rallies.length) return empty;
+    let points = { a: 0, b: 0 };
+    let server = rallies[0].server;
+    for (let i = 0; i < rallies.length; i += 1) {
+      const rally = rallies[i];
+      server = rally.server;
+      if (sec < rally.start_sec) {
+        points = parseScore(rally.score_before);
+        return { a: points.a, b: points.b, server: server, game: game };
+      }
+      if (sec <= rally.end_sec) {
+        points = parseScore(rally.score_before);
+        return { a: points.a, b: points.b, server: server, game: game };
+      }
+      points = parseScore(rally.score_after);
+    }
+    const nextGame = gameByNum(game.game_num + 1);
+    if (nextGame) {
+      const nextRallies = gameRallies(nextGame.game_num);
+      if (nextRallies.length && sec >= nextGame.start_sec) {
+        return scoreAtTime(Math.max(sec, nextRallies[0].start_sec));
+      }
+    }
+    return { a: points.a, b: points.b, server: server, game: game };
+  }
+
+  function readPlayerTime() {
+    if (!(ytReady && ytPlayer && typeof ytPlayer.getCurrentTime === "function")) return null;
+    try {
+      const t = ytPlayer.getCurrentTime();
+      if (typeof t === "number" && isFinite(t)) return Math.max(0, t);
+    } catch (err) {
+      return null;
+    }
+    return null;
+  }
+
+  function currentPlaybackSec() {
+    const playerTime = readPlayerTime();
+    if (lastSeek && lastSeek.applied && Date.now() - lastSeekAt < 1600) {
+      if (playerTime == null || Math.abs(playerTime - lastSeek.sec) > 1.25) {
+        return lastSeek.sec;
+      }
+    }
+    if (playerTime != null) return playerTime;
+    if (pendingSeekSec != null) return pendingSeekSec;
+    if (typeof state.playbackSec === "number") return state.playbackSec;
+    const rally = selectedRally();
+    if (rally) return getSeekSec(rally);
+    return 0;
   }
 
   function fillSelect(select, options) {
@@ -176,6 +311,106 @@
     ].join(" · ");
   }
 
+  function renderScoreboard(sec) {
+    if (!state.data || !els.scoreboard) return;
+    const t = typeof sec === "number" ? sec : currentPlaybackSec();
+    const won = gamesWonAtTime(t);
+    const live = scoreAtTime(t);
+    const game = live.game || won.game;
+    const matchCode = state.data.match_code || state.matchId || "";
+    els.scoreboardHeader.textContent = matchCode + " · 第 " + (game ? game.game_num : 1) + " 局";
+    els.scoreboardNamesA.textContent = teamLabel(state.data.team_a).replace("/", " / ");
+    els.scoreboardNamesB.textContent = teamLabel(state.data.team_b).replace("/", " / ");
+    els.scoreboardGamesA.textContent = String(won.a);
+    els.scoreboardGamesB.textContent = String(won.b);
+    els.scoreboardPointsA.textContent = String(live.a);
+    els.scoreboardPointsB.textContent = String(live.b);
+
+    const servingA = playerOnTeam(live.server, state.data.team_a);
+    const servingB = playerOnTeam(live.server, state.data.team_b);
+    els.scoreboardServeA.hidden = !servingA;
+    els.scoreboardServeB.hidden = !servingB;
+    els.scoreboard.classList.toggle("is-hidden", !state.scoreboardVisible);
+    if (els.scoreboardToggle) {
+      els.scoreboardToggle.textContent = state.scoreboardVisible ? "隱藏計分板" : "顯示計分板";
+      els.scoreboardToggle.setAttribute("aria-pressed", state.scoreboardVisible ? "true" : "false");
+    }
+    if (game) state.playingGameNum = game.game_num;
+  }
+
+  function chapterGrow(game) {
+    return Math.max(1, Number(game.duration_sec) || (game.end_sec - game.start_sec) || 1);
+  }
+
+  function renderGameChapters(sec) {
+    if (!state.data || !els.chapterTrack) return;
+    const t = typeof sec === "number" ? sec : currentPlaybackSec();
+    const current = gameAtTime(t);
+    const currentNum = current ? current.game_num : 1;
+    state.playingGameNum = currentNum;
+    if (els.chapterNow) {
+      els.chapterNow.textContent = "目前播放：第 " + currentNum + " 局";
+    }
+
+    const games = state.data.games || [];
+    const existing = els.chapterTrack.querySelectorAll(".game-chapter");
+    if (existing.length !== games.length) {
+      els.chapterTrack.innerHTML = games.map(function (game) {
+        return '<button type="button" class="game-chapter" role="listitem" data-game="' + game.game_num +
+          '" style="flex-grow:' + chapterGrow(game) + '">' +
+          '<span class="game-chapter-fill"></span>' +
+          '<span class="game-chapter-label">第 ' + game.game_num + " 局</span>" +
+          '<span class="game-chapter-range">' + formatClock(game.start_sec) + "–" + formatClock(game.end_sec) + "</span>" +
+          "</button>";
+      }).join("");
+    }
+
+    games.forEach(function (game) {
+      const btn = els.chapterTrack.querySelector('[data-game="' + game.game_num + '"]');
+      if (!btn) return;
+      btn.style.flexGrow = String(chapterGrow(game));
+      btn.classList.toggle("is-active", game.game_num === currentNum);
+      btn.setAttribute("aria-current", game.game_num === currentNum ? "true" : "false");
+      btn.setAttribute("aria-label", "第 " + game.game_num + " 局 " + formatClock(game.start_sec) + " 至 " + formatClock(game.end_sec));
+      const fill = btn.querySelector(".game-chapter-fill");
+      if (!fill) return;
+      let pct = 0;
+      if (t >= game.end_sec) pct = 100;
+      else if (t > game.start_sec) {
+        pct = ((t - game.start_sec) / Math.max(1, game.end_sec - game.start_sec)) * 100;
+      }
+      fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    });
+  }
+
+  function jumpToGame(gameNum) {
+    if (!state.data) return;
+    const game = gameByNum(gameNum);
+    const rallies = gameRallies(gameNum);
+    if (!game || !rallies.length) return;
+
+    if (state.game !== "ALL" && state.game !== String(gameNum)) {
+      state.game = String(gameNum);
+      syncSelects();
+    }
+
+    const filteredInGame = getFiltered().filter(function (r) { return r.game_num === gameNum; });
+    const target = filteredInGame[0] || rallies[0];
+    const seekSec = getSeekSec(target);
+    state.playbackSec = seekSec;
+    suppressFollowUntil = Date.now() + 900;
+    lastFollowRallyId = target.rally_id;
+
+    if (getFiltered().some(function (r) { return r.rally_id === target.rally_id; })) {
+      state.selectedId = target.rally_id;
+      render(false);
+    } else {
+      render(false);
+    }
+    seekToSec(seekSec, target.rally_id);
+    updateLivePlayback(seekSec, true);
+  }
+
   function timelineSpan(list) {
     let tMin = 0;
     let tMax = state.data.duration_sec || 1;
@@ -201,7 +436,7 @@
     const containerWidth = Math.max(280, Math.floor((wrap && wrap.clientWidth) || 320));
     const minPerRally = 14;
     const width = Math.max(containerWidth, 32 + list.length * minPerRally);
-    const height = 88;
+    const height = 108;
     const padX = 16;
     const inner = width - padX * 2;
     const spanInfo = timelineSpan(list);
@@ -216,7 +451,7 @@
 
     const track = document.createElementNS(ns, "rect");
     track.setAttribute("x", String(padX));
-    track.setAttribute("y", "46");
+    track.setAttribute("y", "62");
     track.setAttribute("width", String(inner));
     track.setAttribute("height", "6");
     track.setAttribute("rx", "3");
@@ -230,7 +465,7 @@
         const bandX = Math.max(padX, x);
         const band = document.createElementNS(ns, "rect");
         band.setAttribute("x", String(bandX));
-        band.setAttribute("y", "10");
+        band.setAttribute("y", "24");
         band.setAttribute("width", String(w));
         band.setAttribute("height", "16");
         band.setAttribute("rx", "4");
@@ -240,7 +475,7 @@
         if (w >= 28) {
           const label = document.createElementNS(ns, "text");
           label.setAttribute("x", String(bandX + 4));
-          label.setAttribute("y", "22");
+          label.setAttribute("y", "36");
           label.setAttribute("fill", "#5c6b78");
           label.setAttribute("font-size", "11");
           label.textContent = w >= 52 ? ("第" + g.game_num + "局") : ("G" + g.game_num);
@@ -267,7 +502,7 @@
 
       const bar = document.createElementNS(ns, "rect");
       bar.setAttribute("x", String(cx - barW / 2));
-      bar.setAttribute("y", String(49 - barH / 2));
+      bar.setAttribute("y", String(65 - barH / 2));
       bar.setAttribute("width", String(barW));
       bar.setAttribute("height", String(barH));
       bar.setAttribute("rx", "2");
@@ -286,10 +521,85 @@
     });
 
     svg._hits = hits;
+    svg._layout = {
+      tMin: spanInfo.tMin,
+      tMax: spanInfo.tMax,
+      span: spanInfo.span,
+      padX: padX,
+      inner: inner,
+      width: width,
+      height: height
+    };
+    drawPlayhead(svg, currentPlaybackSec());
     if (wrap && selectedCx != null) {
       const target = selectedCx - wrap.clientWidth / 2;
       wrap.scrollLeft = Math.max(0, target);
     }
+  }
+
+  function drawPlayhead(svg, sec) {
+    if (!svg || !svg._layout) return;
+    const layout = svg._layout;
+    const ns = "http://www.w3.org/2000/svg";
+    let group = svg.querySelector(".timeline-playhead");
+    const t = Number(sec) || 0;
+    const inRange = t >= layout.tMin && t <= layout.tMax;
+    if (!inRange) {
+      if (group) group.setAttribute("visibility", "hidden");
+      return;
+    }
+    const ratio = Math.min(1, Math.max(0, (t - layout.tMin) / layout.span));
+    const x = layout.padX + layout.inner * ratio;
+    if (!group) {
+      group = document.createElementNS(ns, "g");
+      group.setAttribute("class", "timeline-playhead");
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("class", "playhead-line");
+      line.setAttribute("y1", "16");
+      line.setAttribute("y2", String(layout.height - 8));
+      line.setAttribute("stroke", "#e23d3d");
+      line.setAttribute("stroke-width", "2");
+      group.appendChild(line);
+      const marker = document.createElementNS(ns, "polygon");
+      marker.setAttribute("class", "playhead-marker");
+      marker.setAttribute("fill", "#e23d3d");
+      group.appendChild(marker);
+      const readoutBg = document.createElementNS(ns, "rect");
+      readoutBg.setAttribute("class", "playhead-readout-bg");
+      readoutBg.setAttribute("rx", "4");
+      readoutBg.setAttribute("fill", "#e23d3d");
+      group.appendChild(readoutBg);
+      const readout = document.createElementNS(ns, "text");
+      readout.setAttribute("class", "playhead-readout");
+      readout.setAttribute("fill", "#ffffff");
+      readout.setAttribute("font-size", "10");
+      readout.setAttribute("font-weight", "700");
+      readout.setAttribute("text-anchor", "middle");
+      group.appendChild(readout);
+      svg.appendChild(group);
+    }
+    group.setAttribute("visibility", "visible");
+    const line = group.querySelector(".playhead-line");
+    const marker = group.querySelector(".playhead-marker");
+    const readoutBg = group.querySelector(".playhead-readout-bg");
+    const readout = group.querySelector(".playhead-readout");
+    line.setAttribute("x1", String(x));
+    line.setAttribute("x2", String(x));
+    marker.setAttribute("points", (x - 5) + ",16 " + (x + 5) + ",16 " + x + ",24");
+    const label = formatClock(t);
+    const boxW = 38;
+    const boxX = Math.max(2, Math.min(layout.width - boxW - 2, x - boxW / 2));
+    readoutBg.setAttribute("x", String(boxX));
+    readoutBg.setAttribute("y", "2");
+    readoutBg.setAttribute("width", String(boxW));
+    readoutBg.setAttribute("height", "13");
+    readout.setAttribute("x", String(boxX + boxW / 2));
+    readout.setAttribute("y", "12");
+    readout.textContent = label;
+  }
+
+  function updatePlayhead(sec) {
+    drawPlayhead(els.timeline, typeof sec === "number" ? sec : currentPlaybackSec());
   }
 
   function nearestTimelineRally(clientX) {
@@ -495,9 +805,12 @@
       state.selectedId = list.length ? list[0].rally_id : null;
     }
     const rally = selectedRally();
+    const t = currentPlaybackSec();
     els.count.textContent = "符合條件：" + list.length + " 球";
     renderPresets();
     renderBanner(rally);
+    renderScoreboard(t);
+    renderGameChapters(t);
     renderTimeline(list);
     requestAnimationFrame(function () {
       if (state.data) renderTimeline(getFiltered());
@@ -510,27 +823,84 @@
     if (shouldSeek && rally) seekToRally(rally);
   }
 
+  function followPlaybackRally(sec, forceFollow) {
+    if (!forceFollow && Date.now() < suppressFollowUntil) return;
+    const rally = rallyAtTime(sec);
+    if (!rally) return;
+    const list = getFiltered();
+    const visible = list.find(function (r) { return r.rally_id === rally.rally_id; });
+    if (!visible) return;
+    if (state.selectedId === rally.rally_id) {
+      lastFollowRallyId = rally.rally_id;
+      return;
+    }
+    lastFollowRallyId = rally.rally_id;
+    state.selectedId = rally.rally_id;
+    render(false);
+  }
+
+  function updateLivePlayback(sec, forceFollow) {
+    const t = typeof sec === "number" ? sec : currentPlaybackSec();
+    state.playbackSec = t;
+    renderScoreboard(t);
+    renderGameChapters(t);
+    updatePlayhead(t);
+    if (forceFollow || Date.now() >= suppressFollowUntil) followPlaybackRally(t, forceFollow);
+  }
+
+  function stopPlayheadLoop() {
+    if (playheadTimer) {
+      clearInterval(playheadTimer);
+      playheadTimer = null;
+    }
+  }
+
+  function startPlayheadLoop() {
+    stopPlayheadLoop();
+    updateLivePlayback();
+    playheadTimer = setInterval(function () {
+      updateLivePlayback();
+    }, 180);
+  }
+
+  function onPlayerStateChange(event) {
+    const YTState = window.YT && window.YT.PlayerState ? window.YT.PlayerState : {};
+    const playing = event && (event.data === YTState.PLAYING || event.data === 1);
+    const buffering = event && (event.data === YTState.BUFFERING || event.data === 3);
+    updateLivePlayback();
+    if (playing || buffering) startPlayheadLoop();
+    else stopPlayheadLoop();
+  }
+
   function selectRally(rallyId, shouldSeek) {
     state.selectedId = rallyId;
     render(shouldSeek);
   }
 
-  function seekToRally(rally) {
-    const sec = getSeekSec(rally);
+  function seekToSec(sec, rallyId) {
+    const target = Math.max(0, Number(sec) || 0);
     lastSeek = {
-      rally_id: rally.rally_id,
-      sec: sec,
+      rally_id: rallyId == null ? state.selectedId : rallyId,
+      sec: target,
       requestedPlay: true,
       applied: false
     };
+    state.playbackSec = target;
+    suppressFollowUntil = Date.now() + 900;
+    lastSeekAt = Date.now();
     if (ytReady && ytPlayer && typeof ytPlayer.seekTo === "function") {
-      ytPlayer.seekTo(sec, true);
+      ytPlayer.seekTo(target, true);
       if (typeof ytPlayer.playVideo === "function") ytPlayer.playVideo();
       lastSeek.applied = true;
       pendingSeekSec = null;
     } else {
-      pendingSeekSec = sec;
+      pendingSeekSec = target;
     }
+    updateLivePlayback(target, false);
+  }
+
+  function seekToRally(rally) {
+    seekToSec(getSeekSec(rally), rally.rally_id);
   }
 
   function applyPendingSeek() {
@@ -539,11 +909,13 @@
     if (typeof ytPlayer.playVideo === "function") ytPlayer.playVideo();
     if (lastSeek) lastSeek.applied = true;
     pendingSeekSec = null;
+    updateLivePlayback();
   }
 
   function onPlayerReady() {
     ytReady = true;
     applyPendingSeek();
+    updateLivePlayback();
   }
 
   function ensurePlayer(videoId) {
@@ -572,7 +944,8 @@
         origin: window.location.origin
       },
       events: {
-        onReady: onPlayerReady
+        onReady: onPlayerReady,
+        onStateChange: onPlayerStateChange
       }
     });
     currentVideoId = videoId;
@@ -622,6 +995,9 @@
     state.server = "ALL";
     state.receiver = "ALL";
     state.type = "ALL";
+    state.playbackSec = 0;
+    state.playingGameNum = data.games && data.games.length ? data.games[0].game_num : 1;
+    lastFollowRallyId = state.selectedId;
     populateFilters();
     renderHeader();
     render(false);
@@ -686,6 +1062,16 @@
 
     els.timeline.addEventListener("click", onTimelinePointer);
 
+    els.chapterTrack.addEventListener("click", function (event) {
+      const btn = event.target.closest("[data-game]");
+      if (btn) jumpToGame(Number(btn.getAttribute("data-game")));
+    });
+
+    els.scoreboardToggle.addEventListener("click", function () {
+      state.scoreboardVisible = !state.scoreboardVisible;
+      renderScoreboard();
+    });
+
     window.addEventListener("resize", function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
@@ -715,6 +1101,19 @@
     els.games = $("game-cards");
     els.tbody = $("rally-tbody");
     els.calib = $("calib-body");
+    els.scoreboard = $("scoreboard");
+    els.scoreboardHeader = $("scoreboard-header");
+    els.scoreboardNamesA = $("scoreboard-names-a");
+    els.scoreboardNamesB = $("scoreboard-names-b");
+    els.scoreboardServeA = $("scoreboard-serve-a");
+    els.scoreboardServeB = $("scoreboard-serve-b");
+    els.scoreboardGamesA = $("scoreboard-games-a");
+    els.scoreboardGamesB = $("scoreboard-games-b");
+    els.scoreboardPointsA = $("scoreboard-points-a");
+    els.scoreboardPointsB = $("scoreboard-points-b");
+    els.scoreboardToggle = $("btn-scoreboard-toggle");
+    els.chapterNow = $("chapter-now");
+    els.chapterTrack = $("game-chapters-track");
   }
 
   async function init() {
@@ -743,7 +1142,14 @@
     getSeekSec: getSeekSec,
     getLastSeek: function () { return lastSeek; },
     isPlayerReady: function () { return ytReady; },
-    getPendingSeek: function () { return pendingSeekSec; }
+    getPendingSeek: function () { return pendingSeekSec; },
+    getPlaybackSec: currentPlaybackSec,
+    scoreAtTime: scoreAtTime,
+    gamesWonAtTime: gamesWonAtTime,
+    gameAtTime: gameAtTime,
+    rallyAtTime: rallyAtTime,
+    jumpToGame: jumpToGame,
+    updateLivePlayback: updateLivePlayback
   };
 
   if (document.readyState === "loading") {
