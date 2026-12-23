@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（半尺寸貼平桌面的編號落球點 `#btn-bounces-toggle`，資源參數 `?v=20261224d`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224d`），線上 `trajectory.js` 也含 `STROKE_SCALE = 2 / 3`
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（實心不透明白 `#ffffff` 的半尺寸貼平編號落球點 `#btn-bounces-toggle`，資源參數 `?v=20261224e`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224e`），線上 `trajectory.js` 也含 `STROKE_SCALE = 2 / 3`
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -295,14 +295,14 @@ markerEnd    = r.t1 + TRAIL_SEC
 - 座標：每一顆貼平白點都畫在正規化落點的精確位置 `(bx * cssW, by * cssH)`，不因重疊而把圓點本身推離落點。
 - 水平半軸：`rx = Math.max(4.25, Math.min(6.25, overlay.cssW * 0.00675))` px（先前圓半徑 `clamp(cssW * 0.0135, 8.5, 12.5)` 所對應直徑的一半）。
 - 透視貼平：以水平橢圓 `ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)` 繪製，`ry = rx * 0.42`，讓圓點在側向俯視的球桌平面上呈現貼平、停在桌面的效果。
-- 尚未到達（`t < bt`）：實心半透明白 `rgba(255, 255, 255, 0.56)`，並加極淡深色接地陰影 `shadowColor: rgba(0, 0, 0, 0.35)`、`shadowBlur: 2`、`shadowOffsetY: 1`，讓白點在深藍桌面與亮反光上都清楚。
-- 已到達（`t >= bt`）：稍亮的半透明白 `rgba(255, 255, 255, 0.85)`，外加同一平面上的淡白光暈橢圓（半軸 `rx + 1.5`、`ry + 0.8`，描邊 `rgba(255, 255, 255, 0.32)`、`lineWidth: 1`）；同時既有落點波紋在 `t >= bt` 播放。
-- 順序數字：`1`、`2`、`3`… 寫在白點旁邊，不寫在點內。字型為緊湊粗體無襯線 `fontPx = Math.max(9.5, Math.min(12, Math.round(rx * 2.0)))`（約 10–12px）。尚未到達用 `rgba(255, 255, 255, 0.82)`，已到達用 `rgba(255, 255, 255, 0.98)`；先以 `strokeStyle: rgba(11, 18, 32, 0.78)`、`lineWidth: 2.4`、`lineJoin: "round"` 描邊，再 `fillText`，讓數字在桌面任何位置都清楚，不必再加粗框或圓圈。
+- 尚未到達（`t < bt`）：實心不透明白 `#ffffff`，並加清晰的深色接地陰影 `shadowColor: rgba(0, 0, 0, 0.45)`、`shadowBlur: 2.5`、`shadowOffsetY: 1`，讓實心白點在深藍桌面與亮反光上都立刻可辨。
+- 已到達（`t >= bt`）：同樣實心不透明白 `#ffffff`，並保留同一組深色接地陰影；外加同一平面上的淡白光暈橢圓（半軸 `rx + 1.6`、`ry + 0.85`，描邊 `rgba(255, 255, 255, 0.55)`、`lineWidth: 1.1`）作為已到達提示；同時既有落點波紋在 `t >= bt` 播放。
+- 順序數字：`1`、`2`、`3`… 寫在白點旁邊，不寫在點內。字型為緊湊粗體無襯線 `fontPx = Math.max(9.5, Math.min(12, Math.round(rx * 2.0)))`（約 10–12px）。尚未到達與已到達都用實心白 `#ffffff`；先以 `strokeStyle: rgba(11, 18, 32, 0.85)`、`lineWidth: 2.4`、`lineJoin: "round"` 描邊，再 `fillText`，讓數字在桌面任何位置都清楚，不必再加粗框或圓圈。
 
 **進度提示（不隱藏任何點）**
 
-- 尚未到達（`t < bt`）：半透明白點 `rgba(255, 255, 255, 0.56)`，旁邊數字 `rgba(255, 255, 255, 0.82)`。
-- 已到達（`t >= bt`）：白點改為 `rgba(255, 255, 255, 0.85)` 並加貼平淡白光暈橢圓，旁邊數字改為 `rgba(255, 255, 255, 0.98)`。
+- 尚未到達（`t < bt`）：實心不透明白點 `#ffffff`，旁邊數字 `#ffffff`。
+- 已到達（`t >= bt`）：白點維持實心不透明白 `#ffffff` 並加貼平淡白光暈橢圓，旁邊數字維持 `#ffffff`。
 
 **標籤避讓（圓點本身不位移）**
 
@@ -501,7 +501,7 @@ markerEnd    = r.t1 + TRAIL_SEC
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261224d`、`trajectory.js?v=20261224d`、`app.js?v=20261224d`。
+- `styles.css?v=20261224e`、`trajectory.js?v=20261224e`、`app.js?v=20261224e`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 

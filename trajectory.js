@@ -473,19 +473,11 @@
   function drawNumberedBounceDot(ctx, marker, now, rx, ry) {
     const reached = now >= marker.t;
     ctx.save();
-    if (!reached) {
-      ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-      ctx.shadowBlur = 2;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 1;
-      ctx.fillStyle = "rgba(255, 255, 255, 0.56)";
-    } else {
-      ctx.shadowColor = "transparent";
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 0;
-      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-    }
+    ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+    ctx.shadowBlur = 2.5;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 1;
+    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     ctx.ellipse(marker.x, marker.y, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -494,16 +486,15 @@
     ctx.shadowOffsetY = 0;
     if (reached) {
       ctx.beginPath();
-      ctx.ellipse(marker.x, marker.y, rx + 1.5, ry + 0.8, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
-      ctx.lineWidth = 1;
+      ctx.ellipse(marker.x, marker.y, rx + 1.6, ry + 0.85, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 1.1;
       ctx.stroke();
     }
     ctx.restore();
   }
 
-  function drawNumberedBounceLabel(ctx, marker, now, fontPx) {
-    const reached = now >= marker.t;
+  function drawNumberedBounceLabel(ctx, marker, fontPx) {
     ctx.save();
     ctx.font = "700 " + fontPx + "px \"Noto Sans TC\", \"PingFang TC\", \"Microsoft JhengHei\", sans-serif";
     ctx.textAlign = marker.labelAlign;
@@ -511,9 +502,9 @@
     ctx.lineJoin = "round";
     ctx.miterLimit = 2;
     ctx.lineWidth = 2.4;
-    ctx.strokeStyle = "rgba(11, 18, 32, 0.78)";
+    ctx.strokeStyle = "rgba(11, 18, 32, 0.85)";
     ctx.strokeText(String(marker.n), marker.labelX, marker.labelY);
-    ctx.fillStyle = reached ? "rgba(255, 255, 255, 0.98)" : "rgba(255, 255, 255, 0.82)";
+    ctx.fillStyle = "#ffffff";
     ctx.fillText(String(marker.n), marker.labelX, marker.labelY);
     ctx.restore();
   }
@@ -528,7 +519,7 @@
       drawNumberedBounceDot(ctx, markers[i], now, rx, ry);
     }
     for (let i = 0; i < markers.length; i += 1) {
-      drawNumberedBounceLabel(ctx, markers[i], now, fontPx);
+      drawNumberedBounceLabel(ctx, markers[i], fontPx);
     }
   }
 
