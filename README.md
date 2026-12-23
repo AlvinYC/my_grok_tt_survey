@@ -8,6 +8,8 @@
 
 球員名稱只顯示 `Alvin`、`Howard`、`Bruce`、`Ike`。
 
+版面配置、記分板寬度與 RWD 斷點見 [docs/UI_LAYOUT_SPEC.md](docs/UI_LAYOUT_SPEC.md)。之後若更新 UI layout，請在同一個 PR 同步更新 `docs/UI_LAYOUT_SPEC.md`。
+
 ## 本機預覽
 
 在專案根目錄啟動任一靜態伺服器，例如：
