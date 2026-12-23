@@ -5,8 +5,9 @@
 目前收錄比賽：
 
 - `20261217-10`：Alvin/Howard VS Bruce/Ike（YouTube：`kNCGdS3Kb8I`，5 局、101 回合；V3 純視覺發球點偵測 + V3 通用正反手生物力學分類）
+- `20261222-10`：Bruce/Vincent VS Alvin/Eric（YouTube：`9lLJznIKcGE`，3 局、62 回合；V3 純視覺發球點偵測 + V3 通用正反手生物力學分類）
 
-球員名稱只顯示 `Alvin`、`Howard`、`Bruce`、`Ike`。
+球員名稱、發球／接發球選單、快速預設與頁尾說明會依目前選取的比賽動態產生。
 
 版面配置、記分板寬度與 RWD 斷點見 [docs/UI_LAYOUT_SPEC.md](docs/UI_LAYOUT_SPEC.md)。之後若更新 UI layout，請在同一個 PR 同步更新 `docs/UI_LAYOUT_SPEC.md`。
 

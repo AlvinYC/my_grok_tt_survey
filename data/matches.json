@@ -9,5 +9,16 @@
     "duration_str": "24:33",
     "team_a": ["Alvin", "Howard"],
     "team_b": ["Bruce", "Ike"]
+  },
+  {
+    "id": "20261222-10",
+    "file": "./data/20261222-10.json",
+    "trajectories": "./data/20261222-10-trajectories.json",
+    "title": "20261222-10 Bruce/Vincent VS Alvin/Eric",
+    "video_id": "9lLJznIKcGE",
+    "match_type": "doubles",
+    "duration_str": "13:32",
+    "team_a": ["Bruce", "Vincent"],
+    "team_b": ["Alvin", "Eric"]
   }
 ]

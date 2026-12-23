@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（實心不透明白 `#ffffff` 的半尺寸貼平編號落球點 `#btn-bounces-toggle`，資源參數 `?v=20261224e`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224e`），線上 `trajectory.js` 也含 `STROKE_SCALE = 2 / 3`
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（第二場比賽 `20261222-10`、依比賽動態產生球員／快速預設／頁尾，資源參數 `?v=20261224f`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224f`），線上 `trajectory.js` 也含 `STROKE_SCALE = 2 / 3`
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -34,9 +34,9 @@
 | `styles.css` | 全部樣式與 RWD |
 | `app.js` | 資料載入、篩選、YouTube 播放器、計分板、時間軸、統計、列表、校正 |
 | `trajectory.js` | 球軌跡透明 canvas 疊層，對外暴露 `window.TTTrajectory` |
-| `data/matches.json` | 比賽清單 |
-| `data/<比賽代碼>.json` | 單場分析資料（目前 `20261217-10.json`） |
-| `data/<比賽代碼>-trajectories.json` | 單場球軌跡資料（目前 `20261217-10-trajectories.json`） |
+| `data/matches.json` | 比賽清單（目前 2 場：`20261217-10`、`20261222-10`） |
+| `data/<比賽代碼>.json` | 單場分析資料（目前 `20261217-10.json`、`20261222-10.json`） |
+| `data/<比賽代碼>-trajectories.json` | 單場球軌跡資料（目前 `20261217-10-trajectories.json`、`20261222-10-trajectories.json`） |
 | `scripts/track_ball_trajectories.py` | 通用軌跡擷取 CLI（產生軌跡 JSON） |
 | `favicon.svg`、`.nojekyll`、`README.md` | 圖示、停用 Jekyll、說明文件 |
 
@@ -216,7 +216,7 @@
 - `.player-frame`：`position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0b1220; border-radius: 12px; overflow: hidden`。
 - `#yt-player` 與其 iframe：`position: absolute; inset: 0; width: 100%; height: 100%`。
 - YouTube IFrame API 由 `https://www.youtube.com/iframe_api` 動態載入；建立播放器時 `width/height: "100%"`，`playerVars`：`playsinline: 1, rel: 0, modestbranding: 1, enablejsapi: 1, origin: window.location.origin`。
-- 切換比賽時若播放器已就緒，使用 `loadVideoById`。
+- 切換比賽時若播放器已就緒，使用 `loadVideoById`，並重新載入該場 `trajectories` 檔，讓軌跡疊層與編號落球點對應新比賽。
 
 ### 4.2 Canvas 疊層
 
@@ -376,17 +376,19 @@ markerEnd    = r.t1 + TRAIL_SEC
 ## 6. 篩選條件
 
 - 標題列：左「篩選條件」，右 `#match-count`「符合條件：N 球」（`--accent`、粗體 800、不換行）。
-- 快速預設 `.preset-row`（可換行，間距 8px），chips 高 ≥40px、膠囊圓角 999px；啟用中 `.active` 為綠底淺綠。目前預設：
-  - 全部
-  - Alvin 接 Bruce
-  - Bruce 接 Alvin
-  - Alvin 反手發球
-  - 第 5 局
+- 快速預設 `.preset-row`（可換行，間距 8px），chips 高 ≥40px、膠囊圓角 999px；啟用中 `.active` 為綠底淺綠。預設依目前比賽動態產生：
+  - 一律包含「全部」
+  - 若 Alvin 在本場且對隊有對手（例如 Bruce）：`Alvin 接 <opp1>`、`<opp1> 接 Alvin`、`Alvin 反手發球`
+  - 否則：`<team_a[0]> 接 <team_b[0]>`、`<team_b[0]> 接 <team_a[0]>`、`<firstPlayerWithBH> 反手發球`
+  - 最後一顆為 `第 <lastGameNum> 局`
+  - `20261217-10` 選取時維持原本 5 顆：全部、Alvin 接 Bruce、Bruce 接 Alvin、Alvin 反手發球、第 5 局
+  - `20261222-10` 選取時為：全部、Alvin 接 Bruce、Bruce 接 Alvin、Alvin 反手發球、第 3 局
 - 下拉選單 `.filter-grid`：局數、發球方、接發球方、發球方式；< 760px 2 欄、≥ 760px 4 欄，間距 10px。選單高 ≥44px、字級 16px。
   - 局數：全部＋各局「第 N 局」
-  - 發球方／接發球方：全部＋`Alvin, Howard, Bruce, Ike`（`PLAYERS` 常數）
+  - 發球方／接發球方：全部＋目前比賽球員。球員清單由 `[...(match.team_a || []), ...(match.team_b || [])]` 依序去重產生（`20261217-10`：Alvin、Howard、Bruce、Ike；`20261222-10`：Bruce、Vincent、Alvin、Eric）
   - 發球方式：全部、正手發球、反手發球
 - 「重設篩選」按鈕還原四項為全部。
+- 以 `#match-select` 切換比賽時，四項篩選重設為全部，並重新載入計分板、分局分段列、球軌跡疊層與編號落球點。
 - 篩選改變後重新渲染時間軸、標籤、統計、列表；若目前選取不在結果中，改選結果第一球（不自動跳轉）。
 
 ---
@@ -424,7 +426,7 @@ markerEnd    = r.t1 + TRAIL_SEC
 ### 8.1 球員統計卡 `.stats-players`
 
 - 欄數：< 760px 1 欄、≥ 760px 2 欄、≥ 980px 4 欄，間距 10px。
-- 固定依 `PLAYERS` 順序顯示 4 張卡：Alvin、Howard、Bruce、Ike。
+- 依目前比賽球員清單順序顯示統計卡（雙打通常 4 張）。`20261217-10` 為 Alvin、Howard、Bruce、Ike；`20261222-10` 為 Bruce、Vincent、Alvin、Eric。
 - 每張卡：球員名、「發球 N 次」、正手列（藍條）、反手列（橘條），格式「次數（比例%）」。
 - 長條列 `grid-template-columns: 72px 1fr auto`，長條高 10px、膠囊圓角。
 - 資料來源：四項篩選皆為「全部」時用 `summary.serve_stats_by_player`；只要有任一篩選，就以篩選結果重新計算。
@@ -467,7 +469,7 @@ markerEnd    = r.t1 + TRAIL_SEC
   - `v3_pure_vision_serve_v3_universal_fhbh` → 「V3 純視覺發球點偵測 + V3 通用正反手生物力學分類」
   - `v3_pure_vision_serve_v2_skeleton_fhbh` → 「V3 純視覺發球點偵測 + V2 骨架正反手分類」
   - `v2_pure_skeleton` → 「V2 純骨架發球分析」
-- 頁尾：「資料來源為電腦視覺、骨架與語音辨識交叉分析結果。球員名稱僅顯示 Alvin、Howard、Bruce、Ike。」
+- 頁尾 `#footer-note`：「資料來源為電腦視覺、骨架與語音辨識交叉分析結果。球員名稱僅顯示 {目前比賽球員，以頓號分隔}。」例如 `20261217-10` 為「Alvin、Howard、Bruce、Ike」，`20261222-10` 為「Bruce、Vincent、Alvin、Eric」。
 - 載入失敗：在 `main` 前插入 `.error-banner`（背景 `#fdecea`、字色 `--danger`）。
 
 ---
@@ -501,7 +503,7 @@ markerEnd    = r.t1 + TRAIL_SEC
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261224e`、`trajectory.js?v=20261224e`、`app.js?v=20261224e`。
+- `styles.css?v=20261224f`、`trajectory.js?v=20261224f`、`app.js?v=20261224f`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
@@ -520,7 +522,9 @@ markerEnd    = r.t1 + TRAIL_SEC
 | `video_id` | YouTube 影片 ID |
 | `match_type` | `doubles` 顯示「雙打」 |
 | `duration_str` | 片長 |
-| `team_a` / `team_b` | 隊伍成員陣列 |
+| `team_a` / `team_b` | 隊伍成員陣列；前端依此產生球員清單、統計卡、篩選選單與頁尾 |
+
+目前陣列含兩筆：`20261217-10`（Alvin/Howard VS Bruce/Ike）與 `20261222-10`（Bruce/Vincent VS Alvin/Eric）。
 
 ### 12.2 `data/<比賽代碼>.json`
 
@@ -538,6 +542,7 @@ markerEnd    = r.t1 + TRAIL_SEC
 - `hits[]`：`[t, x, y]`。
 - x、y 為 0..1 正規化座標，t 為影片秒數。
 - 目前 `20261217-10`：101 回合中 95 回合有軌跡，無軌跡回合為 R30、R34、R48、R69、R76、R97。
+- 目前 `20261222-10`：62 回合中 56 回合有軌跡，無軌跡回合為 R1、R5、R11、R33、R51、R60。
 
 ---
 
