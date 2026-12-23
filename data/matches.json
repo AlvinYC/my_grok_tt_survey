@@ -2,6 +2,7 @@
   {
     "id": "20261217-10",
     "file": "./data/20261217-10.json",
+    "trajectories": "./data/20261217-10-trajectories.json",
     "title": "20261217-10 Alvin/Howard VS Bruce/Ike",
     "video_id": "kNCGdS3Kb8I",
     "match_type": "doubles",

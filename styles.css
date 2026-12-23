@@ -233,6 +233,19 @@ h2 {
   height: 100%;
 }
 
+.traj-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.traj-canvas.is-off {
+  visibility: hidden;
+}
+
 .scoreboard {
   position: absolute;
   top: 10px;
@@ -382,6 +395,13 @@ h2 {
   margin-top: 10px;
 }
 
+.player-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .chapter-now {
   margin: 0;
   color: var(--accent);
@@ -389,11 +409,18 @@ h2 {
   font-weight: 750;
 }
 
-.scoreboard-toggle {
+.scoreboard-toggle,
+.traj-toggle {
   min-height: 36px;
   padding: 6px 12px;
   font-size: 13px;
   white-space: nowrap;
+}
+
+.traj-toggle[aria-pressed="true"] {
+  background: #e8fbff;
+  border-color: #1aa7c4;
+  color: #0b5f73;
 }
 
 .game-chapters {
@@ -739,7 +766,12 @@ tr.selected { background: #eef6ff; }
     flex-direction: column;
   }
 
-  .scoreboard-toggle { width: 100%; }
+  .player-toolbar-actions {
+    width: 100%;
+  }
+
+  .scoreboard-toggle,
+  .traj-toggle { flex: 1 1 140px; }
 
   .game-chapters-hint { display: none; }
 

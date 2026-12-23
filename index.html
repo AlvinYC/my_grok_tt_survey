@@ -6,7 +6,7 @@
   <meta name="description" content="桌球單場深度分析：依局數、發球與接發球篩選回合，並同步播放 YouTube 影片。" />
   <title>桌球單場深度分析</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261223b" />
+  <link rel="stylesheet" href="./styles.css?v=20261224a" />
 </head>
 <body>
   <header class="site-header">
@@ -59,8 +59,9 @@
     <section class="player-section" aria-labelledby="player-heading">
       <h2 id="player-heading" class="visually-hidden">比賽影片</h2>
       <div class="player-shell">
-        <div class="player-frame">
+        <div class="player-frame" id="player-frame">
           <div id="yt-player"></div>
+          <canvas id="traj-canvas" class="traj-canvas" aria-hidden="true"></canvas>
           <aside class="scoreboard" id="scoreboard" aria-live="polite" aria-label="即時計分板">
             <div class="scoreboard-header" id="scoreboard-header">比賽計分板</div>
             <div class="scoreboard-body">
@@ -89,7 +90,10 @@
         </div>
         <div class="player-toolbar">
           <p class="chapter-now" id="chapter-now">目前播放：第 1 局</p>
-          <button type="button" class="btn btn-ghost scoreboard-toggle" id="btn-scoreboard-toggle" aria-pressed="true">隱藏計分板</button>
+          <div class="player-toolbar-actions">
+            <button type="button" class="btn btn-ghost traj-toggle" id="btn-traj-toggle" aria-pressed="true" hidden>隱藏球軌跡</button>
+            <button type="button" class="btn btn-ghost scoreboard-toggle" id="btn-scoreboard-toggle" aria-pressed="true">隱藏計分板</button>
+          </div>
         </div>
         <div class="game-chapters" id="game-chapters" aria-label="全部分局分段列">
           <div class="game-chapters-head">
@@ -167,6 +171,7 @@
     </div>
   </footer>
 
-  <script src="./app.js?v=20261223b"></script>
+  <script src="./trajectory.js?v=20261224a"></script>
+  <script src="./app.js?v=20261224a"></script>
 </body>
 </html>
