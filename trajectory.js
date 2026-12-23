@@ -9,6 +9,7 @@
   const POLL_MS = 90;
   const COLOR_LR = { core: "#38e8ff", glow: "rgba(56, 232, 255, 0.42)", rgb: "56, 232, 255" };
   const COLOR_RL = { core: "#ffd24c", glow: "rgba(255, 210, 76, 0.42)", rgb: "255, 210, 76" };
+  const STROKE_SCALE = 2 / 3;
 
   const overlay = {
     canvas: null,
@@ -244,12 +245,12 @@
       const pa = toCanvas(a);
       const pb = toCanvas(b);
       const color = colorForDir(b.dir);
-      const width = 1.8 + fade * 5.4;
+      const width = (1.8 + fade * 5.4) * STROKE_SCALE;
       ctx.beginPath();
       ctx.moveTo(pa.x, pa.y);
       ctx.lineTo(pb.x, pb.y);
       ctx.strokeStyle = "rgba(" + color.rgb + ", " + (0.18 + fade * 0.34) + ")";
-      ctx.lineWidth = width + 7.2;
+      ctx.lineWidth = width + 7.2 * STROKE_SCALE;
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(pa.x, pa.y);
@@ -261,7 +262,7 @@
       ctx.moveTo(pa.x, pa.y);
       ctx.lineTo(pb.x, pb.y);
       ctx.strokeStyle = "rgba(255, 255, 255, " + (0.22 + fade * 0.62) + ")";
-      ctx.lineWidth = Math.max(1.2, width * 0.36);
+      ctx.lineWidth = Math.max(1.2 * STROKE_SCALE, width * 0.36);
       ctx.stroke();
     }
     const head = samples[samples.length - 1];
@@ -272,7 +273,7 @@
   function drawBallHead(ctx, pt, fade) {
     const p = toCanvas(pt);
     const color = colorForDir(pt.dir);
-    const radius = Math.max(4.2, overlay.cssW * 0.0075);
+    const radius = Math.max(4.2, overlay.cssW * 0.0075) * STROKE_SCALE;
     const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius * 3.1);
     glow.addColorStop(0, "rgba(255, 255, 255, " + (0.95 * fade) + ")");
     glow.addColorStop(0.28, "rgba(" + color.rgb + ", " + (0.9 * fade) + ")");
@@ -295,7 +296,7 @@
     const color = colorForDir(bounce[3]);
     const base = Math.max(8, overlay.cssW * 0.014);
     const radius = base + age * Math.max(22, overlay.cssW * 0.034);
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.4 * STROKE_SCALE;
     ctx.strokeStyle = "rgba(" + color.rgb + ", " + (0.92 * fade) + ")";
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, radius, radius * 0.62, 0, 0, Math.PI * 2);
@@ -306,7 +307,7 @@
     ctx.stroke();
     ctx.fillStyle = "rgba(" + color.rgb + ", " + (0.34 * fade) + ")";
     ctx.beginPath();
-    ctx.arc(p.x, p.y, Math.max(2.6, base * 0.3), 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, Math.max(2.6, base * 0.3) * STROKE_SCALE, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -317,19 +318,19 @@
     const p = toCanvas({ x: hit[1], y: hit[2] });
     const pulse = 1 + Math.sin(Math.min(1, age / 0.18) * Math.PI) * 0.4;
     const radius = Math.max(8, overlay.cssW * 0.013) * pulse;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.4 * STROKE_SCALE;
     ctx.strokeStyle = "rgba(255, 92, 92, " + (0.95 * fade) + ")";
     ctx.beginPath();
     ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = "rgba(255, 255, 255, " + (0.92 * fade) + ")";
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.6 * STROKE_SCALE;
     ctx.beginPath();
     ctx.arc(p.x, p.y, radius * 0.55, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = "rgba(255, 255, 255, " + (0.96 * fade) + ")";
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 2.6 * STROKE_SCALE, 0, Math.PI * 2);
     ctx.fill();
   }
 
