@@ -1,13 +1,9 @@
 (function () {
   "use strict";
 
-  const PLAYERS = ["Alvin", "Howard", "Bruce", "Ike"];
-  const PRESETS = [
-    { id: "all", label: "全部", game: "ALL", server: "ALL", receiver: "ALL", type: "ALL" },
-    { id: "alvin-recv-bruce", label: "Alvin 接 Bruce", game: "ALL", server: "Bruce", receiver: "Alvin", type: "ALL" },
-    { id: "bruce-recv-alvin", label: "Bruce 接 Alvin", game: "ALL", server: "Alvin", receiver: "Bruce", type: "ALL" },
-    { id: "alvin-bh", label: "Alvin 反手發球", game: "ALL", server: "Alvin", receiver: "ALL", type: "反手發球" },
-    { id: "game5", label: "第 5 局", game: "5", server: "ALL", receiver: "ALL", type: "ALL" }
+  let PLAYERS = [];
+  let PRESETS = [
+    { id: "all", label: "全部", game: "ALL", server: "ALL", receiver: "ALL", type: "ALL" }
   ];
 
   const state = {
@@ -55,6 +51,124 @@
 
   function teamLabel(team) {
     return (team || []).join("/");
+  }
+
+  function uniquePlayers(list) {
+    const seen = {};
+    const out = [];
+    (list || []).forEach(function (name) {
+      if (!name || seen[name]) return;
+      seen[name] = true;
+      out.push(name);
+    });
+    return out;
+  }
+
+  function matchTeams(data, entry) {
+    return {
+      teamA: (data && data.team_a) || (entry && entry.team_a) || [],
+      teamB: (data && data.team_b) || (entry && entry.team_b) || []
+    };
+  }
+
+  function derivePlayers(data, entry) {
+    const teams = matchTeams(data, entry);
+    return uniquePlayers([].concat(teams.teamA, teams.teamB));
+  }
+
+  function lastGameNum(data) {
+    const games = (data && data.games) || [];
+    if (games.length) return games[games.length - 1].game_num;
+    if (data && data.summary && data.summary.total_games) return data.summary.total_games;
+    return 1;
+  }
+
+  function firstPlayerWithBH(data, players) {
+    const stats = data && data.summary && data.summary.serve_stats_by_player;
+    if (stats) {
+      for (let i = 0; i < players.length; i += 1) {
+        const st = stats[players[i]];
+        if (st && Number(st.backhand) > 0) return players[i];
+      }
+    }
+    const rallies = (data && data.rallies) || [];
+    for (let i = 0; i < players.length; i += 1) {
+      const name = players[i];
+      if (rallies.some(function (r) { return r.server === name && r.serve_type === "反手發球"; })) {
+        return name;
+      }
+    }
+    return players[0] || "";
+  }
+
+  function buildPresets(data, entry) {
+    const teams = matchTeams(data, entry);
+    const players = derivePlayers(data, entry);
+    const presets = [
+      { id: "all", label: "全部", game: "ALL", server: "ALL", receiver: "ALL", type: "ALL" }
+    ];
+    let featured = "";
+    let opponent = "";
+    if (players.indexOf("Alvin") !== -1) {
+      featured = "Alvin";
+      opponent = teams.teamA.indexOf("Alvin") !== -1 ? (teams.teamB[0] || "") : (teams.teamA[0] || "");
+    } else if (teams.teamA[0] && teams.teamB[0]) {
+      featured = teams.teamA[0];
+      opponent = teams.teamB[0];
+    }
+    if (featured && opponent && featured !== opponent) {
+      presets.push({
+        id: "featured-recv-opp",
+        label: featured + " 接 " + opponent,
+        game: "ALL",
+        server: opponent,
+        receiver: featured,
+        type: "ALL"
+      });
+      presets.push({
+        id: "opp-recv-featured",
+        label: opponent + " 接 " + featured,
+        game: "ALL",
+        server: featured,
+        receiver: opponent,
+        type: "ALL"
+      });
+    }
+    const bhPlayer = players.indexOf("Alvin") !== -1 ? "Alvin" : firstPlayerWithBH(data, players);
+    if (bhPlayer) {
+      presets.push({
+        id: "bh-serve",
+        label: bhPlayer + " 反手發球",
+        game: "ALL",
+        server: bhPlayer,
+        receiver: "ALL",
+        type: "反手發球"
+      });
+    }
+    const last = lastGameNum(data);
+    if (last) {
+      presets.push({
+        id: "game" + last,
+        label: "第 " + last + " 局",
+        game: String(last),
+        server: "ALL",
+        receiver: "ALL",
+        type: "ALL"
+      });
+    }
+    return presets;
+  }
+
+  function renderFooter() {
+    if (!els.footerNote) return;
+    const names = PLAYERS.length ? PLAYERS.join("、") : "";
+    els.footerNote.textContent = "資料來源為電腦視覺、骨架與語音辨識交叉分析結果。球員名稱僅顯示 " + names + "。";
+  }
+
+  function chapterSignature(games) {
+    return (games || []).map(function (game) {
+      return [game.game_num, game.start_sec, game.end_sec, game.duration_sec].join(":");
+    }).join("|");
   }
 
   function serveAlgoLabel(data) {
@@ -392,8 +506,8 @@
     }
 
     const games = state.data.games || [];
-    const existing = els.chapterTrack.querySelectorAll(".game-chapter");
-    if (existing.length !== games.length) {
+    const sig = chapterSignature(games);
+    if (els.chapterTrack.getAttribute("data-sig") !== sig) {
       els.chapterTrack.innerHTML = games.map(function (game) {
         return '<button type="button" class="game-chapter" role="listitem" data-game="' + game.game_num +
           '" style="flex-grow:' + chapterGrow(game) + '">' +
@@ -402,6 +516,7 @@
           '<span class="game-chapter-range">' + formatClock(game.start_sec) + "–" + formatClock(game.end_sec) + "</span>" +
           "</button>";
       }).join("");
+      els.chapterTrack.setAttribute("data-sig", sig);
     }
 
     games.forEach(function (game) {
@@ -1044,8 +1159,17 @@
     state.playbackSec = 0;
     state.playingGameNum = data.games && data.games.length ? data.games[0].game_num : 1;
     lastFollowRallyId = state.selectedId;
+    lastSeek = null;
+    pendingSeekSec = null;
+    PLAYERS = derivePlayers(data, entry);
+    PRESETS = buildPresets(data, entry);
     populateFilters();
     renderHeader();
+    renderFooter();
+    if (els.chapterTrack) {
+      els.chapterTrack.innerHTML = "";
+      els.chapterTrack.removeAttribute("data-sig");
+    }
     render(false);
     ensurePlayer(data.video_id);
     loadTrajectories(entry);
@@ -1199,6 +1323,7 @@
     els.playerFrame = $("player-frame");
     els.chapterNow = $("chapter-now");
     els.chapterTrack = $("game-chapters-track");
+    els.footerNote = $("footer-note");
   }
 
   async function init() {
