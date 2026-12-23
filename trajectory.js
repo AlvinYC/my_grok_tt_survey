@@ -1,0 +1,556 @@
+(function () {
+  "use strict";
+
+  const TRAIL_SEC = 0.6;
+  const MARKER_SEC = 0.6;
+  const HIT_SEC = 0.5;
+  const GAP_SEC = 0.35;
+  const DRIFT_SEC = 0.12;
+  const POLL_MS = 90;
+  const COLOR_LR = { core: "#38e8ff", glow: "rgba(56, 232, 255, 0.42)", rgb: "56, 232, 255" };
+  const COLOR_RL = { core: "#ffd24c", glow: "rgba(255, 210, 76, 0.42)", rgb: "255, 210, 76" };
+
+  const overlay = {
+    canvas: null,
+    ctx: null,
+    frame: null,
+    toggle: null,
+    rallies: [],
+    available: false,
+    enabled: true,
+    cssW: 0,
+    cssH: 0,
+    dpr: 1,
+    raf: 0,
+    loadToken: 0,
+    activeIdx: 0,
+    previewTime: null,
+    lastPollAt: 0,
+    resizeObserver: null,
+    clock: {
+      ytTime: 0,
+      wall: 0,
+      rate: 1,
+      playing: false,
+      state: -1
+    },
+    hooks: {
+      getPlayer: function () { return null; },
+      isPlayerReady: function () { return false; },
+      getFallbackTime: function () { return 0; },
+      getLastSeek: function () { return null; }
+    }
+  };
+
+  function colorForDir(dir) {
+    return dir === -1 ? COLOR_RL : COLOR_LR;
+  }
+
+  function catmull(p0, p1, p2, p3, t) {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return 0.5 * (
+      (2 * p1) +
+      (-p0 + p2) * t +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+    );
+  }
+
+  function readPlayerSnapshot() {
+    const player = overlay.hooks.getPlayer();
+    if (!(overlay.hooks.isPlayerReady() && player)) return null;
+    try {
+      const t = typeof player.getCurrentTime === "function" ? player.getCurrentTime() : null;
+      if (typeof t !== "number" || !isFinite(t)) return null;
+      const rate = typeof player.getPlaybackRate === "function" ? (player.getPlaybackRate() || 1) : 1;
+      const state = typeof player.getPlayerState === "function" ? player.getPlayerState() : -1;
+      return {
+        t: Math.max(0, t),
+        rate: typeof rate === "number" && isFinite(rate) && rate > 0 ? rate : 1,
+        state: state,
+        playing: state === 1
+      };
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function estimatedTime(now) {
+    const clock = overlay.clock;
+    if (!clock.playing) return clock.ytTime;
+    return clock.ytTime + ((now - clock.wall) / 1000) * clock.rate;
+  }
+
+  function applyClock(time, rate, playing, state, now) {
+    overlay.clock.ytTime = time;
+    overlay.clock.wall = now;
+    overlay.clock.rate = rate;
+    overlay.clock.playing = playing;
+    overlay.clock.state = state;
+  }
+
+  function syncClock(force) {
+    const now = performance.now();
+    const snap = readPlayerSnapshot();
+    const lastSeek = overlay.hooks.getLastSeek();
+    if (lastSeek && lastSeek.applied && Date.now() - (lastSeek.at || 0) < 1600) {
+      if (!snap || Math.abs(snap.t - lastSeek.sec) > 1.25) {
+        applyClock(lastSeek.sec, snap ? snap.rate : overlay.clock.rate, !!(snap && snap.playing), snap ? snap.state : overlay.clock.state, now);
+        return overlay.clock.ytTime;
+      }
+    }
+    if (!snap) {
+      const fallback = overlay.hooks.getFallbackTime();
+      if (typeof fallback === "number" && isFinite(fallback)) {
+        applyClock(Math.max(0, fallback), 1, false, -1, now);
+      }
+      return overlay.clock.ytTime;
+    }
+    const estimated = estimatedTime(now);
+    const drift = Math.abs(estimated - snap.t);
+    const shouldResync = force ||
+      !overlay.clock.playing ||
+      !snap.playing ||
+      snap.rate !== overlay.clock.rate ||
+      snap.state !== overlay.clock.state ||
+      drift > DRIFT_SEC;
+    if (shouldResync) {
+      applyClock(snap.t, snap.rate, snap.playing, snap.state, now);
+    }
+    return estimatedTime(now);
+  }
+
+  function overlayTime() {
+    if (typeof overlay.previewTime === "number" && isFinite(overlay.previewTime)) {
+      return overlay.previewTime;
+    }
+    const now = performance.now();
+    if (now - overlay.lastPollAt >= POLL_MS) {
+      overlay.lastPollAt = now;
+      return syncClock(false);
+    }
+    return estimatedTime(now);
+  }
+
+  function findRallyIndex(t) {
+    const rallies = overlay.rallies;
+    if (!rallies.length) return -1;
+    let idx = overlay.activeIdx;
+    if (idx < 0 || idx >= rallies.length) idx = 0;
+    while (idx > 0 && rallies[idx].t0 - 0.02 > t) idx -= 1;
+    while (idx + 1 < rallies.length && rallies[idx + 1].t0 - 0.02 <= t) idx += 1;
+    overlay.activeIdx = idx;
+    const rally = rallies[idx];
+    if (!rally || !rally.pts || !rally.pts.length) return -1;
+    if (t < rally.t0 - 0.02) return -1;
+    if (t > rally.t1 + TRAIL_SEC) return -1;
+    return idx;
+  }
+
+  function lastIndexAtOrBefore(pts, t) {
+    let lo = 0;
+    let hi = pts.length - 1;
+    let ans = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (pts[mid][0] <= t) {
+        ans = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return ans;
+  }
+
+  function interpolateAt(pts, t) {
+    if (!pts.length) return null;
+    if (t <= pts[0][0]) {
+      return { t: pts[0][0], x: pts[0][1], y: pts[0][2], dir: pts[0][3] };
+    }
+    const last = pts[pts.length - 1];
+    if (t >= last[0]) {
+      return { t: last[0], x: last[1], y: last[2], dir: last[3] };
+    }
+    const i = lastIndexAtOrBefore(pts, t);
+    if (i < 0 || i >= pts.length - 1) return null;
+    const a = pts[i];
+    const b = pts[i + 1];
+    const dt = b[0] - a[0];
+    if (dt <= 0 || dt > GAP_SEC) return null;
+    const u = (t - a[0]) / dt;
+    const prev = i > 0 && (a[0] - pts[i - 1][0]) <= GAP_SEC ? pts[i - 1] : a;
+    const next = i + 2 < pts.length && (pts[i + 2][0] - b[0]) <= GAP_SEC ? pts[i + 2] : b;
+    return {
+      t: t,
+      x: catmull(prev[1], a[1], b[1], next[1], u),
+      y: catmull(prev[2], a[2], b[2], next[2], u),
+      dir: u < 0.5 ? a[3] : b[3]
+    };
+  }
+
+  function collectTrail(pts, now) {
+    const samples = [];
+    if (!pts.length) return samples;
+    const startT = Math.max(pts[0][0], now - TRAIL_SEC);
+    const endT = Math.min(pts[pts.length - 1][0], now);
+    if (endT < pts[0][0] - 0.001) return samples;
+    const step = 1 / 90;
+    for (let t = startT; t < endT - 0.0005; t += step) {
+      const sample = interpolateAt(pts, t);
+      if (!sample) {
+        if (samples.length) samples.push({ gap: true });
+        continue;
+      }
+      if (samples.length && samples[samples.length - 1].gap) {
+        samples.length = 0;
+      }
+      samples.push(sample);
+    }
+    const head = interpolateAt(pts, Math.max(pts[0][0], endT));
+    if (head) {
+      if (samples.length && samples[samples.length - 1].gap) samples.length = 0;
+      if (!samples.length || Math.abs(samples[samples.length - 1].t - head.t) > 0.0005) {
+        samples.push(head);
+      } else {
+        samples[samples.length - 1] = head;
+      }
+    }
+    return samples.filter(function (sample) { return !sample.gap; });
+  }
+
+  function toCanvas(pt) {
+    return {
+      x: pt.x * overlay.cssW,
+      y: pt.y * overlay.cssH
+    };
+  }
+
+  function drawComet(ctx, samples, now) {
+    if (samples.length < 2) {
+      if (samples.length === 1) drawBallHead(ctx, samples[0], 1);
+      return;
+    }
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (let i = 1; i < samples.length; i += 1) {
+      const a = samples[i - 1];
+      const b = samples[i];
+      if (b.t - a.t > GAP_SEC) continue;
+      const age = Math.max(0, now - b.t);
+      const fade = Math.max(0, 1 - age / TRAIL_SEC);
+      if (fade <= 0.02) continue;
+      const pa = toCanvas(a);
+      const pb = toCanvas(b);
+      const color = colorForDir(b.dir);
+      const width = 1.8 + fade * 5.4;
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.strokeStyle = "rgba(" + color.rgb + ", " + (0.18 + fade * 0.34) + ")";
+      ctx.lineWidth = width + 7.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.strokeStyle = "rgba(" + color.rgb + ", " + (0.42 + fade * 0.55) + ")";
+      ctx.lineWidth = width;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.strokeStyle = "rgba(255, 255, 255, " + (0.22 + fade * 0.62) + ")";
+      ctx.lineWidth = Math.max(1.2, width * 0.36);
+      ctx.stroke();
+    }
+    const head = samples[samples.length - 1];
+    const headFade = Math.max(0.25, 1 - Math.max(0, now - head.t) / TRAIL_SEC);
+    drawBallHead(ctx, head, headFade);
+  }
+
+  function drawBallHead(ctx, pt, fade) {
+    const p = toCanvas(pt);
+    const color = colorForDir(pt.dir);
+    const radius = Math.max(4.2, overlay.cssW * 0.0075);
+    const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius * 3.1);
+    glow.addColorStop(0, "rgba(255, 255, 255, " + (0.95 * fade) + ")");
+    glow.addColorStop(0.28, "rgba(" + color.rgb + ", " + (0.9 * fade) + ")");
+    glow.addColorStop(1, "rgba(" + color.rgb + ", 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius * 3.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, " + (0.96 * fade) + ")";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius * 0.72, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawBounce(ctx, bounce, now) {
+    const age = now - bounce[0];
+    if (age < 0 || age > MARKER_SEC) return;
+    const fade = 1 - age / MARKER_SEC;
+    const p = toCanvas({ x: bounce[1], y: bounce[2] });
+    const color = colorForDir(bounce[3]);
+    const base = Math.max(8, overlay.cssW * 0.014);
+    const radius = base + age * Math.max(22, overlay.cssW * 0.034);
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "rgba(" + color.rgb + ", " + (0.92 * fade) + ")";
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, radius, radius * 0.62, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(" + color.rgb + ", " + (0.5 * fade) + ")";
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, radius * 0.62, radius * 0.38, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(" + color.rgb + ", " + (0.34 * fade) + ")";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, Math.max(2.6, base * 0.3), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawHit(ctx, hit, now) {
+    const age = now - hit[0];
+    if (age < 0 || age > HIT_SEC) return;
+    const fade = 1 - age / HIT_SEC;
+    const p = toCanvas({ x: hit[1], y: hit[2] });
+    const pulse = 1 + Math.sin(Math.min(1, age / 0.18) * Math.PI) * 0.4;
+    const radius = Math.max(8, overlay.cssW * 0.013) * pulse;
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "rgba(255, 92, 92, " + (0.95 * fade) + ")";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 255, 255, " + (0.92 * fade) + ")";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius * 0.55, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255, 255, 255, " + (0.96 * fade) + ")";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function clearCanvas() {
+    if (!overlay.ctx) return;
+    overlay.ctx.clearRect(0, 0, overlay.cssW, overlay.cssH);
+  }
+
+  function resizeCanvas() {
+    if (!overlay.canvas || !overlay.frame) return false;
+    const rect = overlay.frame.getBoundingClientRect();
+    const cssW = Math.max(1, rect.width);
+    const cssH = Math.max(1, rect.height);
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3));
+    if (Math.abs(cssW - overlay.cssW) < 0.5 && Math.abs(cssH - overlay.cssH) < 0.5 && dpr === overlay.dpr) {
+      return false;
+    }
+    overlay.cssW = cssW;
+    overlay.cssH = cssH;
+    overlay.dpr = dpr;
+    overlay.canvas.width = Math.max(1, Math.round(cssW * dpr));
+    overlay.canvas.height = Math.max(1, Math.round(cssH * dpr));
+    overlay.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return true;
+  }
+
+  function drawFrame() {
+    if (!overlay.ctx) return;
+    resizeCanvas();
+    clearCanvas();
+    if (!overlay.available || !overlay.enabled) return;
+    const t = overlayTime();
+    const idx = findRallyIndex(t);
+    if (idx < 0) return;
+    const rally = overlay.rallies[idx];
+    const ctx = overlay.ctx;
+    const bounces = rally.bounces || [];
+    const hits = rally.hits || [];
+    for (let i = 0; i < bounces.length; i += 1) drawBounce(ctx, bounces[i], t);
+    drawComet(ctx, collectTrail(rally.pts, t), t);
+    for (let i = 0; i < hits.length; i += 1) drawHit(ctx, hits[i], t);
+  }
+
+  function loop() {
+    overlay.raf = 0;
+    if (!overlay.available || !overlay.enabled) {
+      clearCanvas();
+      return;
+    }
+    drawFrame();
+    overlay.raf = window.requestAnimationFrame(loop);
+  }
+
+  function startLoop() {
+    if (overlay.raf || !overlay.available || !overlay.enabled) return;
+    overlay.raf = window.requestAnimationFrame(loop);
+  }
+
+  function stopLoop() {
+    if (overlay.raf) {
+      window.cancelAnimationFrame(overlay.raf);
+      overlay.raf = 0;
+    }
+  }
+
+  function updateToggle() {
+    const btn = overlay.toggle;
+    const canvas = overlay.canvas;
+    if (canvas) canvas.classList.toggle("is-off", !(overlay.available && overlay.enabled));
+    if (!btn) return;
+    if (!overlay.available) {
+      btn.hidden = true;
+      btn.setAttribute("aria-pressed", "false");
+      return;
+    }
+    btn.hidden = false;
+    btn.setAttribute("aria-pressed", overlay.enabled ? "true" : "false");
+    btn.textContent = overlay.enabled ? "隱藏球軌跡" : "顯示球軌跡";
+  }
+
+  function setEnabled(enabled) {
+    overlay.enabled = !!enabled && overlay.available;
+    overlay.previewTime = overlay.enabled ? overlay.previewTime : null;
+    updateToggle();
+    if (overlay.enabled) {
+      syncClock(true);
+      startLoop();
+      drawFrame();
+    } else {
+      stopLoop();
+      clearCanvas();
+    }
+  }
+
+  function resetData() {
+    overlay.rallies = [];
+    overlay.available = false;
+    overlay.enabled = false;
+    overlay.activeIdx = 0;
+    overlay.previewTime = null;
+    stopLoop();
+    clearCanvas();
+    updateToggle();
+  }
+
+  async function load(url) {
+    const token = ++overlay.loadToken;
+    resetData();
+    if (!url) return false;
+    try {
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) return false;
+      const data = await response.json();
+      if (token !== overlay.loadToken) return false;
+      const rallies = Array.isArray(data && data.rallies) ? data.rallies.slice() : [];
+      rallies.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
+      overlay.rallies = rallies;
+      overlay.available = rallies.some(function (rally) {
+        return rally && Array.isArray(rally.pts) && rally.pts.length;
+      });
+      overlay.enabled = overlay.available;
+      updateToggle();
+      if (overlay.available) {
+        resizeCanvas();
+        syncClock(true);
+        startLoop();
+      }
+      return overlay.available;
+    } catch (err) {
+      if (token !== overlay.loadToken) return false;
+      resetData();
+      return false;
+    }
+  }
+
+  function notifyPlayer() {
+    overlay.previewTime = null;
+    overlay.lastPollAt = 0;
+    syncClock(true);
+    if (overlay.available && overlay.enabled) {
+      startLoop();
+      drawFrame();
+    }
+  }
+
+  function previewAt(sec) {
+    overlay.previewTime = Math.max(0, Number(sec) || 0);
+    if (overlay.available && overlay.enabled) {
+      startLoop();
+      drawFrame();
+    }
+    return overlay.previewTime;
+  }
+
+  function canvasHasInk() {
+    if (!overlay.canvas || !overlay.ctx) return false;
+    const w = overlay.canvas.width;
+    const h = overlay.canvas.height;
+    if (!w || !h) return false;
+    const sample = overlay.ctx.getImageData(0, 0, w, h).data;
+    for (let i = 3; i < sample.length; i += 16) {
+      if (sample[i] > 12) return true;
+    }
+    return false;
+  }
+
+  function bindResize() {
+    if (overlay.resizeObserver || !overlay.frame) return;
+    if (typeof ResizeObserver === "function") {
+      overlay.resizeObserver = new ResizeObserver(function () {
+        resizeCanvas();
+        if (overlay.available && overlay.enabled) drawFrame();
+      });
+      overlay.resizeObserver.observe(overlay.frame);
+    }
+    window.addEventListener("resize", function () {
+      resizeCanvas();
+      if (overlay.available && overlay.enabled) drawFrame();
+    });
+  }
+
+  function init(options) {
+    overlay.canvas = options.canvas;
+    overlay.frame = options.frame;
+    overlay.toggle = options.toggle;
+    overlay.ctx = overlay.canvas ? overlay.canvas.getContext("2d") : null;
+    overlay.hooks.getPlayer = options.getPlayer || overlay.hooks.getPlayer;
+    overlay.hooks.isPlayerReady = options.isPlayerReady || overlay.hooks.isPlayerReady;
+    overlay.hooks.getFallbackTime = options.getFallbackTime || overlay.hooks.getFallbackTime;
+    overlay.hooks.getLastSeek = options.getLastSeek || overlay.hooks.getLastSeek;
+    if (overlay.toggle) {
+      overlay.toggle.addEventListener("click", function () {
+        setEnabled(!overlay.enabled);
+      });
+    }
+    bindResize();
+    resizeCanvas();
+    updateToggle();
+  }
+
+  window.TTTrajectory = {
+    init: init,
+    load: load,
+    setEnabled: setEnabled,
+    isEnabled: function () { return overlay.enabled; },
+    isAvailable: function () { return overlay.available; },
+    notifyPlayer: notifyPlayer,
+    previewAt: previewAt,
+    getTime: overlayTime,
+    getRallyIndex: function () { return overlay.activeIdx; },
+    findRallyIndex: findRallyIndex,
+    canvasHasInk: canvasHasInk,
+    getCanvasSize: function () {
+      return {
+        cssW: overlay.cssW,
+        cssH: overlay.cssH,
+        dpr: overlay.dpr,
+        pixelW: overlay.canvas ? overlay.canvas.width : 0,
+        pixelH: overlay.canvas ? overlay.canvas.height : 0
+      };
+    },
+    getRallies: function () { return overlay.rallies; }
+  };
+})();

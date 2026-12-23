@@ -22,7 +22,8 @@
     selectedId: null,
     scoreboardVisible: true,
     playbackSec: 0,
-    playingGameNum: 1
+    playingGameNum: 1,
+    trajVisible: true
   };
 
   let ytPlayer = null;
@@ -909,6 +910,7 @@
     const playing = event && (event.data === YTState.PLAYING || event.data === 1);
     const buffering = event && (event.data === YTState.BUFFERING || event.data === 3);
     updateLivePlayback();
+    if (window.TTTrajectory) window.TTTrajectory.notifyPlayer();
     if (playing || buffering) startPlayheadLoop();
     else stopPlayheadLoop();
   }
@@ -937,6 +939,7 @@
     } else {
       pendingSeekSec = target;
     }
+    if (window.TTTrajectory) window.TTTrajectory.notifyPlayer();
     updateLivePlayback(target, false);
   }
 
@@ -957,6 +960,7 @@
     ytReady = true;
     applyPendingSeek();
     updateLivePlayback();
+    if (window.TTTrajectory) window.TTTrajectory.notifyPlayer();
   }
 
   function ensurePlayer(videoId) {
@@ -1043,6 +1047,25 @@
     renderHeader();
     render(false);
     ensurePlayer(data.video_id);
+    loadTrajectories(entry);
+  }
+
+  function trajectoryUrl(entry) {
+    if (!entry) return "";
+    if (entry.trajectories) {
+      return entry.trajectories.charAt(0) === "/" ? "." + entry.trajectories : entry.trajectories;
+    }
+    return "";
+  }
+
+  function loadTrajectories(entry) {
+    if (!window.TTTrajectory) return;
+    const url = trajectoryUrl(entry);
+    window.TTTrajectory.load(url).then(function (available) {
+      state.trajVisible = !!available;
+    }).catch(function () {
+      state.trajVisible = false;
+    });
   }
 
   function bindEvents() {
@@ -1113,6 +1136,12 @@
       renderScoreboard();
     });
 
+    if (els.trajToggle) {
+      els.trajToggle.addEventListener("click", function () {
+        state.trajVisible = window.TTTrajectory ? window.TTTrajectory.isEnabled() : false;
+      });
+    }
+
     window.addEventListener("resize", function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
@@ -1153,6 +1182,9 @@
     els.scoreboardPointsA = $("scoreboard-points-a");
     els.scoreboardPointsB = $("scoreboard-points-b");
     els.scoreboardToggle = $("btn-scoreboard-toggle");
+    els.trajToggle = $("btn-traj-toggle");
+    els.trajCanvas = $("traj-canvas");
+    els.playerFrame = $("player-frame");
     els.chapterNow = $("chapter-now");
     els.chapterTrack = $("game-chapters-track");
   }
@@ -1160,6 +1192,25 @@
   async function init() {
     cacheElements();
     bindEvents();
+    if (window.TTTrajectory && els.trajCanvas && els.playerFrame) {
+      window.TTTrajectory.init({
+        canvas: els.trajCanvas,
+        frame: els.playerFrame,
+        toggle: els.trajToggle,
+        getPlayer: function () { return ytPlayer; },
+        isPlayerReady: function () { return ytReady; },
+        getFallbackTime: currentPlaybackSec,
+        getLastSeek: function () {
+          if (!lastSeek) return null;
+          return {
+            rally_id: lastSeek.rally_id,
+            sec: lastSeek.sec,
+            applied: lastSeek.applied,
+            at: lastSeekAt
+          };
+        }
+      });
+    }
     loadYouTubeApi();
     try {
       state.matches = await fetchJson("./data/matches.json");
@@ -1190,7 +1241,16 @@
     gameAtTime: gameAtTime,
     rallyAtTime: rallyAtTime,
     jumpToGame: jumpToGame,
-    updateLivePlayback: updateLivePlayback
+    updateLivePlayback: updateLivePlayback,
+    seekToSec: seekToSec,
+    pauseVideo: function () {
+      if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === "function") ytPlayer.pauseVideo();
+    },
+    getPlayerState: function () {
+      if (!(ytReady && ytPlayer && typeof ytPlayer.getPlayerState === "function")) return null;
+      try { return ytPlayer.getPlayerState(); } catch (err) { return null; }
+    },
+    getTrajectory: function () { return window.TTTrajectory || null; }
   };
 
   if (document.readyState === "loading") {
