@@ -23,7 +23,8 @@
     scoreboardVisible: true,
     playbackSec: 0,
     playingGameNum: 1,
-    trajVisible: true
+    trajVisible: true,
+    bouncesVisible: true
   };
 
   let ytPlayer = null;
@@ -1063,8 +1064,10 @@
     const url = trajectoryUrl(entry);
     window.TTTrajectory.load(url).then(function (available) {
       state.trajVisible = !!available;
+      state.bouncesVisible = !!(window.TTTrajectory.hasBounces && window.TTTrajectory.hasBounces());
     }).catch(function () {
       state.trajVisible = false;
+      state.bouncesVisible = false;
     });
   }
 
@@ -1142,6 +1145,14 @@
       });
     }
 
+    if (els.bouncesToggle) {
+      els.bouncesToggle.addEventListener("click", function () {
+        state.bouncesVisible = window.TTTrajectory && window.TTTrajectory.isBouncesEnabled
+          ? window.TTTrajectory.isBouncesEnabled()
+          : false;
+      });
+    }
+
     window.addEventListener("resize", function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
@@ -1183,6 +1194,7 @@
     els.scoreboardPointsB = $("scoreboard-points-b");
     els.scoreboardToggle = $("btn-scoreboard-toggle");
     els.trajToggle = $("btn-traj-toggle");
+    els.bouncesToggle = $("btn-bounces-toggle");
     els.trajCanvas = $("traj-canvas");
     els.playerFrame = $("player-frame");
     els.chapterNow = $("chapter-now");
@@ -1197,6 +1209,7 @@
         canvas: els.trajCanvas,
         frame: els.playerFrame,
         toggle: els.trajToggle,
+        bounceToggle: els.bouncesToggle,
         getPlayer: function () { return ytPlayer; },
         isPlayerReady: function () { return ytReady; },
         getFallbackTime: currentPlaybackSec,

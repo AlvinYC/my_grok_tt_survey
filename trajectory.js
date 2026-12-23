@@ -19,6 +19,9 @@
     rallies: [],
     available: false,
     enabled: true,
+    bouncesAvailable: false,
+    bouncesEnabled: true,
+    bounceToggle: null,
     cssW: 0,
     cssH: 0,
     dpr: 1,
@@ -311,6 +314,121 @@
     ctx.fill();
   }
 
+  function bounceMarkerRadius() {
+    return Math.max(8.5, Math.min(12.5, overlay.cssW * 0.0135));
+  }
+
+  function bounceMarkerWindow(index) {
+    const rallies = overlay.rallies;
+    const rally = rallies[index];
+    if (!rally) return null;
+    const prevEnd = index > 0 ? ((rallies[index - 1] && rallies[index - 1].t1) || 0) + TRAIL_SEC : 0;
+    return {
+      start: Math.max(prevEnd, (rally.t0 || 0) - 2.0),
+      end: (rally.t1 || 0) + TRAIL_SEC
+    };
+  }
+
+  function findBounceRallyIndex(t) {
+    const rallies = overlay.rallies;
+    if (!rallies.length) return -1;
+    for (let i = 0; i < rallies.length; i += 1) {
+      const rally = rallies[i];
+      if (!rally || !Array.isArray(rally.bounces) || !rally.bounces.length) continue;
+      const win = bounceMarkerWindow(i);
+      if (win && t >= win.start && t <= win.end) return i;
+    }
+    return -1;
+  }
+
+  function layoutBounceMarkers(bounces, radius) {
+    const pts = [];
+    for (let i = 0; i < bounces.length; i += 1) {
+      const bounce = bounces[i];
+      pts.push({
+        x: bounce[1] * overlay.cssW,
+        y: bounce[2] * overlay.cssH,
+        t: bounce[0],
+        n: i + 1
+      });
+    }
+    const collideDist = 1.8 * radius;
+    const separateDist = 2 * radius;
+    for (let iter = 0; iter < 6; iter += 1) {
+      let moved = false;
+      for (let i = 0; i < pts.length; i += 1) {
+        for (let j = i + 1; j < pts.length; j += 1) {
+          const dx = pts[j].x - pts[i].x;
+          const dy = pts[j].y - pts[i].y;
+          const dist = Math.hypot(dx, dy);
+          if (dist >= collideDist) continue;
+          let ux = 1;
+          let uy = 0;
+          if (dist > 0.001) {
+            ux = dx / dist;
+            uy = dy / dist;
+          }
+          const push = (separateDist - dist) / 2;
+          pts[i].x -= ux * push;
+          pts[i].y -= uy * push;
+          pts[j].x += ux * push;
+          pts[j].y += uy * push;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    return pts;
+  }
+
+  function drawNumberedBounce(ctx, marker, now, radius) {
+    const reached = now >= marker.t;
+    const alpha = reached ? 1 : 0.9;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 1;
+    ctx.beginPath();
+    ctx.arc(marker.x, marker.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(11, 18, 32, 0.72)";
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = reached ? "#ffffff" : "rgba(255, 255, 255, 0.96)";
+    ctx.stroke();
+    if (reached) {
+      ctx.beginPath();
+      ctx.arc(marker.x, marker.y, radius + 1.7, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+    }
+    const fontPx = Math.max(10, Math.round(radius * 1.16));
+    ctx.font = "700 " + fontPx + "px \"Noto Sans TC\", \"PingFang TC\", \"Microsoft JhengHei\", sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(String(marker.n), marker.x, marker.y + 0.4);
+    ctx.restore();
+  }
+
+  function drawNumberedBounces(ctx, bounces, now) {
+    if (!bounces || !bounces.length) return;
+    const radius = bounceMarkerRadius();
+    const markers = layoutBounceMarkers(bounces, radius);
+    for (let i = 0; i < markers.length; i += 1) {
+      drawNumberedBounce(ctx, markers[i], now, radius);
+    }
+  }
+
+  function overlayActive() {
+    return (overlay.available && overlay.enabled) || (overlay.bouncesAvailable && overlay.bouncesEnabled);
+  }
+
   function drawHit(ctx, hit, now) {
     const age = now - hit[0];
     if (age < 0 || age > HIT_SEC) return;
@@ -361,22 +479,31 @@
     if (!overlay.ctx) return;
     resizeCanvas();
     clearCanvas();
-    if (!overlay.available || !overlay.enabled) return;
+    if (!overlayActive()) return;
     const t = overlayTime();
-    const idx = findRallyIndex(t);
-    if (idx < 0) return;
-    const rally = overlay.rallies[idx];
     const ctx = overlay.ctx;
-    const bounces = rally.bounces || [];
-    const hits = rally.hits || [];
-    for (let i = 0; i < bounces.length; i += 1) drawBounce(ctx, bounces[i], t);
-    drawComet(ctx, collectTrail(rally.pts, t), t);
-    for (let i = 0; i < hits.length; i += 1) drawHit(ctx, hits[i], t);
+    if (overlay.enabled) {
+      const idx = findRallyIndex(t);
+      if (idx >= 0) {
+        const rally = overlay.rallies[idx];
+        const bounces = rally.bounces || [];
+        const hits = rally.hits || [];
+        for (let i = 0; i < bounces.length; i += 1) drawBounce(ctx, bounces[i], t);
+        drawComet(ctx, collectTrail(rally.pts, t), t);
+        for (let i = 0; i < hits.length; i += 1) drawHit(ctx, hits[i], t);
+      }
+    }
+    if (overlay.bouncesEnabled) {
+      const bounceIdx = findBounceRallyIndex(t);
+      if (bounceIdx >= 0) {
+        drawNumberedBounces(ctx, overlay.rallies[bounceIdx].bounces || [], t);
+      }
+    }
   }
 
   function loop() {
     overlay.raf = 0;
-    if (!overlay.available || !overlay.enabled) {
+    if (!overlayActive()) {
       clearCanvas();
       return;
     }
@@ -385,7 +512,7 @@
   }
 
   function startLoop() {
-    if (overlay.raf || !overlay.available || !overlay.enabled) return;
+    if (overlay.raf || !overlayActive()) return;
     overlay.raf = window.requestAnimationFrame(loop);
   }
 
@@ -398,37 +525,60 @@
 
   function updateToggle() {
     const btn = overlay.toggle;
+    const bounceBtn = overlay.bounceToggle;
     const canvas = overlay.canvas;
-    if (canvas) canvas.classList.toggle("is-off", !(overlay.available && overlay.enabled));
-    if (!btn) return;
-    if (!overlay.available) {
-      btn.hidden = true;
-      btn.setAttribute("aria-pressed", "false");
-      return;
+    if (canvas) canvas.classList.toggle("is-off", !overlayActive());
+    if (btn) {
+      if (!overlay.available) {
+        btn.hidden = true;
+        btn.setAttribute("aria-pressed", "false");
+      } else {
+        btn.hidden = false;
+        btn.setAttribute("aria-pressed", overlay.enabled ? "true" : "false");
+        btn.textContent = overlay.enabled ? "隱藏球軌跡" : "顯示球軌跡";
+      }
     }
-    btn.hidden = false;
-    btn.setAttribute("aria-pressed", overlay.enabled ? "true" : "false");
-    btn.textContent = overlay.enabled ? "隱藏球軌跡" : "顯示球軌跡";
+    if (bounceBtn) {
+      if (!overlay.bouncesAvailable) {
+        bounceBtn.hidden = true;
+        bounceBtn.setAttribute("aria-pressed", "false");
+      } else {
+        bounceBtn.hidden = false;
+        bounceBtn.setAttribute("aria-pressed", overlay.bouncesEnabled ? "true" : "false");
+        bounceBtn.textContent = overlay.bouncesEnabled ? "隱藏落球點" : "顯示落球點";
+      }
+    }
   }
 
-  function setEnabled(enabled) {
-    overlay.enabled = !!enabled && overlay.available;
-    overlay.previewTime = overlay.enabled ? overlay.previewTime : null;
+  function syncOverlayPlayback() {
     updateToggle();
-    if (overlay.enabled) {
+    if (overlayActive()) {
       syncClock(true);
       startLoop();
       drawFrame();
     } else {
+      overlay.previewTime = null;
       stopLoop();
       clearCanvas();
     }
+  }
+
+  function setEnabled(enabled) {
+    overlay.enabled = !!enabled && overlay.available;
+    syncOverlayPlayback();
+  }
+
+  function setBouncesEnabled(enabled) {
+    overlay.bouncesEnabled = !!enabled && overlay.bouncesAvailable;
+    syncOverlayPlayback();
   }
 
   function resetData() {
     overlay.rallies = [];
     overlay.available = false;
     overlay.enabled = false;
+    overlay.bouncesAvailable = false;
+    overlay.bouncesEnabled = false;
     overlay.activeIdx = 0;
     overlay.previewTime = null;
     stopLoop();
@@ -451,9 +601,13 @@
       overlay.available = rallies.some(function (rally) {
         return rally && Array.isArray(rally.pts) && rally.pts.length;
       });
+      overlay.bouncesAvailable = rallies.some(function (rally) {
+        return rally && Array.isArray(rally.bounces) && rally.bounces.length;
+      });
       overlay.enabled = overlay.available;
+      overlay.bouncesEnabled = overlay.bouncesAvailable;
       updateToggle();
-      if (overlay.available) {
+      if (overlayActive()) {
         resizeCanvas();
         syncClock(true);
         startLoop();
@@ -470,7 +624,7 @@
     overlay.previewTime = null;
     overlay.lastPollAt = 0;
     syncClock(true);
-    if (overlay.available && overlay.enabled) {
+    if (overlayActive()) {
       startLoop();
       drawFrame();
     }
@@ -478,7 +632,7 @@
 
   function previewAt(sec) {
     overlay.previewTime = Math.max(0, Number(sec) || 0);
-    if (overlay.available && overlay.enabled) {
+    if (overlayActive()) {
       startLoop();
       drawFrame();
     }
@@ -502,13 +656,13 @@
     if (typeof ResizeObserver === "function") {
       overlay.resizeObserver = new ResizeObserver(function () {
         resizeCanvas();
-        if (overlay.available && overlay.enabled) drawFrame();
+        if (overlayActive()) drawFrame();
       });
       overlay.resizeObserver.observe(overlay.frame);
     }
     window.addEventListener("resize", function () {
       resizeCanvas();
-      if (overlay.available && overlay.enabled) drawFrame();
+      if (overlayActive()) drawFrame();
     });
   }
 
@@ -516,6 +670,7 @@
     overlay.canvas = options.canvas;
     overlay.frame = options.frame;
     overlay.toggle = options.toggle;
+    overlay.bounceToggle = options.bounceToggle || null;
     overlay.ctx = overlay.canvas ? overlay.canvas.getContext("2d") : null;
     overlay.hooks.getPlayer = options.getPlayer || overlay.hooks.getPlayer;
     overlay.hooks.isPlayerReady = options.isPlayerReady || overlay.hooks.isPlayerReady;
@@ -524,6 +679,11 @@
     if (overlay.toggle) {
       overlay.toggle.addEventListener("click", function () {
         setEnabled(!overlay.enabled);
+      });
+    }
+    if (overlay.bounceToggle) {
+      overlay.bounceToggle.addEventListener("click", function () {
+        setBouncesEnabled(!overlay.bouncesEnabled);
       });
     }
     bindResize();
@@ -537,6 +697,10 @@
     setEnabled: setEnabled,
     isEnabled: function () { return overlay.enabled; },
     isAvailable: function () { return overlay.available; },
+    setBouncesEnabled: setBouncesEnabled,
+    isBouncesEnabled: function () { return overlay.bouncesEnabled; },
+    hasBounces: function () { return overlay.bouncesAvailable; },
+    findBounceRallyIndex: findBounceRallyIndex,
     notifyPlayer: notifyPlayer,
     previewAt: previewAt,
     getTime: overlayTime,
