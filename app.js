@@ -55,6 +55,28 @@
     return (team || []).join("/");
   }
 
+  function serveAlgoLabel(data) {
+    const algo = (data && (data.serve_algo || (data.summary && data.summary.serve_algo))) || "";
+    if (algo === "v3_pure_vision_serve_v2_skeleton_fhbh") {
+      return "V3 純視覺發球點偵測 + V2 骨架正反手分類";
+    }
+    if (algo === "v2_pure_skeleton") return "V2 純骨架發球分析";
+    return algo;
+  }
+
+  function formatSwapClock(sec) {
+    const n = Number(sec);
+    if (!isFinite(n)) return "";
+    const m = Math.floor(n / 60);
+    const s = n - m * 60;
+    const whole = Math.floor(s);
+    const tenth = Math.round((s - whole) * 10);
+    if (tenth) {
+      return String(m).padStart(2, "0") + ":" + String(whole).padStart(2, "0") + "." + tenth;
+    }
+    return String(m).padStart(2, "0") + ":" + String(whole).padStart(2, "0");
+  }
+
   function formatClock(sec) {
     const total = Math.max(0, Math.floor(Number(sec) || 0));
     const m = Math.floor(total / 60);
@@ -286,13 +308,16 @@
     document.title = data.title + "｜桌球單場深度分析";
     els.title.textContent = data.title;
     const typeLabel = data.match_type === "doubles" ? "雙打" : data.match_type;
-    els.meta.textContent = [
+    const metaParts = [
       typeLabel,
       (data.summary && data.summary.total_games ? data.summary.total_games : data.games.length) + " 局",
       (data.summary && data.summary.total_rallies ? data.summary.total_rallies : data.rallies.length) + " 回合",
       data.duration_str,
       teamLabel(data.team_a) + " VS " + teamLabel(data.team_b)
-    ].join(" · ");
+    ];
+    const algoLabel = serveAlgoLabel(data);
+    if (algoLabel) metaParts.push(algoLabel);
+    els.meta.textContent = metaParts.join(" · ");
   }
 
   function renderBanner(rally) {
@@ -300,7 +325,7 @@
       els.banner.textContent = "目前條件沒有符合的回合";
       return;
     }
-    els.banner.textContent = [
+    const bannerParts = [
       "第 " + rally.game_num + " 局",
       "第 " + rally.rally_in_game + " 球",
       "發球 " + (rally.serve_time_str || formatClock(rally.start_sec)),
@@ -308,7 +333,10 @@
       rally.server + " → " + rally.receiver,
       rally.serve_type,
       rally.score_before + " → " + rally.score_after
-    ].join(" · ");
+    ];
+    if (typeof rally.turn === "number") bannerParts.push("第 " + rally.turn + " 輪發球");
+    if (rally.post_swap === true) bannerParts.push("換邊後");
+    els.banner.textContent = bannerParts.join(" · ");
   }
 
   function renderScoreboard(sec) {
@@ -683,11 +711,15 @@
     }).join("");
 
     els.games.innerHTML = state.data.games.map(function (g) {
+      const swapNote = typeof g.mid_swap_sec === "number"
+        ? "<p>5 分換邊 " + esc(formatSwapClock(g.mid_swap_sec)) + "</p>"
+        : "";
       return '<article class="game-card">' +
         "<h3>第 " + g.game_num + " 局</h3>" +
         '<p class="score">' + esc(g.final_score_str) + "</p>" +
         "<p>" + esc(g.winner) + " 勝</p>" +
         "<p>" + g.n_rallies + " 回合 · " + formatClock(g.start_sec) + "–" + formatClock(g.end_sec) + "</p>" +
+        swapNote +
         "</article>";
     }).join("");
   }
@@ -705,7 +737,7 @@
         "<td>" + esc(rally.serve_time_str || rally.yt_time_str) + "</td>" +
         "<td>" + esc(rally.server) + "</td>" +
         "<td>" + esc(rally.receiver) + "</td>" +
-        "<td>" + esc(rally.serve_type) + "</td>" +
+        "<td>" + esc(rally.serve_type) + (rally.post_swap === true ? " · 換邊後" : "") + "</td>" +
         "<td>" + esc(rally.score_before) + " → " + esc(rally.score_after) + "</td>" +
         '<td><button type="button" class="btn play-btn" data-play="' + rally.rally_id + '">播放</button></td>' +
         "</tr>";
