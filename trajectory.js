@@ -314,8 +314,16 @@
     ctx.fill();
   }
 
-  function bounceMarkerRadius() {
-    return Math.max(8.5, Math.min(12.5, overlay.cssW * 0.0135));
+  function bounceDotRx() {
+    return Math.max(4.25, Math.min(6.25, overlay.cssW * 0.00675));
+  }
+
+  function bounceDotRy(rx) {
+    return rx * 0.42;
+  }
+
+  function bounceLabelFontPx(rx) {
+    return Math.max(9.5, Math.min(12, Math.round(rx * 2.0)));
   }
 
   function bounceMarkerWindow(index) {
@@ -341,87 +349,186 @@
     return -1;
   }
 
-  function layoutBounceMarkers(bounces, radius) {
-    const pts = [];
+  function bounceLabelCandidates(marker, rx, ry) {
+    const x = marker.x;
+    const y = marker.y;
+    return [
+      { x: x + rx + 4, y: y - ry - 2, align: "left", baseline: "bottom" },
+      { x: x + rx + 4, y: y + ry + 2, align: "left", baseline: "top" },
+      { x: x - rx - 4, y: y - ry - 2, align: "right", baseline: "bottom" },
+      { x: x - rx - 4, y: y + ry + 2, align: "right", baseline: "top" },
+      { x: x, y: y - ry - 2, align: "center", baseline: "bottom" },
+      { x: x, y: y + ry + 2, align: "center", baseline: "top" }
+    ];
+  }
+
+  function bounceLabelBox(candidate, textW, fontPx) {
+    const pad = 1.4;
+    let left;
+    if (candidate.align === "left") left = candidate.x;
+    else if (candidate.align === "right") left = candidate.x - textW;
+    else left = candidate.x - textW / 2;
+    let top;
+    if (candidate.baseline === "bottom") top = candidate.y - fontPx;
+    else if (candidate.baseline === "top") top = candidate.y;
+    else top = candidate.y - fontPx / 2;
+    return {
+      left: left - pad,
+      top: top - pad,
+      right: left + textW + pad,
+      bottom: top + fontPx + pad
+    };
+  }
+
+  function bounceDotBox(marker, rx, ry) {
+    return {
+      left: marker.x - rx,
+      top: marker.y - ry,
+      right: marker.x + rx,
+      bottom: marker.y + ry
+    };
+  }
+
+  function boxesOverlap(a, b) {
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  }
+
+  function boxClearance(a, b) {
+    const gapX = Math.max(0, Math.max(a.left - b.right, b.left - a.right));
+    const gapY = Math.max(0, Math.max(a.top - b.bottom, b.top - a.bottom));
+    if (gapX === 0 && gapY === 0) {
+      const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      return -Math.min(overlapX, overlapY);
+    }
+    return Math.hypot(gapX, gapY);
+  }
+
+  function labelFitsCanvas(box) {
+    return box.left >= 1 && box.top >= 1 && box.right <= overlay.cssW - 1 && box.bottom <= overlay.cssH - 1;
+  }
+
+  function layoutBounceMarkers(ctx, bounces, rx, ry, fontPx) {
+    const markers = [];
     for (let i = 0; i < bounces.length; i += 1) {
       const bounce = bounces[i];
-      pts.push({
+      markers.push({
         x: bounce[1] * overlay.cssW,
         y: bounce[2] * overlay.cssH,
         t: bounce[0],
         n: i + 1
       });
     }
-    const collideDist = 1.8 * radius;
-    const separateDist = 2 * radius;
-    for (let iter = 0; iter < 6; iter += 1) {
-      let moved = false;
-      for (let i = 0; i < pts.length; i += 1) {
-        for (let j = i + 1; j < pts.length; j += 1) {
-          const dx = pts[j].x - pts[i].x;
-          const dy = pts[j].y - pts[i].y;
-          const dist = Math.hypot(dx, dy);
-          if (dist >= collideDist) continue;
-          let ux = 1;
-          let uy = 0;
-          if (dist > 0.001) {
-            ux = dx / dist;
-            uy = dy / dist;
-          }
-          const push = (separateDist - dist) / 2;
-          pts[i].x -= ux * push;
-          pts[i].y -= uy * push;
-          pts[j].x += ux * push;
-          pts[j].y += uy * push;
-          moved = true;
+    ctx.save();
+    ctx.font = "700 " + fontPx + "px \"Noto Sans TC\", \"PingFang TC\", \"Microsoft JhengHei\", sans-serif";
+    const placedLabels = [];
+    const dotBoxes = markers.map(function (marker) {
+      return bounceDotBox(marker, rx, ry);
+    });
+    for (let i = 0; i < markers.length; i += 1) {
+      const marker = markers[i];
+      const textW = Math.max(fontPx * 0.62, ctx.measureText(String(marker.n)).width);
+      const candidates = bounceLabelCandidates(marker, rx, ry);
+      let chosen = null;
+      let fallback = null;
+      let fallbackClearance = -Infinity;
+      for (let c = 0; c < candidates.length; c += 1) {
+        const candidate = candidates[c];
+        const box = bounceLabelBox(candidate, textW, fontPx);
+        let clearance = Infinity;
+        let blocked = !labelFitsCanvas(box);
+        for (let d = 0; d < dotBoxes.length; d += 1) {
+          const gap = boxClearance(box, dotBoxes[d]);
+          if (gap < clearance) clearance = gap;
+          if (boxesOverlap(box, dotBoxes[d])) blocked = true;
+        }
+        for (let p = 0; p < placedLabels.length; p += 1) {
+          const gap = boxClearance(box, placedLabels[p]);
+          if (gap < clearance) clearance = gap;
+          if (boxesOverlap(box, placedLabels[p])) blocked = true;
+        }
+        if (!blocked) {
+          chosen = { candidate: candidate, box: box };
+          break;
+        }
+        if (clearance > fallbackClearance) {
+          fallbackClearance = clearance;
+          fallback = { candidate: candidate, box: box };
         }
       }
-      if (!moved) break;
+      const placed = chosen || fallback || {
+        candidate: candidates[0],
+        box: bounceLabelBox(candidates[0], textW, fontPx)
+      };
+      marker.labelX = placed.candidate.x;
+      marker.labelY = placed.candidate.y;
+      marker.labelAlign = placed.candidate.align;
+      marker.labelBaseline = placed.candidate.baseline;
+      placedLabels.push(placed.box);
     }
-    return pts;
+    ctx.restore();
+    return markers;
   }
 
-  function drawNumberedBounce(ctx, marker, now, radius) {
+  function drawNumberedBounceDot(ctx, marker, now, rx, ry) {
     const reached = now >= marker.t;
-    const alpha = reached ? 1 : 0.9;
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
-    ctx.shadowBlur = 5;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 1;
+    if (!reached) {
+      ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+      ctx.shadowBlur = 2;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 1;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.56)";
+    } else {
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    }
     ctx.beginPath();
-    ctx.arc(marker.x, marker.y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(11, 18, 32, 0.72)";
+    ctx.ellipse(marker.x, marker.y, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowColor = "transparent";
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
-    ctx.lineWidth = 1.8;
-    ctx.strokeStyle = reached ? "#ffffff" : "rgba(255, 255, 255, 0.96)";
-    ctx.stroke();
     if (reached) {
       ctx.beginPath();
-      ctx.arc(marker.x, marker.y, radius + 1.7, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
-      ctx.lineWidth = 1.15;
+      ctx.ellipse(marker.x, marker.y, rx + 1.5, ry + 0.8, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
+      ctx.lineWidth = 1;
       ctx.stroke();
     }
-    const fontPx = Math.max(10, Math.round(radius * 1.16));
+    ctx.restore();
+  }
+
+  function drawNumberedBounceLabel(ctx, marker, now, fontPx) {
+    const reached = now >= marker.t;
+    ctx.save();
     ctx.font = "700 " + fontPx + "px \"Noto Sans TC\", \"PingFang TC\", \"Microsoft JhengHei\", sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(String(marker.n), marker.x, marker.y + 0.4);
+    ctx.textAlign = marker.labelAlign;
+    ctx.textBaseline = marker.labelBaseline;
+    ctx.lineJoin = "round";
+    ctx.miterLimit = 2;
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "rgba(11, 18, 32, 0.78)";
+    ctx.strokeText(String(marker.n), marker.labelX, marker.labelY);
+    ctx.fillStyle = reached ? "rgba(255, 255, 255, 0.98)" : "rgba(255, 255, 255, 0.82)";
+    ctx.fillText(String(marker.n), marker.labelX, marker.labelY);
     ctx.restore();
   }
 
   function drawNumberedBounces(ctx, bounces, now) {
     if (!bounces || !bounces.length) return;
-    const radius = bounceMarkerRadius();
-    const markers = layoutBounceMarkers(bounces, radius);
+    const rx = bounceDotRx();
+    const ry = bounceDotRy(rx);
+    const fontPx = bounceLabelFontPx(rx);
+    const markers = layoutBounceMarkers(ctx, bounces, rx, ry, fontPx);
     for (let i = 0; i < markers.length; i += 1) {
-      drawNumberedBounce(ctx, markers[i], now, radius);
+      drawNumberedBounceDot(ctx, markers[i], now, rx, ry);
+    }
+    for (let i = 0; i < markers.length; i += 1) {
+      drawNumberedBounceLabel(ctx, markers[i], now, fontPx);
     }
   }
 
