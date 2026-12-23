@@ -239,9 +239,8 @@ h2 {
   right: 10px;
   pointer-events: none;
   z-index: 5;
-  width: 228px;
-  min-width: 228px;
-  max-width: min(228px, calc(100% - 20px));
+  width: max-content;
+  max-width: calc(100% - 20px);
   color: #f4f7fb;
   background: linear-gradient(180deg, #163056 0%, #0d1c36 100%);
   border: 1px solid #d4b15a;
@@ -259,7 +258,8 @@ h2 {
 }
 
 .scoreboard-header {
-  width: 100%;
+  width: 0;
+  min-width: 100%;
   padding: 4px 8px 3px;
   background: linear-gradient(180deg, #1d3d6b 0%, #13284a 100%);
   border-bottom: 1px solid rgba(212, 177, 90, 0.45);
@@ -274,8 +274,9 @@ h2 {
 
 .scoreboard-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 34px 38px;
-  width: 100%;
+  grid-template-columns: minmax(0, max-content) 34px 38px;
+  width: max-content;
+  max-width: 100%;
 }
 
 .scoreboard-side {
@@ -310,7 +311,6 @@ h2 {
 
 .scoreboard-names {
   min-width: 0;
-  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -707,9 +707,8 @@ tr.selected { background: #eef6ff; }
 
 @media (max-width: 640px) {
   .scoreboard {
-    width: 196px;
-    min-width: 196px;
-    max-width: min(196px, calc(100% - 16px));
+    width: max-content;
+    max-width: calc(100% - 16px);
     transform: scale(0.78);
     top: 8px;
     right: 8px;
@@ -721,7 +720,7 @@ tr.selected { background: #eef6ff; }
   }
 
   .scoreboard-body {
-    grid-template-columns: minmax(0, 1fr) 28px 32px;
+    grid-template-columns: minmax(0, max-content) 28px 32px;
   }
 
   .scoreboard-row {
