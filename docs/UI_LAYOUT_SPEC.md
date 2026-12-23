@@ -1,0 +1,500 @@
+# 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
+
+- 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
+- 依據版本：`AlvinYC/my_grok_tt_survey` `main` @ `d91ffd7`（2026-12-24 01:34 台北時間，PR #10 合併後）
+- 線上 `index.html` 的資源版本參數與 `main` 相同（`?v=20261224b`），線上 `trajectory.js` 也含 `STROKE_SCALE = 2 / 3`
+- 撰寫日期：2026-12-24（台北時間）
+- 原則：本文件所有數值、class、斷點、公式都直接取自目前 `main` 的原始碼；若日後修改程式，請同步更新本文件。
+
+---
+
+## 目錄
+
+1. 檔案結構
+2. 整體版面架構與 RWD 斷點
+3. 記分板規格與寬度規定（重點）
+4. 影片舞台與球軌跡透明 Canvas 疊層
+5. 播放器工具列、分局分段列、回合資訊列與播放控制
+6. 篩選條件
+7. 回合時間軸與回合標籤
+8. 發球統計摘要與各局摘要
+9. 回合列表與比分校正
+10. 頁首、頁尾與錯誤提示
+11. 設計系統（Design Tokens）
+12. 資料契約（Data Contracts）
+13. 附錄：記分板寬度演進（PR #6、#7）
+
+---
+
+## 1. 檔案結構
+
+| 檔案 | 用途 |
+|---|---|
+| `index.html` | 頁面結構（零建置靜態頁） |
+| `styles.css` | 全部樣式與 RWD |
+| `app.js` | 資料載入、篩選、YouTube 播放器、計分板、時間軸、統計、列表、校正 |
+| `trajectory.js` | 球軌跡透明 canvas 疊層，對外暴露 `window.TTTrajectory` |
+| `data/matches.json` | 比賽清單 |
+| `data/<比賽代碼>.json` | 單場分析資料（目前 `20261217-10.json`） |
+| `data/<比賽代碼>-trajectories.json` | 單場球軌跡資料（目前 `20261217-10-trajectories.json`） |
+| `scripts/track_ball_trajectories.py` | 通用軌跡擷取 CLI（產生軌跡 JSON） |
+| `favicon.svg`、`.nojekyll`、`README.md` | 圖示、停用 Jekyll、說明文件 |
+
+載入順序：`styles.css` → `trajectory.js` → `app.js`（`trajectory.js` 必須先於 `app.js`）。
+
+---
+
+## 2. 整體版面架構與 RWD 斷點
+
+### 2.1 頁面寬度
+
+- `.wrap`：`width: min(1120px, calc(100% - 24px))`、`margin: 0 auto` → 內容最大寬 **1120px**，兩側至少各留 12px。
+- `html, body`：`max-width: 100%`、`overflow-x: hidden`，避免手機橫向捲動。
+- `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`。
+- `main.wrap`：`display: grid; gap: 16px; padding: 16px 0 32px`，子元素皆 `min-width: 0; max-width: 100%`。
+
+### 2.2 由上到下的區塊順序
+
+1. **頁首** `header.site-header`：左為品牌文字（eyebrow「桌球單場深度分析」、`h1#page-title` 比賽標題、`#match-meta` 比賽資訊），右為「選擇比賽」下拉選單 `#match-select`。
+2. **篩選條件** `section.card.filter-card`：標題＋「符合條件：N 球」徽章、快速預設 chips、4 個下拉選單、重設按鈕。
+3. **影片區** `section.player-section` > `.player-shell`（置中，`max-width: 860px`）：
+   1. `.player-frame`：YouTube 播放器 `#yt-player` ＋ 軌跡 canvas `#traj-canvas` ＋ 計分板 `aside#scoreboard`
+   2. `.player-toolbar`：「目前播放：第 N 局」＋「隱藏球軌跡」「隱藏計分板」按鈕
+   3. `.game-chapters`：全部分局分段列
+   4. `#rally-banner`：目前選取回合資訊列
+   5. `.player-controls`：上一球／重播此球／下一球
+   6. `.player-note`：操作說明文字
+4. **回合時間軸** `section.card.timeline-card`：SVG 時間軸＋橫向捲動回合標籤。
+5. **發球統計摘要** `section.card`：各球員統計卡＋「各局摘要」卡片。
+6. **回合列表** `section.card`：表格。
+7. **比分校正（選用）** `details.card.calib-drawer`：預設收合。
+8. **頁尾** `footer.site-footer`。
+
+### 2.3 RWD 斷點
+
+預設（手機優先）為單欄排列；三個斷點如下：
+
+| 斷點 | 影響 |
+|---|---|
+| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；兩個開關按鈕 `flex: 1 1 140px`；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`。 |
+| 基礎（< 760px） | 頁首單欄；`.filter-grid` 2 欄；統計卡與各局卡單欄；`.player-shell` 內距 12px。 |
+| `min-width: 760px`（平板以上） | `.header-inner` 兩欄 `1fr minmax(300px, 420px)`（`align-items: end`）；`.filter-grid` 4 欄；`.stats-players` 2 欄；`.game-cards` 5 欄；`.player-shell` 內距 16px。 |
+| `min-width: 980px`（桌機） | `.stats-players` 4 欄。 |
+
+注意：記分板手機規則用的是 `max-width: 640px`，與版面斷點 760px 不同；641–759px 之間記分板仍是桌機樣式。
+
+---
+
+## 3. 記分板規格與寬度規定（重點）
+
+### 3.1 定位與層級
+
+- 元素：`aside.scoreboard#scoreboard`，放在 `.player-frame` 內、YouTube iframe 與軌跡 canvas 之上。
+- `position: absolute; top: 10px; right: 10px;`（手機 ≤640px：`top: 8px; right: 8px`）。
+- `z-index: 5`（軌跡 canvas 為 `z-index: 4`），因此記分板永遠蓋在軌跡線上方。
+- `pointer-events: none`：不攔截 YouTube 播放器的點擊。
+- `transform-origin: top right`：手機縮放時以右上角為基準，維持貼齊右上。
+- 隱藏：加上 `.is-hidden` → `display: none`。
+
+### 3.2 外觀結構
+
+轉播風格深藍底＋金色邊框：
+
+- 背景 `linear-gradient(180deg, #163056 0%, #0d1c36 100%)`，邊框 `1px solid #d4b15a`，`border-radius: 4px`，`overflow: hidden`。
+- 陰影：`inset 0 1px 0 rgba(255,232,170,.28)`、`inset 0 -1px 0 rgba(0,0,0,.35)`、`0 8px 18px rgba(0,0,0,.35)`。
+- 文字色 `#f4f7fb`。
+
+由上到下、由左到右：
+
+| 區塊 | 內容 | 樣式 |
+|---|---|---|
+| 標題列 `.scoreboard-header` | `{match_code} · 第 {N} 局`，例如「20261217-10 · 第 3 局」；`match_code` 缺時用比賽 `id` | 11px、粗體 700、字色 `#f3e2b0`、背景 `linear-gradient(180deg,#1d3d6b,#13284a)`、內距 `4px 8px 3px`、單行超長以 `…` 截斷 |
+| 第 1 列 `.scoreboard-row#scoreboard-row-a` | 隊伍色塊（A 隊黃色 `#f0d000`，10×10px）＋ A 隊隊名 ＋ 發球點 | 列 `min-height: 28px`、內距 `4px 8px` |
+| 第 2 列 `.scoreboard-row#scoreboard-row-b` | 隊伍色塊（B 隊淺藍 `#4fc3f7`）＋ B 隊隊名 ＋ 發球點 | 兩列之間 `1px` 淡白分隔線 |
+| 局數欄 `.scoreboard-games` | 上 A 隊、下 B 隊已勝局數 | 欄寬 **34px**、深色底 `#081426`、白字 16px、粗體 800 |
+| 比數欄 `.scoreboard-points` | 上 A 隊、下 B 隊當局小分 | 欄寬 **38px**、金色漸層 `#f3d56a → #e0b53a → #c99622`、深棕字 `#1a1408`、17px、粗體 800 |
+
+- **隊名格式**：`team_a` / `team_b` 陣列以 `/` 連接後，再把 `/` 換成 ` / `（前後各一空白），例如「Alvin / Howard」「Bruce / Ike」。單打時陣列只有一人，直接顯示該人名。
+- **隊名樣式**：13px、粗體 750、單行、超出以 `…` 截斷（`white-space: nowrap; overflow: hidden; text-overflow: ellipsis`）。
+- **列內排列**：`grid-template-columns: 10px minmax(0, 1fr) 12px; column-gap: 6px`＝色塊 10px｜隊名（可伸縮）｜發球點槽 12px。
+
+### 3.3 發球方指示
+
+- 每列右側保留一個 7×7px 圓形發球點 `.scoreboard-serve`：`#ffe27a`，外圈 `0 0 0 2px rgba(255,226,122,.22)`。
+- 預設 `visibility: hidden; opacity: 0`；發球方該列加上 `.is-active` → `visibility: visible; opacity: 1`。
+- 判斷：`live.server` 屬於 `team_a` → 亮 A 列；屬於 `team_b` → 亮 B 列（`playerOnTeam`）。
+- **關鍵規定**：未發球的一方發球點只是「隱藏但仍佔位」（`visibility`），不是移除（早期版本用 `hidden` 屬性會讓元素不佔空間，造成換發球時寬度跳動，已在 PR #6 修正）。
+
+### 3.4 比分與局數的資料來源
+
+- 當局小分 `scoreAtTime(t)`：找出 t 所在局；回合開始前或進行中顯示該回合 `score_before`；回合結束後顯示 `score_after`；該局最後一球之後沿用最後的 `score_after`。
+- 已勝局數 `gamesWonAtTime(t)`：累計「之前各局」以及「當局已結束時的當局」的勝方；當局結束條件為 t ≥ 該局最後一球 `end_sec` 或 t ≥ `game.end_sec`。
+- 目前局 `gameAtTime(t)`：t 早於第一局開始 → 第一局；落在兩局之間 → 前一局；超過最後一局 → 最後一局。
+- 標題列的局數同步顯示目前局。
+
+### 3.5 自動適應寬度（Auto-Fit Width）規定
+
+目前實作**完全以 CSS 內容寬度計算，沒有 JavaScript 測量、沒有 CSS 變數、沒有 `ch` 單位決定隊名寬度**。
+
+| 選擇器 | 規則 | 作用 |
+|---|---|---|
+| `.scoreboard` | `width: max-content; max-width: calc(100% - 20px);` | 記分板寬度＝內容自然寬度，上限為播放器寬度減 20px |
+| `.scoreboard-header` | `width: 0; min-width: 100%;` | 標題文字**不參與**寬度計算，只撐滿由下方內容決定的寬度；過長以 `…` 截斷 |
+| `.scoreboard-body` | `display: grid; grid-template-columns: minmax(0, max-content) 34px 38px; width: max-content; max-width: 100%;` | 隊名欄依內容取最大寬；局數欄固定 34px、比數欄固定 38px |
+| `.scoreboard-side` | `display: grid; min-width: 0;` | 兩列共用同一欄寬，因此隊名欄＝兩隊隊名中較寬者 |
+| `.scoreboard-names` | `min-width: 0;`（無固定寬） | 隊名单行顯示，寬度由文字本身決定 |
+| `.scoreboard-col span` | `min-width: 2ch; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;` | 數字使用等寬數字，個位數與兩位數不會改變欄寬 |
+
+**寬度公式（桌機／平板，> 640px）**
+
+記分板內容寬 ≈ 隊名欄寬 ＋ 固定附加寬度；固定附加寬度組成：
+
+- 列左內距 8 ＋ 色塊 10 ＋ 間距 6 ＋ 間距 6 ＋ 發球點槽 12 ＋ 列右內距 8 ＝ **50px**
+- 局數欄 **34px** ＋ 比數欄 **38px** ＝ **72px**
+- 合計固定附加寬度 ＝ **122px**（不含左右各 1px 邊框）
+
+**寬度公式（手機，≤ 640px）**
+
+- 列左內距 6 ＋ 色塊 10 ＋ 間距 5 ＋ 間距 5 ＋ 發球點槽 12 ＋ 列右內距 6 ＝ **44px**
+- 局數欄 **28px** ＋ 比數欄 **32px** ＝ **60px**
+- 合計固定附加寬度 ＝ **104px**（不含邊框），之後整體再以 `scale(0.78)` 縮小顯示（視覺寬度 ≈ 版面寬度 × 0.78）。
+
+因此：
+
+```
+記分板寬度 = min( 較寬隊伍的隊名文字寬 + 固定附加寬度 + 邊框 , 播放器寬度 - 邊距 )
+隊名欄寬   = max(A 隊隊名寬, B 隊隊名寬)
+```
+
+- **最小寬度**：目前沒有設定 `min-width`，短隊名時記分板會自然變窄。
+- **最大寬度**：桌機 `calc(100% - 20px)`、手機 `calc(100% - 16px)`；超過時隊名以 `…` 截斷（隊名欄 `minmax(0, max-content)` 允許縮小到 0）。
+- 隊名寬度由實際字型渲染決定（字型堆疊見第 11 節），因此不同裝置的實際像素值可能略有差異，但同一場比賽在同一裝置上固定不變。
+
+### 3.6 零抖動（Zero Jitter）規定
+
+播放過程中記分板寬度必須保持不變，目前由以下機制保證：
+
+1. **發球點保留槽位**：兩列的發球點都固定佔 12px 欄位，以 `visibility` 切換顯示，換發球不會改變寬度。
+2. **固定數字欄寬**：局數欄、比數欄為固定 px 欄寬，且數字使用 tabular-nums，分數從 9 變 10 不會撐寬。
+3. **隊名不變**：隊名只在載入比賽時寫入一次（`team_a`、`team_b`），播放中不會改變。
+4. **標題不參與寬度**：標題列 `width: 0; min-width: 100%`，局數從 1 變到 10 或比賽代碼長度不同都不會影響寬度。
+5. **隱藏／顯示**：隱藏使用 `display: none`，重新顯示時依相同內容重新排版，寬度一致。
+
+### 3.7 換邊顯示規則
+
+- 記分板**不隨換邊交換上下列**：A 隊（`team_a`）永遠在上列、B 隊（`team_b`）永遠在下列，與畫面左右位置無關。
+- `app.js` 沒有讀取 `team_a_side`、`team_b_side`、`team_a_side_after_swap`、`mid_swap_sec` 來調整記分板列順序。
+- 換邊資訊只出現在其他地方：回合資訊列在 `post_swap === true` 時加上「換邊後」；回合列表的發球方式欄加上「 · 換邊後」；各局摘要在有 `mid_swap_sec` 時顯示「5 分換邊 mm:ss」。
+
+### 3.8 顯示／隱藏
+
+- 按鈕 `#btn-scoreboard-toggle`（`.btn.btn-ghost.scoreboard-toggle`），位於播放器工具列右側。
+- 預設顯示（`state.scoreboardVisible = true`）。
+- 顯示中文字「隱藏計分板」、`aria-pressed="true"`；隱藏時文字「顯示計分板」、`aria-pressed="false"`。
+- 按鈕樣式：`min-height: 36px; padding: 6px 12px; font-size: 13px`。
+
+### 3.9 手機與桌機差異摘要
+
+| 項目 | 桌機／平板（> 640px） | 手機（≤ 640px） |
+|---|---|---|
+| 位置 | `top: 10px; right: 10px` | `top: 8px; right: 8px` |
+| 寬度 | `max-content`，上限 `100% - 20px` | `max-content`，上限 `100% - 16px` |
+| 縮放 | 無 | `scale(0.78)`，原點右上 |
+| 局數欄／比數欄 | 34px／38px | 28px／32px |
+| 列內距／間距 | `4px 8px`／`6px` | `3px 6px`／`5px` |
+| 列最小高度 | 28px | 24px |
+| 字級（標題／隊名／局數／比數） | 11／13／16／17px | 10／12／14／15px |
+| 固定附加寬度（不含邊框） | 122px | 104px |
+
+---
+
+## 4. 影片舞台與球軌跡透明 Canvas 疊層
+
+### 4.1 影片容器
+
+- `.player-shell`：`width: 100%; max-width: 860px; margin: 0 auto`，白底卡片、`border-radius: 16px`、內距 12px（≥760px 為 16px）。
+- `.player-frame`：`position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0b1220; border-radius: 12px; overflow: hidden`。
+- `#yt-player` 與其 iframe：`position: absolute; inset: 0; width: 100%; height: 100%`。
+- YouTube IFrame API 由 `https://www.youtube.com/iframe_api` 動態載入；建立播放器時 `width/height: "100%"`，`playerVars`：`playsinline: 1, rel: 0, modestbranding: 1, enablejsapi: 1, origin: window.location.origin`。
+- 切換比賽時若播放器已就緒，使用 `loadVideoById`。
+
+### 4.2 Canvas 疊層
+
+- `<canvas id="traj-canvas" class="traj-canvas" aria-hidden="true">`：`position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4`。
+- 關閉或無資料時加 `.is-off` → `visibility: hidden`。
+- **DPR 適配**：`dpr = clamp(window.devicePixelRatio, 1, 3)`；canvas 像素尺寸 ＝ `round(cssW × dpr) × round(cssH × dpr)`，繪圖座標以 `setTransform(dpr, 0, 0, dpr, 0, 0)` 換算成 CSS px。尺寸變化小於 0.5px 且 DPR 不變時不重設。
+- **尺寸來源**：以 `.player-frame` 的 `getBoundingClientRect()` 為準。
+- **重新計算時機**：`ResizeObserver` 觀察 `.player-frame`，另監聽 `window.resize`，每幀繪製前也會檢查。
+- **座標**：軌跡點 x、y 為 0..1 正規化座標，繪製時 `x × cssW`、`y × cssH`，因此影片比例與尺寸改變時自動對齊。
+
+### 4.3 時間同步與 60fps 插值
+
+- 以 `requestAnimationFrame` 連續繪製（跟隨螢幕更新率，通常 60fps）。
+- YouTube 時間最多每 `POLL_MS = 90` ms 讀取一次；兩次讀取之間以 `ytTime + 經過牆鐘時間 × 播放速率` 推估。
+- 重新同步條件：強制同步、任一方非播放中、播放速率改變、播放狀態改變、或推估與實際差距 > `DRIFT_SEC = 0.12` 秒。
+- 跳轉保護：跳轉後 1600 ms 內，若播放器回報時間與目標相差 > 1.25 秒，暫以跳轉目標時間為準。
+- 軌跡點之間以 **Catmull-Rom 曲線**插值；相鄰點時間差 > `GAP_SEC = 0.35` 秒視為斷軌，不連線。
+- 顯示範圍：`t0 - 0.02 ≤ t ≤ t1 + TRAIL_SEC`。
+
+### 4.4 彗星拖尾
+
+| 參數 | 值 |
+|---|---|
+| 拖尾長度 `TRAIL_SEC` | 0.6 秒 |
+| 取樣步距 | 1/90 秒 |
+| `L→R`（`dir = 1`） | 青色 `#38e8ff`，光暈 `rgba(56,232,255,.42)` |
+| `R→L`（`dir = -1`） | 金黃色 `#ffd24c`，光暈 `rgba(255,210,76,.42)` |
+| `STROKE_SCALE` | `2 / 3`（PR #9） |
+| 淡出係數 fade | `max(0, 1 - age / 0.6)`，fade ≤ 0.02 不畫 |
+
+每一段拖尾由三層線組成（皆 `lineCap/lineJoin: round`）：
+
+1. 外光暈：`lineWidth = width + 7.2 × STROKE_SCALE`（4.8px），顏色 `rgba(rgb, 0.18 + fade × 0.34)`
+2. 核心線：`width = (1.8 + fade × 5.4) × STROKE_SCALE`（約 1.2–4.8px），顏色 `rgba(rgb, 0.42 + fade × 0.55)`
+3. 內白芯：`lineWidth = max(1.2 × STROKE_SCALE, width × 0.36)`，顏色 `rgba(255,255,255, 0.22 + fade × 0.62)`
+
+球頭：半徑 `max(4.2, cssW × 0.0075) × STROKE_SCALE`；徑向光暈半徑為球頭半徑 × 3.1（中心白 → 方向色 → 透明）；中心白點半徑 ＝ 球頭半徑 × 0.72。
+
+### 4.5 落點波紋與擊球脈衝
+
+**落點波紋（bounces）**
+- 顯示 `MARKER_SEC = 0.6` 秒，顏色依該點方向（青／金）。
+- `base = max(8, cssW × 0.014)`；外橢圓半徑 ＝ `base + age × max(22, cssW × 0.034)`，縱向半徑 × 0.62。
+- 內橢圓：外半徑 × 0.62／× 0.38。
+- 線寬 `2.4 × STROKE_SCALE`（1.6px）；中心點半徑 `max(2.6, base × 0.3) × STROKE_SCALE`。
+- 波紋擴散半徑本身不乘 `STROKE_SCALE`，只有線寬與中心點縮小。
+
+**擊球脈衝（hits）**
+- 顯示 `HIT_SEC = 0.5` 秒。
+- 脈衝係數 `pulse = 1 + sin(min(1, age / 0.18) × π) × 0.4`。
+- 半徑 ＝ `max(8, cssW × 0.013) × pulse`（不乘 `STROKE_SCALE`）。
+- 外圈紅色 `rgba(255,92,92,…)`，線寬 `2.4 × STROKE_SCALE`；內圈白色，半徑 × 0.55，線寬 `1.6 × STROKE_SCALE`；中心白點半徑 `2.6 × STROKE_SCALE`。
+
+**繪製順序**：落點波紋 → 彗星拖尾與球頭 → 擊球脈衝。
+
+### 4.6 顯示／隱藏切換
+
+- 按鈕 `#btn-traj-toggle` 位於「隱藏計分板」左側，HTML 初始為 `hidden`。
+- 載入軌跡檔後：至少一個回合有 `pts` → 可用，**預設開啟**，按鈕顯示「隱藏球軌跡」、`aria-pressed="true"`。
+- 比賽沒有 `trajectories` 欄位、載入失敗或全部回合都沒有點 → 按鈕隱藏、canvas 隱藏。
+- 開啟時按鈕樣式：背景 `#e8fbff`、邊框 `#1aa7c4`、字色 `#0b5f73`。
+- 關閉時停止動畫迴圈並清空 canvas。
+
+---
+
+## 5. 播放器工具列、分局分段列、回合資訊列與播放控制
+
+### 5.1 工具列 `.player-toolbar`
+
+- `display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px`。
+- 左側 `#chapter-now`：「目前播放：第 N 局」，13px、粗體 750、`--accent` 綠。
+- 右側按鈕：「隱藏球軌跡」、「隱藏計分板」。
+- ≤640px：改直向，按鈕區寬 100%，兩按鈕 `flex: 1 1 140px`。
+
+### 5.2 全部分局分段列 `.game-chapters`
+
+- 外框：`margin-top: 8px; padding: 10px`、`border-radius: 12px`、背景 `#f7fafc`。
+- 標題列：「全部分局分段列」＋提示「點選任一局即可從該局開始播放」（≤640px 隱藏提示）。
+- 軌道：`display: flex; gap: 4px; min-height: 52px`。
+- 每局按鈕 `.game-chapter`：`flex: 1 1 0`，`flex-grow = max(1, duration_sec)` → **寬度依各局時長比例**。
+- 內容：`第 N 局` ＋ `mm:ss–mm:ss`（≤640px 隱藏時間範圍）。
+- 目前局 `.is-active`：綠框＋內框、背景 `#eef8f3`。
+- 進度填色 `.game-chapter-fill`：已播完 100%，進行中 `(t - start) / (end - start)`，顏色 `rgba(15,122,90,.16)`。
+- 點選行為 `jumpToGame`：若局數篩選不是「全部」且不是該局，改為該局；跳到該局中符合篩選的第一球（沒有則該局第一球）的起播時間；抑制自動跟隨 900 ms。
+
+### 5.3 回合資訊列 `#rally-banner`
+
+格式：`第 G 局 · 第 R 球 · 發球 mm:ss · 起播 mm:ss · 發球方 → 接發球方 · 發球方式 · 比分前 → 比分後`，有 `turn` 時加 ` · 第 T 輪發球`，`post_swap === true` 時加 ` · 換邊後`。沒有符合回合時顯示「目前條件沒有符合的回合」。未選取前初始文字「尚未選取回合」。
+
+### 5.4 播放控制 `.player-controls`
+
+- `grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; margin-top: 10px`。
+- 「上一球」「重播此球」（`.btn-primary` 綠底白字）「下一球」。
+- 上一球／下一球在篩選結果中移動；位於第一球時上一球停用、最後一球時下一球停用、未選取時重播停用（`opacity: .45`）。
+- **起播時間** `getSeekSec`：優先 `yt_seek_sec`，其次 `yt_start_sec`，都沒有時用 `serve_sec`（或 `start_sec`）減 2 秒，且不小於 0。
+- 跳轉後自動播放（`seekTo(sec, true)` ＋ `playVideo()`）。
+
+### 5.5 播放跟隨
+
+- 播放中每 180 ms 更新計分板、分段列、播放頭，並讓選取回合跟隨播放位置。
+- 目前回合 `rallyAtTime`：取 `t + 0.05 ≥ 起播時間` 的最後一球。
+- 手動跳轉後 900 ms 內不自動跟隨。
+- 若目前播放的回合不在篩選結果中，不改變選取。
+
+---
+
+## 6. 篩選條件
+
+- 標題列：左「篩選條件」，右 `#match-count`「符合條件：N 球」（`--accent`、粗體 800、不換行）。
+- 快速預設 `.preset-row`（可換行，間距 8px），chips 高 ≥40px、膠囊圓角 999px；啟用中 `.active` 為綠底淺綠。目前預設：
+  - 全部
+  - Alvin 接 Bruce
+  - Bruce 接 Alvin
+  - Alvin 反手發球
+  - 第 5 局
+- 下拉選單 `.filter-grid`：局數、發球方、接發球方、發球方式；< 760px 2 欄、≥ 760px 4 欄，間距 10px。選單高 ≥44px、字級 16px。
+  - 局數：全部＋各局「第 N 局」
+  - 發球方／接發球方：全部＋`Alvin, Howard, Bruce, Ike`（`PLAYERS` 常數）
+  - 發球方式：全部、正手發球、反手發球
+- 「重設篩選」按鈕還原四項為全部。
+- 篩選改變後重新渲染時間軸、標籤、統計、列表；若目前選取不在結果中，改選結果第一球（不自動跳轉）。
+
+---
+
+## 7. 回合時間軸與回合標籤
+
+### 7.1 SVG 時間軸 `#timeline-svg`
+
+- 外框 `.timeline-svg-wrap`：可橫向捲動、背景 `#f7fafc`、圓角 12px。
+- 高度固定 **108px**。
+- 寬度 ＝ `max(容器寬, 32 + 回合數 × 14)`，容器寬至少 280px → 每球至少 14px。
+- 左右留白 `padX = 16`。
+- 時間範圍：
+  - 篩選特定局：該局 `start_sec`～`end_sec`
+  - 全部：符合回合最早 `start_sec` 前 8 秒～最晚 `end_sec` 後 8 秒（限制在 0～影片長度）
+- 全部局時畫各局底帶：y 24、高 16，奇數局 `#e7eef5`、偶數局 `#dce6ef`；帶寬 ≥52px 顯示「第N局」，≥28px 顯示「GN」。
+- 基準軌道：y 62、高 6、`#cfd9e3`。
+- 每球一條直條：正手發球 `#1d6fe8`、反手發球 `#e86a17`；一般寬 5、高 26；選取中寬 8、高 34 並加 `#14202b` 2px 外框。
+- 紅色播放頭：`#e23d3d` 2px 直線（y 16 到底部上方 8px）、頂部倒三角、上方 38×13 紅色時間讀數（白字 10px）；播放時間超出範圍時隱藏。
+- 點擊／觸控：選取最接近點擊位置的回合並跳轉播放。
+- 選取回合會自動捲到容器中央。
+- 視窗縮放後 120 ms 重新繪製。
+- 圖例：「正手發球」藍點、「反手發球」橘點。
+
+### 7.2 回合標籤 `#rally-chips`
+
+- 橫向捲動，間距 8px。
+- 每顆：色點（正手藍／反手橘）＋ `G{局} #{局內球序} {起播 mm:ss}`。
+- 點選即選取並跳轉；選取中的標籤自動捲到中央。
+
+---
+
+## 8. 發球統計摘要與各局摘要
+
+### 8.1 球員統計卡 `.stats-players`
+
+- 欄數：< 760px 1 欄、≥ 760px 2 欄、≥ 980px 4 欄，間距 10px。
+- 固定依 `PLAYERS` 順序顯示 4 張卡：Alvin、Howard、Bruce、Ike。
+- 每張卡：球員名、「發球 N 次」、正手列（藍條）、反手列（橘條），格式「次數（比例%）」。
+- 長條列 `grid-template-columns: 72px 1fr auto`，長條高 10px、膠囊圓角。
+- 資料來源：四項篩選皆為「全部」時用 `summary.serve_stats_by_player`；只要有任一篩選，就以篩選結果重新計算。
+
+### 8.2 各局摘要 `.game-cards`
+
+- ≥ 760px 5 欄，以下單欄。
+- 每局卡：「第 N 局」、最終比分（1.2rem 粗體）、「勝方 勝」、「N 回合 · mm:ss–mm:ss」，有 `mid_swap_sec` 時加「5 分換邊 mm:ss(.d)」。
+
+---
+
+## 9. 回合列表與比分校正
+
+### 9.1 回合列表
+
+- `.table-wrap`：`max-height: min(70vh, 640px)`，可雙向捲動。
+- 欄位：局數、球序、時間、發球方、接發球方、發球方式、比分、播放。
+- 時間欄顯示 `serve_time_str`，沒有時用 `yt_time_str`。
+- 發球方式欄在 `post_swap === true` 時加「 · 換邊後」。
+- 比分欄：`score_before → score_after`。
+- 選取列 `tr.selected` 背景 `#eef6ff`；點列或「播放」按鈕即選取並跳轉。
+- 無結果時顯示一列「目前條件沒有符合的回合」。
+- 儲存格 `white-space: nowrap`。
+
+### 9.2 比分校正（選用）
+
+- `<details>` 預設收合，標題「比分校正（選用）」。
+- 顯示目前選取回合、推論比分、得分方、信心。
+- 按鈕：「得分方改為 A 隊」「得分方改為 B 隊」「匯出更新後 JSON」「還原原始比分」。
+- 修改後重算該局所有回合 `score_before/score_after` 與最終比分，並標記 `score_source = "manual_override"`、`score_confidence = "high"`。
+- 匯出檔名 `{match_code}-calibrated.json`；只改瀏覽器暫存，不覆寫網站原始檔。
+
+---
+
+## 10. 頁首、頁尾與錯誤提示
+
+- 頁首：白底、下框線、`padding: 16px 0 18px`；eyebrow 12px 綠色大寫間距；`h1` 字級 `clamp(1.25rem, 4vw, 1.7rem)`。
+- 比賽資訊列格式：`雙打 · N 局 · N 回合 · 片長 · A隊 VS B隊 · 演算法名稱`，以「 · 」分隔。
+- 演算法名稱對照：
+  - `v3_pure_vision_serve_v3_universal_fhbh` → 「V3 純視覺發球點偵測 + V3 通用正反手生物力學分類」
+  - `v3_pure_vision_serve_v2_skeleton_fhbh` → 「V3 純視覺發球點偵測 + V2 骨架正反手分類」
+  - `v2_pure_skeleton` → 「V2 純骨架發球分析」
+- 頁尾：「資料來源為電腦視覺、骨架與語音辨識交叉分析結果。球員名稱僅顯示 Alvin、Howard、Bruce、Ike。」
+- 載入失敗：在 `main` 前插入 `.error-banner`（背景 `#fdecea`、字色 `--danger`）。
+
+---
+
+## 11. 設計系統（Design Tokens）
+
+### 11.1 CSS 變數（`:root`）
+
+| 變數 | 值 | 用途 |
+|---|---|---|
+| `--bg` | `#eef3f7` | 頁面背景 |
+| `--surface` | `#ffffff` | 卡片、頁首 |
+| `--ink` | `#14202b` | 主要文字 |
+| `--muted` | `#5c6b78` | 次要文字 |
+| `--line` | `#d5dee6` | 一般框線 |
+| `--line-strong` | `#b7c4d0` | 按鈕、選單框線 |
+| `--fh` / `--fh-soft` | `#1d6fe8` / `#dbe8fb` | 正手發球 |
+| `--bh` / `--bh-soft` | `#e86a17` / `#fde6d4` | 反手發球 |
+| `--accent` / `--accent-soft` | `#0f7a5a` / `#d8f0e6` | 主色、啟用狀態 |
+| `--danger` | `#b42318` | 錯誤 |
+| `--shadow` | `0 10px 30px rgba(20,32,43,.08)` | 卡片陰影 |
+| `--radius` | `16px` | 卡片圓角 |
+| `--tap` | `44px` | 最小觸控高度 |
+
+### 11.2 字型與元件
+
+- 字型：`"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`；`line-height: 1.5`。
+- `.card`：白底、1px `--line` 框、圓角 16px、陰影、內距 16px。
+- `.btn`：最小高 44px、圓角 12px、內距 `8px 14px`、15px、粗體 650。
+- 記分板專用色：見第 3.2 節；軌跡專用色：見第 4.4、4.5 節。
+
+### 11.3 資源快取參數
+
+- `styles.css?v=20261224b`、`trajectory.js?v=20261224b`、`app.js?v=20261224b`。
+- JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
+- 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
+
+---
+
+## 12. 資料契約（Data Contracts）
+
+### 12.1 `data/matches.json`（陣列）
+
+| 欄位 | 說明 |
+|---|---|
+| `id` | 比賽代碼 |
+| `file` | 分析 JSON 路徑（相對路徑） |
+| `trajectories` | 軌跡 JSON 路徑（選填；沒有則不顯示軌跡開關） |
+| `title` | 選單與標題文字 |
+| `video_id` | YouTube 影片 ID |
+| `match_type` | `doubles` 顯示「雙打」 |
+| `duration_str` | 片長 |
+| `team_a` / `team_b` | 隊伍成員陣列 |
+
+### 12.2 `data/<比賽代碼>.json`
+
+- 頂層：`match_code, video_id, video_url, title, serve_algo, match_type, duration_sec, duration_str, team_a, team_b, summary, games, rallies, asr_score_anchors`。
+- `games[]` 前端使用：`game_num, start_sec, end_sec, duration_sec, mid_swap_sec, n_rallies, final_score_team_a, final_score_team_b, final_score_str, winner`。
+- `rallies[]` 前端使用：`rally_id, game_num, rally_in_game, turn, post_swap, start_sec, end_sec, yt_seek_sec, yt_start_sec, yt_time_str, serve_time_str, server, receiver, serve_type, score_before, score_after, point_winner, score_confidence`。
+- 最少必要：`video_id`、`games`、`rallies`。
+
+### 12.3 `data/<比賽代碼>-trajectories.json`
+
+- 頂層：`match_code, version, video_width, video_height, fps, summary, rallies`。
+- `rallies[]`：`id, g, t0, t1, shots, direct_pct, pts, bounces, hits`。
+- `pts[]`：`[t, x, y, dir, observed]`，共 5 欄；`dir`：`1` ＝ L→R（青）、`-1` ＝ R→L（金）；`observed`：`1` 直接偵測、`0` 補間（前端目前不區分繪製）。
+- `bounces[]`：`[t, x, y, dir]`。
+- `hits[]`：`[t, x, y]`。
+- x、y 為 0..1 正規化座標，t 為影片秒數。
+- 目前 `20261217-10`：101 回合中 95 回合有軌跡，無軌跡回合為 R30、R34、R48、R69、R76、R97。
+
+---
+
+## 13. 附錄：記分板寬度演進（PR #6、#7）
+
+| 版本 | 寬度規則 | 問題／改善 |
+|---|---|---|
+| PR #2 初版 | `min-width: 196px; max-width: min(268px, 100% - 20px)`；發球點用 `hidden` 屬性 | 換發球時發球點出現／消失會改變寬度 |
+| PR #6 | 桌機固定 `228px`、手機固定 `196px`；發球點改保留槽位並以 `visibility` 切換；列改 grid；數字欄 tabular-nums | 寬度穩定，但固定寬度不會隨隊名長短調整 |
+| PR #7（現行） | `width: max-content`，上限桌機 `100% - 20px`、手機 `100% - 16px`；標題 `width: 0; min-width: 100%`；隊名欄 `minmax(0, max-content)` | 寬度依兩隊中較長隊名自動決定，同時保留零抖動 |
