@@ -52,7 +52,63 @@ python3 -m http.server 8000
 
 分析 JSON 至少需要包含 `video_id`、`games`、`rallies`。每一回合建議提供 `yt_start_sec`（或 `yt_seek_sec`）；若沒有，播放器會改用發球時間減 2 秒，且不會小於 0。
 
-若該場比賽有球軌跡資料，可另放 `data/<比賽代碼>-trajectories.json`，並在 `data/matches.json` 加上 `"trajectories": "./data/<比賽代碼>-trajectories.json"`。沒有軌跡檔的比賽會自動隱藏「球軌跡」開關，不影響原本的播放與篩選。
+若該場比賽有球軌跡資料，可另放 `data/<比賽代碼>-trajectories.json`，並在 `data/matches.json` 加上 `"trajectories": "./data/<比賽代碼>-trajectories.json"`。沒有軌跡檔的比賽會自動隱藏「球軌跡」開關，不影響原本的播放與篩選。球軌跡 JSON 可用下方的追蹤腳本從比賽影片產生。
+
+## 產生球軌跡 JSON
+
+`scripts/track_ball_trajectories.py` 是通用、與特定比賽無關的桌球軌跡擷取 CLI。它用 100% 純古典電腦視覺加上物理引導的動態規劃（DP）追球：畫面差分、連通元件、物理約束 DP，以及雙向擊球串接。全程零深度學習，只需要 `numpy` 與 `opencv-python`。
+
+```bash
+pip install numpy opencv-python
+```
+
+必要參數：
+
+- `--video`：比賽影片（`.mp4`、`.mov` 等）
+- `--analysis`：回合 JSON（分析檔或最小回合清單）
+- `--output`：輸出的正規化軌跡 JSON
+
+`--analysis` 可以是本站既有的分析 JSON（例如 `data/20261217-10.json`），也可以是最小物件。`rallies` 每一筆至少要有 `t_serve`（秒）；`server_side`（`"L"` / `"R"`）與 `game_num` 可省略。缺少 `server_side` 時，腳本會同時嘗試兩個方向並保留較佳串接。
+
+```json
+{
+  "match_code": "20261217-10",
+  "rallies": [
+    {"rally_id": 1, "t_serve": 31.23, "server_side": "L", "game_num": 1}
+  ]
+}
+```
+
+腳本會從影片抽約 21 張均勻間隔影格做成中位背景，再用 HSV 顏色分割與輪廓評分找出前景主桌（桌面範圍與球網 `net_x`），並以梯度微調外緣、桌裙底邊與球網。偵測失敗時會退回正規化參考幾何。像素、速度、重力與影格數門檻都依桌面幾何從 720p @ 29.97 fps 參考縮放，因此 720p / 1080p、30 / 60 fps 可用同一套程式。
+
+可選參數：
+
+- `--table-roi x1,y1,x2,y2`：手動指定桌面工作框（正規化 0..1 或像素）
+- `--net-x`：手動指定球網 x（正規化 0..1 或像素）
+- `--save-table-debug table_debug.jpg`：把偵測到的桌面／球網疊圖存成 JPG
+- `--rally-ids 32,84`：只追指定回合，方便抽測
+- `--workers N`：平行行程數（預設 `min(6, cpu_count)`）
+
+對任意比賽產生 GitHub Pages 畫布疊層可用的軌跡檔：
+
+```bash
+python3 scripts/track_ball_trajectories.py \
+  --video /path/to/match.mp4 \
+  --analysis data/<match_code>.json \
+  --output data/<match_code>-trajectories.json \
+  --save-table-debug table_debug.jpg
+```
+
+以現有場次為例：
+
+```bash
+python3 scripts/track_ball_trajectories.py \
+  --video /path/to/20261217-10.mp4 \
+  --analysis data/20261217-10.json \
+  --output data/20261217-10-trajectories.json
+```
+
+輸出檔放到 `data/<比賽代碼>-trajectories.json` 後，在 `data/matches.json` 加上 `"trajectories"` 欄位即可讓網站載入疊層。
 
 ## 功能摘要
 
