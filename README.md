@@ -4,7 +4,7 @@
 
 目前收錄比賽：
 
-- `20261217-10`：Alvin/Howard VS Bruce/Ike（YouTube：`kNCGdS3Kb8I`，5 局、101 回合；V3 純視覺發球點偵測 + V2 骨架正反手分類）
+- `20261217-10`：Alvin/Howard VS Bruce/Ike（YouTube：`kNCGdS3Kb8I`，5 局、101 回合；V3 純視覺發球點偵測 + V3 通用正反手生物力學分類）
 
 球員名稱只顯示 `Alvin`、`Howard`、`Bruce`、`Ike`。
 
