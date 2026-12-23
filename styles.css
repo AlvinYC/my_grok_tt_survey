@@ -410,14 +410,16 @@ h2 {
 }
 
 .scoreboard-toggle,
-.traj-toggle {
+.traj-toggle,
+.bounces-toggle {
   min-height: 36px;
   padding: 6px 12px;
   font-size: 13px;
   white-space: nowrap;
 }
 
-.traj-toggle[aria-pressed="true"] {
+.traj-toggle[aria-pressed="true"],
+.bounces-toggle[aria-pressed="true"] {
   background: #e8fbff;
   border-color: #1aa7c4;
   color: #0b5f73;
@@ -768,10 +770,17 @@ tr.selected { background: #eef6ff; }
 
   .player-toolbar-actions {
     width: 100%;
+    gap: 6px;
   }
 
   .scoreboard-toggle,
-  .traj-toggle { flex: 1 1 140px; }
+  .traj-toggle,
+  .bounces-toggle {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 4px;
+    font-size: 12px;
+  }
 
   .game-chapters-hint { display: none; }
 

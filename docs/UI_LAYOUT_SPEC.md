@@ -1,10 +1,10 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` `main` @ `d91ffd7`（2026-12-24 01:34 台北時間，PR #10 合併後）
-- 線上 `index.html` 的資源版本參數與 `main` 相同（`?v=20261224b`），線上 `trajectory.js` 也含 `STROKE_SCALE = 2 / 3`
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（預先標繪編號落球點 `#btn-bounces-toggle`，資源參數 `?v=20261224c`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224c`），線上 `trajectory.js` 也含 `STROKE_SCALE = 2 / 3`
 - 撰寫日期：2026-12-24（台北時間）
-- 原則：本文件所有數值、class、斷點、公式都直接取自目前 `main` 的原始碼；若日後修改程式，請同步更新本文件。
+- 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
 ---
 
@@ -59,7 +59,7 @@
 2. **篩選條件** `section.card.filter-card`：標題＋「符合條件：N 球」徽章、快速預設 chips、4 個下拉選單、重設按鈕。
 3. **影片區** `section.player-section` > `.player-shell`（置中，`max-width: 860px`）：
    1. `.player-frame`：YouTube 播放器 `#yt-player` ＋ 軌跡 canvas `#traj-canvas` ＋ 計分板 `aside#scoreboard`
-   2. `.player-toolbar`：「目前播放：第 N 局」＋「隱藏球軌跡」「隱藏計分板」按鈕
+   2. `.player-toolbar`：「目前播放：第 N 局」＋「隱藏球軌跡」「隱藏落球點」「隱藏計分板」按鈕
    3. `.game-chapters`：全部分局分段列
    4. `#rally-banner`：目前選取回合資訊列
    5. `.player-controls`：上一球／重播此球／下一球
@@ -76,7 +76,7 @@
 
 | 斷點 | 影響 |
 |---|---|
-| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；兩個開關按鈕 `flex: 1 1 140px`；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`。 |
+| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；三個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能並排顯示「隱藏球軌跡」「隱藏落球點」「隱藏計分板」；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`。 |
 | 基礎（< 760px） | 頁首單欄；`.filter-grid` 2 欄；統計卡與各局卡單欄；`.player-shell` 內距 12px。 |
 | `min-width: 760px`（平板以上） | `.header-inner` 兩欄 `1fr minmax(300px, 420px)`（`align-items: end`）；`.filter-grid` 4 欄；`.stats-players` 2 欄；`.game-cards` 5 欄；`.player-shell` 內距 16px。 |
 | `min-width: 980px`（桌機） | `.stats-players` 4 欄。 |
@@ -270,15 +270,64 @@
 - 半徑 ＝ `max(8, cssW × 0.013) × pulse`（不乘 `STROKE_SCALE`）。
 - 外圈紅色 `rgba(255,92,92,…)`，線寬 `2.4 × STROKE_SCALE`；內圈白色，半徑 × 0.55，線寬 `1.6 × STROKE_SCALE`；中心白點半徑 `2.6 × STROKE_SCALE`。
 
-**繪製順序**：落點波紋 → 彗星拖尾與球頭 → 擊球脈衝。
+**繪製順序**：落點波紋 → 彗星拖尾與球頭 → 擊球脈衝 → 預先標繪的編號落球點（畫在最上層，讓數字在拖尾經過時仍清楚可讀）。
 
-### 4.6 顯示／隱藏切換
+### 4.6 預先標繪編號落球點
 
-- 按鈕 `#btn-traj-toggle` 位於「隱藏計分板」左側，HTML 初始為 `hidden`。
+每一回合的 `bounces: [[t, x, y, dir], ...]` 依時間排序；第 1 下落點標 `1`、第 2 下標 `2`，依此類推（單回合最多約 8 點）。觀看該回合時，所有編號圈從開始觀看就全部畫上，並在整個落球點視窗內保持顯示，讓觀眾看到球軌跡依序朝 `1`、`2`、`3`…前進。
+
+**顯示視窗（回合依 `t0` 排序）**
+
+對回合 `i`：
+
+```
+prevEnd      = i > 0 ? rallies[i - 1].t1 + TRAIL_SEC : 0
+markerStart  = Math.max(prevEnd, r.t0 - 2.0)
+markerEnd    = r.t1 + TRAIL_SEC
+```
+
+- 跳到發球前約 2 秒時，即使球尚未落地，也立刻顯示該回合全部編號落球點。
+- `markerStart` 不會早於上一回合的 `t1 + TRAIL_SEC`，因此不會與上一回合的落球點重疊。
+- 視窗結束與軌跡拖尾相同：`t1 + TRAIL_SEC`（`TRAIL_SEC = 0.6`）。
+
+**外觀**
+
+- 座標：正規化 `(bx * cssW, by * cssH)`。
+- 半徑：`clamp(cssW * 0.0135, 8.5, 12.5)` px。
+- 白圈：描邊 `#ffffff`、`lineWidth` 約 `1.8px`。
+- 內部：半透明深色 `rgba(11, 18, 32, 0.72)`。
+- 外陰影：`rgba(0, 0, 0, 0.45)`，讓白圈與置中粗體白字在深藍桌面與亮反光上都清楚。
+- 數字：`1`、`2`、`3`…，粗體、白色、水平垂直置中。
+
+**進度提示（不隱藏任何點）**
+
+- 尚未到達（`t < bt`）：白圈 `alpha ≈ 0.90`，粗體白字。
+- 已到達（`t >= bt`）：`alpha = 1.0`，描邊更亮，外加淡白光暈圈；同時既有落點波紋在 `t >= bt` 播放。
+
+**重疊處理**
+
+- 同一回合若兩點距離小於 `1.8 * radius`，只對這對碰撞點做最小位移，讓兩圈分開到至少 `2 * radius`，數字仍可讀。
+- 距離足夠的點維持原始落點座標，不做偏移。
+
+**獨立開關 `#btn-bounces-toggle`**
+
+- 緊接在 `#btn-traj-toggle` 右側、`#btn-scoreboard-toggle` 左側。
+- HTML 初始 `hidden`；軌跡資料載入且至少一個回合有 `bounces` 時顯示，沒有落球資料則隱藏。
+- **預設開啟**：文字「隱藏落球點」、`aria-pressed="true"`；關閉後文字「顯示落球點」、`aria-pressed="false"`。
+- 開啟樣式與球軌跡開關相同：背景 `#e8fbff`、邊框 `#1aa7c4`、字色 `#0b5f73`；關閉為中性 ghost 樣式。
+- `trajectoryEnabled` 控制彗星拖尾、球頭、落點波紋與擊球脈衝。
+- `bouncesEnabled` 只控制預先標繪的編號白圈。
+- canvas 在 `hasData && (trajectoryEnabled || bouncesEnabled)` 時保持可見並跑 RAF；兩者都關或沒有資料時才加 `.is-off` 並停止 RAF。
+- `window.TTTrajectory` 對外方法：`setBouncesEnabled(bool)`、`isBouncesEnabled()`、`hasBounces()`。
+
+### 4.7 顯示／隱藏切換
+
+- 按鈕 `#btn-traj-toggle` 位於「隱藏落球點」左側，HTML 初始為 `hidden`。
 - 載入軌跡檔後：至少一個回合有 `pts` → 可用，**預設開啟**，按鈕顯示「隱藏球軌跡」、`aria-pressed="true"`。
-- 比賽沒有 `trajectories` 欄位、載入失敗或全部回合都沒有點 → 按鈕隱藏、canvas 隱藏。
+- 比賽沒有 `trajectories` 欄位、載入失敗或全部回合都沒有點 → 球軌跡按鈕隱藏。
 - 開啟時按鈕樣式：背景 `#e8fbff`、邊框 `#1aa7c4`、字色 `#0b5f73`。
-- 關閉時停止動畫迴圈並清空 canvas。
+- 只關閉球軌跡時，若落球點仍開啟，canvas 與 RAF 繼續運作，只停止繪製拖尾、球頭、波紋與擊球脈衝。
+- 球軌跡與落球點都關閉，或沒有軌跡資料時，才停止動畫迴圈並清空／隱藏 canvas。
 
 ---
 
@@ -288,8 +337,8 @@
 
 - `display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px`。
 - 左側 `#chapter-now`：「目前播放：第 N 局」，13px、粗體 750、`--accent` 綠。
-- 右側按鈕：「隱藏球軌跡」、「隱藏計分板」。
-- ≤640px：改直向，按鈕區寬 100%，兩按鈕 `flex: 1 1 140px`。
+- 右側按鈕由左到右：「隱藏球軌跡」、「隱藏落球點」、「隱藏計分板」。
+- ≤640px：改直向，按鈕區寬 100%，三按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px，間距 6px。
 
 ### 5.2 全部分局分段列 `.game-chapters`
 
@@ -451,7 +500,7 @@
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261224b`、`trajectory.js?v=20261224b`、`app.js?v=20261224b`。
+- `styles.css?v=20261224c`、`trajectory.js?v=20261224c`、`app.js?v=20261224c`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
