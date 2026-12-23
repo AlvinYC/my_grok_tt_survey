@@ -239,8 +239,9 @@ h2 {
   right: 10px;
   pointer-events: none;
   z-index: 5;
-  min-width: 196px;
-  max-width: min(268px, calc(100% - 20px));
+  width: 228px;
+  min-width: 228px;
+  max-width: min(228px, calc(100% - 20px));
   color: #f4f7fb;
   background: linear-gradient(180deg, #163056 0%, #0d1c36 100%);
   border: 1px solid #d4b15a;
@@ -258,6 +259,7 @@ h2 {
 }
 
 .scoreboard-header {
+  width: 100%;
   padding: 4px 8px 3px;
   background: linear-gradient(180deg, #1d3d6b 0%, #13284a 100%);
   border-bottom: 1px solid rgba(212, 177, 90, 0.45);
@@ -273,16 +275,20 @@ h2 {
 .scoreboard-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 34px 38px;
+  width: 100%;
 }
 
 .scoreboard-side {
   display: grid;
+  min-width: 0;
 }
 
 .scoreboard-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 12px;
   align-items: center;
-  gap: 6px;
+  column-gap: 6px;
+  min-width: 0;
   min-height: 28px;
   padding: 4px 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
@@ -293,7 +299,6 @@ h2 {
 }
 
 .scoreboard-marker {
-  flex: 0 0 auto;
   width: 10px;
   height: 10px;
   border-radius: 1px;
@@ -305,6 +310,7 @@ h2 {
 
 .scoreboard-names {
   min-width: 0;
+  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -314,24 +320,36 @@ h2 {
 }
 
 .scoreboard-serve {
-  flex: 0 0 auto;
+  justify-self: center;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #ffe27a;
   box-shadow: 0 0 0 2px rgba(255, 226, 122, 0.22);
+  visibility: hidden;
+  opacity: 0;
+}
+
+.scoreboard-serve.is-active {
+  visibility: visible;
+  opacity: 1;
 }
 
 .scoreboard-col {
   display: grid;
   grid-template-rows: 1fr 1fr;
+  width: 100%;
+  min-width: 0;
 }
 
 .scoreboard-col span {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  min-width: 2ch;
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
   font-weight: 800;
   line-height: 1;
 }
@@ -689,8 +707,9 @@ tr.selected { background: #eef6ff; }
 
 @media (max-width: 640px) {
   .scoreboard {
-    min-width: 0;
-    max-width: calc(100% - 16px);
+    width: 196px;
+    min-width: 196px;
+    max-width: min(196px, calc(100% - 16px));
     transform: scale(0.78);
     top: 8px;
     right: 8px;
@@ -706,9 +725,10 @@ tr.selected { background: #eef6ff; }
   }
 
   .scoreboard-row {
+    grid-template-columns: 10px minmax(0, 1fr) 12px;
     min-height: 24px;
     padding: 3px 6px;
-    gap: 5px;
+    column-gap: 5px;
   }
 
   .scoreboard-names { font-size: 12px; }
