@@ -114,6 +114,12 @@
     return (team || []).indexOf(player) !== -1;
   }
 
+  function setServeIndicator(el, active) {
+    if (!el) return;
+    el.classList.toggle("is-active", !!active);
+    el.setAttribute("aria-hidden", active ? "false" : "true");
+  }
+
   function parseScore(score) {
     const parts = String(score || "0-0").split("-");
     return {
@@ -359,8 +365,8 @@
 
     const servingA = playerOnTeam(live.server, state.data.team_a);
     const servingB = playerOnTeam(live.server, state.data.team_b);
-    els.scoreboardServeA.hidden = !servingA;
-    els.scoreboardServeB.hidden = !servingB;
+    setServeIndicator(els.scoreboardServeA, servingA);
+    setServeIndicator(els.scoreboardServeB, servingB);
     els.scoreboard.classList.toggle("is-hidden", !state.scoreboardVisible);
     if (els.scoreboardToggle) {
       els.scoreboardToggle.textContent = state.scoreboardVisible ? "隱藏計分板" : "顯示計分板";
