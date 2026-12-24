@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（回合時間軸在局區塊與回合條上方新增標示列：依落球次數自動畫金色向下箭頭，並可手動切換紅色 0.9cm 箭頭；手動標示以 `localStorage` 依比賽保存。資源參數 `?v=20261224m`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224m`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（回合時間軸在局區塊與回合條上方新增標示列：依落球次數自動畫金色向下箭頭，並可手動切換紅色 0.7cm 箭頭；手動標示以 `localStorage` 依比賽保存。資源參數 `?v=20261224n`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224n`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -426,24 +426,24 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 ### 7.1 SVG 時間軸 `#timeline-svg`
 
 - 外框 `.timeline-svg-wrap`：可橫向捲動、`overflow-y: hidden`、背景 `#f7fafc`、圓角 12px、`padding-bottom: 2px`，避免球數標籤被底邊或橫向捲軸裁切。
-- 高度固定 **162px**（原 124px，上方加高以容納標示列：最長向下箭頭 34px，加上播放頭讀數與少量頂部留白，避免裁切）。
+- 高度固定 **154px**（原 124px，上方加高以容納標示列：最長向下箭頭 26px，加上播放頭讀數與少量頂部留白，避免裁切）。
 - 由上到下垂直幾何：
   - 播放頭時間讀數：y 2、高 13
-  - **標示列**：箭頭／空心圓的共同水平基線 `y = 52`；最長箭頭向上長到 `y = 18`（34px）。基線緊貼局區塊與回合條上方。
-  - 播放頭倒三角：y 54 → 62，尖端對準局區塊上緣
-  - 各局底帶：y 62、高 16
-  - 基準軌道：y 100、高 6
-  - 回合條中心：y 103（一般高 26、選取高 34）
-  - 球數標籤基線：y 136
+  - **標示列**：箭頭／空心圓的共同水平基線 `y = 44`；最長箭頭向上長到 `y = 18`（26px）。基線緊貼局區塊與回合條上方。
+  - 播放頭倒三角：y 46 → 54，尖端對準局區塊上緣
+  - 各局底帶：y 54、高 16
+  - 基準軌道：y 92、高 6
+  - 回合條中心：y 95（一般高 26、選取高 34）
+  - 球數標籤基線：y 128
 - 寬度：未篩選時 ＝ `max(容器寬, 32 + 回合數 × 14)`；任一篩選啟用時先取 `max(容器寬, 32 + 回合數 × 18)`，再依相鄰符合回合的最短時間差加寬，使相鄰球數中心距至少 16px（容器寬 ≤420px 時 15px）：`neededInner = minLabelGapPx × span / minConsecutiveGapSec`，最終寬度 ＝ `max(前述寬度, ceil(padX × 2 + neededInner))`。容器寬至少 280px。這樣 Alvin 連續兩次發球、或 Vincent 連續發球時，序號仍可分開閱讀。
 - 左右留白 `padX = 18`，讓最左 `1` 與最右 `101`／`63` 等標籤不會貼齊 SVG 邊緣。
 - 時間範圍：
   - 篩選特定局：該局 `start_sec`～`end_sec`
   - 全部：符合回合最早 `start_sec` 前 8 秒～最晚 `end_sec` 後 8 秒（限制在 0～影片長度）
-- 全部局時畫各局底帶：y 62、高 16，奇數局 `#e7eef5`、偶數局 `#dce6ef`；帶寬 ≥52px 顯示「第N局」，≥28px 顯示「GN」。局名基線 y 74。
-- 基準軌道：y 100、高 6、`#cfd9e3`。
-- 每球一條直條：正手發球 `#1d6fe8`、反手發球 `#e86a17`；一般寬 5、高 26；選取中寬 8、高 34 並加 `#14202b` 2px 外框。直條垂直中心 y 103。時間軸只繪製目前篩選結果中的回合，不符合的回合不會以淡化方式留在軸上。
-- 球數標籤 `.timeline-rally-num`：SVG `<text>`，放在對應直條正下方，`text-anchor: middle`、基線 `y = 136`、字重 700、填色 `#3d4d5c`、`font-variant-numeric: tabular-nums`、`pointer-events: none`、`user-select: none`。桌機字級 **10px**；容器寬 ≤420px 或視窗 ≤640px 時為 **9px**。標籤水平位置預設對齊直條中心 `cx`，再以 `clampTimelineLabelX` 限制在 `[half+2, width-half-2]`，避免左右裁切。點擊仍由 SVG 依最近直條選取回合，標籤本身不攔截點擊。
+- 全部局時畫各局底帶：y 54、高 16，奇數局 `#e7eef5`、偶數局 `#dce6ef`；帶寬 ≥52px 顯示「第N局」，≥28px 顯示「GN」。局名基線 y 66。
+- 基準軌道：y 92、高 6、`#cfd9e3`。
+- 每球一條直條：正手發球 `#1d6fe8`、反手發球 `#e86a17`；一般寬 5、高 26；選取中寬 8、高 34 並加 `#14202b` 2px 外框。直條垂直中心 y 95。時間軸只繪製目前篩選結果中的回合，不符合的回合不會以淡化方式留在軸上。
+- 球數標籤 `.timeline-rally-num`：SVG `<text>`，放在對應直條正下方，`text-anchor: middle`、基線 `y = 128`、字重 700、填色 `#3d4d5c`、`font-variant-numeric: tabular-nums`、`pointer-events: none`、`user-select: none`。桌機字級 **10px**；容器寬 ≤420px 或視窗 ≤640px 時為 **9px**。標籤水平位置預設對齊直條中心 `cx`，再以 `clampTimelineLabelX` 限制在 `[half+2, width-half-2]`，避免左右裁切。點擊仍由 SVG 依最近直條選取回合，標籤本身不攔截點擊。
 - 未篩選模式（`state.game === "ALL" && state.server === "ALL" && state.receiver === "ALL" && state.type === "ALL"`）：
   - 全場回合依 `data.rallies` 順序給 1-based 全場序號 `1…N`（`20261217-10` 為 `1…101`，`20261222-10` 為 `1…63`）。
   - 只在兩種直條下方顯示該全場序號：每一局的第一球（`rally_in_game === 1`），以及最後一局的最後一球（全場最後一筆）。若最後一局只有一球，該球只顯示一次。
@@ -451,30 +451,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 篩選模式（局數、發球方、接發球方、發球方式任一項不是「全部」）：
   - 每一顆目前畫出的符合條件直條下方，依時間順序標 1-based 篩選序號 `1, 2, 3, …, K`。
   - 例如 `20261217-10` 篩選 Alvin 發球 → `1…28`；篩選第 2 局 → `1…19`。`20261222-10` 篩選 Vincent 發球 → `1…12`；再加反手發球 → 3 顆橘色直條標 `1, 2, 3`。
-- 紅色播放頭：`#e23d3d` 2px 直線（y 16 到底部上方 8px）、倒三角（y 54 到局區塊上緣 y 62）、上方 38×13 紅色時間讀數（白字 10px，y 2）；播放時間超出範圍時隱藏。播放頭可穿過標示列與球數標籤，但不改變標示或標籤內容。`pointer-events: none`。
-
-### 7.1.1 標示列：自動金箭頭與手動紅箭頭
-
-- 位置：`#timeline-svg` 內、局區塊與回合條（藍橘條）正上方的獨立標示列。每一顆目前畫出的回合條，標示水平對齊該直條中心 `x`。
-- 所有向下箭頭的箭頭尖端都落在同一條水平基線 `y = 52`，三種長度由基線向上生長，方便直接比較：
-  - 第 1 級（`0.3cm`）：總高 `11px`
-  - 第 2 級（`0.6cm`）：總高 `22px`
-  - 第 3 級（`0.9cm`）：總高 `34px`
-- 落球次數來源：`window.TTTrajectory.getRallies()` 各回合的 `bounces.length`。以 `state.data.rallies` 的 `rally_id` 對軌跡 `id`（或 `rally_id`）；若 id 對不上，才用 `start_sec` 與軌跡 `t0` 的時間差備援，且距離須 ≤ 2 秒。軌跡尚未載入、沒有對應回合或沒有 `bounces` 時，落球次數視為 0。
-- 軌跡檔非同步載入：初次 `render(false)` 之後才完成 `loadTrajectories(entry)`。載入完成（成功或失敗）後會再繪一次時間軸，因此重新整理或切換比賽後，自動金箭頭會立刻出現。
-- **自動標示**（金色 `#fbbf24`，向下箭頭 `↓`）：
-  - `bounces >= 8` → 第 3 級 `34px`／`0.9cm`
-  - `6 <= bounces <= 7` → 第 2 級 `22px`／`0.6cm`
-  - `4 <= bounces <= 5` → 第 1 級 `11px`／`0.3cm`
-  - `bounces < 4` → 不畫自動箭頭；若也未手動標示，改畫空心圓
-- **手動標示**（同一基線）：
-  - 預設（未手動標示且落球 `< 4`）：小空心圓 `○`，`r="2.6"`、`fill="none"`、描邊 `rgba(148, 163, 184, 0.75)`，hover／focus 時加深。
-  - 點擊空心圓，或點擊既有金色自動箭頭：開啟該回合手動標示，改畫紅色 `#ef4444`、高 `34px`（`0.9cm`，與第 3 級同長）向下箭頭。
-  - 再點一次紅色箭頭：關閉手動標示。若該回合落球 `>= 4`，恢復金色自動箭頭；否則恢復空心圓。
-- 互動：每個標示包在可點擊 SVG `g.timeline-highlight` 內，並加上透明 hit rect（`fill="transparent"`、`cursor: pointer`），方便桌機與手機 `390×844` 單局篩選時點擊。點擊標示會 `stopPropagation()`，只切換標示，不會觸發回合條慢速跳轉。
-- 無障礙：`role="button"`、`tabindex="0"`、`aria-pressed`、`<title>` 與 `aria-label`（含局內球序、落球次數、是否已手動標示）。`Enter`／空白鍵也可切換。
-- **保存**：依比賽寫入 `localStorage`，鍵名 `tt_manual_highlights_v1:<matchId>`，值為回合 id 的 JSON 陣列；讀寫包在 `try/catch`。切換比賽載入該場已存手動標示；重新整理頁面後仍保留。
-- 控制列**不新增**匯出鈕或其他按鈕。跨裝置匯出／同步列為後續迭代，本次只把這個待處理問題記在本規格中。
+- 紅色播放頭：`#e23d3d` 2px 直線（y 16 到底部上方 8px）、倒三角（y 46 到局區塊上緣 y 54）、上方 38×13 紅色時間讀數（白字 10px，y 2）；播放時間超出範圍時隱藏。播放頭可穿過標示列與球數標籤，但不改變標示或標籤內容。`pointer-events: none`。
 - 點擊／觸控回合條（藍橘條）：選取最接近點擊位置的回合，跳到該回合既有起播時間，並啟動該回合的慢速重播。
   - 若 `barPlaybackRate < 1`（預設 `0.40`），呼叫 `ytPlayer.setPlaybackRate(barPlaybackRate)`，並在可用時呼叫 `window.TTTrajectory.notifyPlayer()`，讓軌跡時鐘立刻跟上新速度。`setPlaybackRate` 包在 `try/catch`，直接傳入設定值（例如 `0.4`）；即使 `getAvailablePlaybackRates` 未列出該值，仍直接傳入，由播放器自行夾限。
   - 若 `barPlaybackRate >= 1`（`1.0`），以正常 `1.0×` 播放，不進入慢速。
@@ -485,6 +462,29 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 選取回合會自動捲到容器中央。
 - 視窗縮放後 120 ms 重新繪製。
 - 圖例：「正手發球」藍點、「反手發球」橘點。
+
+### 7.1.1 標示列：自動金箭頭與手動紅箭頭
+
+- 位置：`#timeline-svg` 內、局區塊與回合條（藍橘條）正上方的獨立標示列。每一顆目前畫出的回合條，標示水平對齊該直條中心 `x`。
+- 所有向下箭頭的箭頭尖端都落在同一條水平基線 `y = 44`，三種長度由基線向上生長，方便直接比較：
+  - 第 1 級（`0.3cm`）：總高 `11px`
+  - 第 2 級（`0.5cm`）：總高 `19px`
+  - 第 3 級（`0.7cm`）：總高 `26px`
+- 落球次數來源：`window.TTTrajectory.getRallies()` 各回合的 `bounces.length`。以 `state.data.rallies` 的 `rally_id` 對軌跡 `id`（或 `rally_id`）；若 id 對不上，才用 `start_sec` 與軌跡 `t0` 的時間差備援，且距離須 ≤ 2 秒。軌跡尚未載入、沒有對應回合或沒有 `bounces` 時，落球次數視為 0。
+- 軌跡檔非同步載入：初次 `render(false)` 之後才完成 `loadTrajectories(entry)`。載入完成（成功或失敗）後會再繪一次時間軸，因此重新整理或切換比賽後，自動金箭頭會立刻出現。
+- **自動標示**（金色 `#fbbf24`，向下箭頭 `↓`）：
+  - `bounces >= 8` → 第 3 級 `26px`／`0.7cm`
+  - `6 <= bounces <= 7` → 第 2 級 `19px`／`0.5cm`
+  - `4 <= bounces <= 5` → 第 1 級 `11px`／`0.3cm`
+  - `bounces < 4` → 不畫自動箭頭；若也未手動標示，改畫空心圓
+- **手動標示**（同一基線）：
+  - 預設（未手動標示且落球 `< 4`）：小空心圓 `○`，`r="2.6"`、`fill="none"`、描邊 `rgba(148, 163, 184, 0.75)`，hover／focus 時加深。
+  - 點擊空心圓，或點擊既有金色自動箭頭：開啟該回合手動標示，改畫紅色 `#ef4444`、高 `26px`（`0.7cm`，與第 3 級同長）向下箭頭。
+  - 再點一次紅色箭頭：關閉手動標示。若該回合落球 `>= 4`，恢復金色自動箭頭；否則恢復空心圓。
+- 互動：每個標示包在可點擊 SVG `g.timeline-highlight` 內，並加上透明 hit rect（`fill="transparent"`、`cursor: pointer`），方便桌機與手機 `390×844` 單局篩選時點擊。點擊標示會 `stopPropagation()`，只切換標示，不會觸發回合條慢速跳轉。
+- 無障礙：`role="button"`、`tabindex="0"`、`aria-pressed`、`<title>` 與 `aria-label`（含局內球序、落球次數、是否已手動標示）。`Enter`／空白鍵也可切換。
+- **保存**：依比賽寫入 `localStorage`，鍵名 `tt_manual_highlights_v1:<matchId>`，值為回合 id 的 JSON 陣列；讀寫包在 `try/catch`。切換比賽載入該場已存手動標示；重新整理頁面後仍保留。
+- 控制列**不新增**匯出鈕或其他按鈕。跨裝置匯出／同步列為後續迭代，本次只把這個待處理問題記在本規格中。
 
 ### 7.2 回合標籤 `#rally-chips`
 
@@ -578,7 +578,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261224m`、`trajectory.js?v=20261224m`、`app.js?v=20261224m`。
+- `styles.css?v=20261224n`、`trajectory.js?v=20261224n`、`app.js?v=20261224n`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 

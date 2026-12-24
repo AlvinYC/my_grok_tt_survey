@@ -764,7 +764,7 @@ h2 {
 #timeline-svg {
   display: block;
   min-width: 100%;
-  height: 162px;
+  height: 154px;
   cursor: pointer;
   touch-action: manipulation;
 }

@@ -31,18 +31,18 @@
   };
 
   const MANUAL_HIGHLIGHT_KEY_PREFIX = "tt_manual_highlights_v1:";
-  const TIMELINE_HEIGHT = 162;
+  const TIMELINE_HEIGHT = 154;
   const HIGHLIGHT_TOP = 18;
-  const HIGHLIGHT_BASELINE = 52;
-  const HIGHLIGHT_ARROW_HEIGHT = { 1: 11, 2: 22, 3: 34 };
+  const HIGHLIGHT_BASELINE = 44;
+  const HIGHLIGHT_ARROW_HEIGHT = { 1: 11, 2: 19, 3: 26 };
   const HIGHLIGHT_GOLD = "#fbbf24";
   const HIGHLIGHT_RED = "#ef4444";
-  const GAME_BAND_Y = 62;
-  const TRACK_Y = 100;
-  const BAR_CENTER_Y = 103;
-  const RALLY_LABEL_Y = 136;
+  const GAME_BAND_Y = 54;
+  const TRACK_Y = 92;
+  const BAR_CENTER_Y = 95;
+  const RALLY_LABEL_Y = 128;
   const PLAYHEAD_LINE_Y1 = 16;
-  const PLAYHEAD_MARKER_TOP = 54;
+  const PLAYHEAD_MARKER_TOP = 46;
 
   let ytPlayer = null;
   let ytReady = false;
@@ -397,7 +397,7 @@
 
   function highlightArrowPoints(cx, baseline, height) {
     const headH = Math.max(5, Math.min(8, Math.round(height * 0.42)));
-    const headW = height >= 22 ? 8 : 7;
+    const headW = height >= 19 ? 8 : 7;
     const shaftHalf = 1.15;
     const top = baseline - height;
     const headTop = baseline - headH;
@@ -417,9 +417,9 @@
     const parts = ["第" + rally.game_num + "局第" + rally.rally_in_game + "球"];
     if (num) parts.push("全場第" + num + "球");
     parts.push("落球 " + bounceCount + " 次");
-    if (manual) parts.push("已手動標記，點擊取消紅色 0.9cm 箭頭");
-    else if (tier) parts.push("自動標示 " + (tier === 3 ? "0.9cm" : tier === 2 ? "0.6cm" : "0.3cm") + " 金箭頭，點擊改為手動紅色標記");
-    else parts.push("未標記，點擊加上紅色 0.9cm 箭頭");
+    if (manual) parts.push("已手動標記，點擊取消紅色 0.7cm 箭頭");
+    else if (tier) parts.push("自動標示 " + (tier === 3 ? "0.7cm" : tier === 2 ? "0.5cm" : "0.3cm") + " 金箭頭，點擊改為手動紅色標記");
+    else parts.push("未標記，點擊加上紅色 0.7cm 箭頭");
     return parts.join("，");
   }
 
