@@ -482,7 +482,8 @@ h2 {
 
 .scoreboard-toggle,
 .traj-toggle,
-.bounces-toggle {
+.bounces-toggle,
+.skeleton-toggle {
   min-height: 36px;
   padding: 6px 12px;
   font-size: 13px;
@@ -491,7 +492,8 @@ h2 {
 
 .traj-toggle[aria-pressed="true"],
 .traj-toggle[aria-expanded="true"],
-.bounces-toggle[aria-pressed="true"] {
+.bounces-toggle[aria-pressed="true"],
+.skeleton-toggle[aria-pressed="true"] {
   background: #e8fbff;
   border-color: #1aa7c4;
   color: #0b5f73;
@@ -1009,7 +1011,8 @@ tr.selected { background: #eef6ff; }
     gap: 6px;
   }
 
-  .traj-width-wrap {
+  .traj-width-wrap,
+  .skeleton-toggle {
     flex: 1 1 0;
     min-width: 0;
   }
@@ -1020,7 +1023,8 @@ tr.selected { background: #eef6ff; }
 
   .scoreboard-toggle,
   .traj-toggle,
-  .bounces-toggle {
+  .bounces-toggle,
+  .skeleton-toggle {
     flex: 1 1 0;
     min-width: 0;
     padding: 6px 4px;
