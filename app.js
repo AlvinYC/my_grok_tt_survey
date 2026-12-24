@@ -716,10 +716,10 @@
       const prior = game.game_num < current.game_num;
       const finishedCurrent = game.game_num === current.game_num && gameIsComplete(game, sec);
       if (!prior && !finishedCurrent) return;
-      if (game.final_score_team_a == null || game.final_score_team_b == null) continue;
+      if (game.final_score_team_a == null || game.final_score_team_b == null) return;
       const scoreA = Number(game.final_score_team_a);
       const scoreB = Number(game.final_score_team_b);
-      if (!isFinite(scoreA) || !isFinite(scoreB)) continue;
+      if (!isFinite(scoreA) || !isFinite(scoreB)) return;
       if (scoreA > scoreB) a += 1;
       else if (scoreB > scoreA) b += 1;
     });
