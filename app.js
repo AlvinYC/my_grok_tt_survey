@@ -20,6 +20,8 @@
     playbackSec: 0,
     playingGameNum: 1,
     trajVisible: true,
+    trajWidthScale: 0.67,
+    trajWidthOpen: false,
     bouncesVisible: true
   };
 
@@ -1193,12 +1195,69 @@
     if (!window.TTTrajectory) return;
     const url = trajectoryUrl(entry);
     window.TTTrajectory.load(url).then(function (available) {
-      state.trajVisible = !!available;
+      if (window.TTTrajectory.setWidthScale) {
+        window.TTTrajectory.setWidthScale(state.trajWidthScale);
+      }
+      state.trajVisible = !!(available && state.trajWidthScale > 0);
       state.bouncesVisible = !!(window.TTTrajectory.hasBounces && window.TTTrajectory.hasBounces());
+      syncTrajWidthUi();
+      if (!available) closeTrajWidthPanel();
     }).catch(function () {
       state.trajVisible = false;
       state.bouncesVisible = false;
+      closeTrajWidthPanel();
     });
+  }
+
+  function formatTrajWidth(value) {
+    const n = Math.max(0, Math.min(1, Number(value) || 0));
+    return (Math.round(n * 100) / 100).toFixed(2);
+  }
+
+  function trajWidthValueText(value) {
+    const text = formatTrajWidth(value);
+    return Number(text) <= 0 ? "0（隱藏）" : text;
+  }
+
+  function syncTrajWidthUi() {
+    const scale = window.TTTrajectory && window.TTTrajectory.getWidthScale
+      ? window.TTTrajectory.getWidthScale()
+      : state.trajWidthScale;
+    state.trajWidthScale = Number(scale);
+    state.trajVisible = !!(window.TTTrajectory && window.TTTrajectory.isEnabled && window.TTTrajectory.isEnabled());
+    const text = formatTrajWidth(state.trajWidthScale);
+    const valueText = trajWidthValueText(state.trajWidthScale);
+    if (els.trajWidthSlider) {
+      els.trajWidthSlider.value = text;
+      els.trajWidthSlider.setAttribute("aria-valuenow", text);
+      els.trajWidthSlider.setAttribute("aria-valuetext", valueText);
+    }
+    if (els.trajWidthValue) els.trajWidthValue.textContent = valueText;
+  }
+
+  function setTrajWidthPanelOpen(open) {
+    const panel = els.trajWidthPanel;
+    const btn = els.trajToggle;
+    const wrap = els.trajWidthWrap;
+    const canOpen = !!(open && wrap && !wrap.hidden && panel && btn);
+    state.trajWidthOpen = canOpen;
+    if (panel) panel.hidden = !canOpen;
+    if (btn) btn.setAttribute("aria-expanded", canOpen ? "true" : "false");
+    if (canOpen && els.trajWidthSlider) {
+      els.trajWidthSlider.focus();
+    }
+  }
+
+  function closeTrajWidthPanel() {
+    setTrajWidthPanelOpen(false);
+  }
+
+  function applyTrajWidthScale(value) {
+    const next = window.TTTrajectory && window.TTTrajectory.setWidthScale
+      ? window.TTTrajectory.setWidthScale(value)
+      : Math.max(0, Math.min(1, Number(value) || 0));
+    state.trajWidthScale = next;
+    syncTrajWidthUi();
   }
 
   function bindEvents() {
@@ -1270,10 +1329,40 @@
     });
 
     if (els.trajToggle) {
-      els.trajToggle.addEventListener("click", function () {
-        state.trajVisible = window.TTTrajectory ? window.TTTrajectory.isEnabled() : false;
+      els.trajToggle.addEventListener("click", function (event) {
+        event.stopPropagation();
+        setTrajWidthPanelOpen(!state.trajWidthOpen);
       });
     }
+
+    if (els.trajWidthPanel) {
+      els.trajWidthPanel.addEventListener("click", function (event) {
+        event.stopPropagation();
+      });
+      els.trajWidthPanel.addEventListener("pointerdown", function (event) {
+        event.stopPropagation();
+      });
+    }
+
+    if (els.trajWidthSlider) {
+      els.trajWidthSlider.addEventListener("input", function () {
+        applyTrajWidthScale(els.trajWidthSlider.value);
+      });
+    }
+
+    document.addEventListener("click", function (event) {
+      if (!state.trajWidthOpen) return;
+      const wrap = els.trajWidthWrap;
+      if (wrap && wrap.contains(event.target)) return;
+      closeTrajWidthPanel();
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && state.trajWidthOpen) {
+        closeTrajWidthPanel();
+        if (els.trajToggle) els.trajToggle.focus();
+      }
+    });
 
     if (els.bouncesToggle) {
       els.bouncesToggle.addEventListener("click", function () {
@@ -1324,6 +1413,10 @@
     els.scoreboardPointsB = $("scoreboard-points-b");
     els.scoreboardToggle = $("btn-scoreboard-toggle");
     els.trajToggle = $("btn-traj-toggle");
+    els.trajWidthWrap = $("traj-width-wrap");
+    els.trajWidthPanel = $("traj-width-panel");
+    els.trajWidthSlider = $("traj-width-slider");
+    els.trajWidthValue = $("traj-width-value");
     els.bouncesToggle = $("btn-bounces-toggle");
     els.trajCanvas = $("traj-canvas");
     els.playerFrame = $("player-frame");
@@ -1335,11 +1428,13 @@
   async function init() {
     cacheElements();
     bindEvents();
+    syncTrajWidthUi();
     if (window.TTTrajectory && els.trajCanvas && els.playerFrame) {
       window.TTTrajectory.init({
         canvas: els.trajCanvas,
         frame: els.playerFrame,
         toggle: els.trajToggle,
+        widthWrap: els.trajWidthWrap,
         bounceToggle: els.bouncesToggle,
         getPlayer: function () { return ytPlayer; },
         isPlayerReady: function () { return ytReady; },

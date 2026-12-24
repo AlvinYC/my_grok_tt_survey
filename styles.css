@@ -214,6 +214,7 @@ h2 {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 12px;
+  overflow: visible;
 }
 
 .player-frame {
@@ -393,6 +394,7 @@ h2 {
   justify-content: space-between;
   gap: 10px;
   margin-top: 10px;
+  overflow: visible;
 }
 
 .player-toolbar-actions {
@@ -400,6 +402,75 @@ h2 {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+  overflow: visible;
+}
+
+.traj-width-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.traj-width-wrap .traj-toggle {
+  width: 100%;
+}
+
+.traj-width-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  width: 196px;
+  max-width: min(196px, calc(100vw - 24px));
+  padding: 10px 12px 8px;
+  border-radius: 12px;
+  background: #122033;
+  color: #f4f7fb;
+  border: 1px solid rgba(56, 232, 255, 0.38);
+  box-shadow: 0 12px 28px rgba(8, 16, 28, 0.38);
+}
+
+.traj-width-panel[hidden] {
+  display: none;
+}
+
+.traj-width-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #c9d7e6;
+}
+
+.traj-width-head strong {
+  color: #7aefff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.traj-width-panel input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: #38e8ff;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.traj-width-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  color: #9aadc0;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .chapter-now {
@@ -419,6 +490,7 @@ h2 {
 }
 
 .traj-toggle[aria-pressed="true"],
+.traj-toggle[aria-expanded="true"],
 .bounces-toggle[aria-pressed="true"] {
   background: #e8fbff;
   border-color: #1aa7c4;
@@ -771,6 +843,15 @@ tr.selected { background: #eef6ff; }
   .player-toolbar-actions {
     width: 100%;
     gap: 6px;
+  }
+
+  .traj-width-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .traj-width-panel {
+    width: min(196px, calc(100vw - 24px));
   }
 
   .scoreboard-toggle,
