@@ -573,6 +573,43 @@
     updateLivePlayback(seekSec, true);
   }
 
+  function isTimelineUnfiltered() {
+    return state.game === "ALL" && state.server === "ALL" &&
+      state.receiver === "ALL" && state.type === "ALL";
+  }
+
+  function matchRallyNumber(rally) {
+    const rallies = (state.data && state.data.rallies) || [];
+    for (let i = 0; i < rallies.length; i += 1) {
+      if (rallies[i].rally_id === rally.rally_id) return i + 1;
+    }
+    return 0;
+  }
+
+  function timelineRallyLabel(rally, filteredIndex) {
+    if (!isTimelineUnfiltered()) return String(filteredIndex);
+    const matchIndex = matchRallyNumber(rally);
+    const total = ((state.data && state.data.rallies) || []).length;
+    const firstOfGame = Number(rally.rally_in_game) === 1;
+    const lastOfMatch = matchIndex === total && total > 0;
+    if (firstOfGame || lastOfMatch) return String(matchIndex);
+    return "";
+  }
+
+  function clampTimelineLabelX(cx, text, width, fontPx) {
+    const half = Math.max(4, String(text).length * fontPx * 0.36);
+    return Math.max(half + 2, Math.min(width - half - 2, cx));
+  }
+
+  function minConsecutiveGapSec(list) {
+    let minGap = Infinity;
+    for (let i = 1; i < list.length; i += 1) {
+      const gap = Number(list[i].start_sec) - Number(list[i - 1].start_sec);
+      if (gap > 0 && gap < minGap) minGap = gap;
+    }
+    return minGap === Infinity ? 1 : minGap;
+  }
+
   function timelineSpan(list) {
     let tMin = 0;
     let tMax = state.data.duration_sec || 1;
@@ -596,12 +633,19 @@
     const svg = els.timeline;
     const wrap = svg.parentElement;
     const containerWidth = Math.max(280, Math.floor((wrap && wrap.clientWidth) || 320));
-    const minPerRally = 14;
-    const width = Math.max(containerWidth, 32 + list.length * minPerRally);
-    const height = 108;
-    const padX = 16;
-    const inner = width - padX * 2;
+    const unfiltered = isTimelineUnfiltered();
+    const minPerRally = unfiltered ? 14 : 18;
+    const height = 124;
+    const padX = 18;
+    const labelFontPx = containerWidth <= 420 ? 9 : 10;
     const spanInfo = timelineSpan(list);
+    let width = Math.max(containerWidth, 32 + list.length * minPerRally);
+    if (!unfiltered && list.length > 1) {
+      const minLabelGapPx = labelFontPx <= 9 ? 15 : 16;
+      const neededInner = minLabelGapPx * (spanInfo.span / minConsecutiveGapSec(list));
+      width = Math.max(width, Math.ceil(padX * 2 + neededInner));
+    }
+    const inner = width - padX * 2;
     const ns = "http://www.w3.org/2000/svg";
     const hits = [];
 
@@ -679,6 +723,20 @@
       title.textContent = "第" + rally.game_num + "局 #" + rally.rally_in_game + " " +
         (rally.yt_time_str || "") + " " + rally.server + " → " + rally.receiver + " " + rally.serve_type;
       group.appendChild(title);
+
+      const labelText = timelineRallyLabel(rally, hits.length);
+      if (labelText) {
+        const num = document.createElementNS(ns, "text");
+        num.setAttribute("class", "timeline-rally-num");
+        num.setAttribute("x", String(clampTimelineLabelX(cx, labelText, width, labelFontPx)));
+        num.setAttribute("y", "98");
+        num.setAttribute("text-anchor", "middle");
+        num.setAttribute("fill", "#3d4d5c");
+        num.setAttribute("font-size", String(labelFontPx));
+        num.setAttribute("font-weight", "700");
+        num.textContent = labelText;
+        group.appendChild(num);
+      }
       svg.appendChild(group);
     });
 

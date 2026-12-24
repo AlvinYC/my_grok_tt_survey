@@ -634,15 +634,25 @@ h2 {
   background: #f7fafc;
   border: 1px solid var(--line);
   border-radius: 12px;
+  padding-bottom: 2px;
   -webkit-overflow-scrolling: touch;
 }
 
 #timeline-svg {
   display: block;
   min-width: 100%;
-  height: 108px;
+  height: 124px;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.timeline-rally-num {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+  user-select: none;
 }
 
 .timeline-playhead {
@@ -871,6 +881,10 @@ tr.selected { background: #eef6ff; }
   }
 
   .game-chapter-range { display: none; }
+
+  .timeline-rally-num {
+    font-size: 9px;
+  }
 }
 
 @media (min-width: 760px) {

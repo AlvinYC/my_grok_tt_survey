@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（球軌跡寬度預設改為 `0.30`；編號落球點在回合結束後最多停留 5 秒，且下一回合即使沒有落球點也會截斷上一輪標記，資源參數 `?v=20261224j`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224j`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（回合時間軸在正手／反手直條下方顯示球數：未篩選時標每一局第一球與最後一局最後一球的全場序號，有篩選時標符合條件回合的 1…K 序號，資源參數 `?v=20261224k`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224k`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -76,7 +76,7 @@
 
 | 斷點 | 影響 |
 |---|---|
-| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；軌跡寬度按鈕外層 `.traj-width-wrap` 與另外兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能並排顯示「球軌跡 0.30」「隱藏落球點」「隱藏計分板」；上拉寬度面板寬 `min(196px, calc(100vw - 24px))`，向上展開且不造成橫向捲動；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`。 |
+| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；軌跡寬度按鈕外層 `.traj-width-wrap` 與另外兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能並排顯示「球軌跡 0.30」「隱藏落球點」「隱藏計分板」；上拉寬度面板寬 `min(196px, calc(100vw - 24px))`，向上展開且不造成橫向捲動；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`；時間軸球數 `.timeline-rally-num` 字級 9px。 |
 | 基礎（< 760px） | 頁首單欄；`.filter-grid` 2 欄；統計卡與各局卡單欄；`.player-shell` 內距 12px。 |
 | `min-width: 760px`（平板以上） | `.header-inner` 兩欄 `1fr minmax(300px, 420px)`（`align-items: end`）；`.filter-grid` 4 欄；`.stats-players` 2 欄；`.game-cards` 5 欄；`.player-shell` 內距 16px。 |
 | `min-width: 980px`（桌機） | `.stats-players` 4 欄。 |
@@ -410,17 +410,25 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 7.1 SVG 時間軸 `#timeline-svg`
 
-- 外框 `.timeline-svg-wrap`：可橫向捲動、背景 `#f7fafc`、圓角 12px。
-- 高度固定 **108px**。
-- 寬度 ＝ `max(容器寬, 32 + 回合數 × 14)`，容器寬至少 280px → 每球至少 14px。
-- 左右留白 `padX = 16`。
+- 外框 `.timeline-svg-wrap`：可橫向捲動、`overflow-y: hidden`、背景 `#f7fafc`、圓角 12px、`padding-bottom: 2px`，避免球數標籤被底邊或橫向捲軸裁切。
+- 高度固定 **124px**（原 108px，底部加高以容納直條下方的球數）。
+- 寬度：未篩選時 ＝ `max(容器寬, 32 + 回合數 × 14)`；任一篩選啟用時先取 `max(容器寬, 32 + 回合數 × 18)`，再依相鄰符合回合的最短時間差加寬，使相鄰球數中心距至少 16px（容器寬 ≤420px 時 15px）：`neededInner = minLabelGapPx × span / minConsecutiveGapSec`，最終寬度 ＝ `max(前述寬度, ceil(padX × 2 + neededInner))`。容器寬至少 280px。這樣 Alvin 連續兩次發球、或 Vincent 連續發球時，序號仍可分開閱讀。
+- 左右留白 `padX = 18`，讓最左 `1` 與最右 `101`／`63` 等標籤不會貼齊 SVG 邊緣。
 - 時間範圍：
   - 篩選特定局：該局 `start_sec`～`end_sec`
   - 全部：符合回合最早 `start_sec` 前 8 秒～最晚 `end_sec` 後 8 秒（限制在 0～影片長度）
 - 全部局時畫各局底帶：y 24、高 16，奇數局 `#e7eef5`、偶數局 `#dce6ef`；帶寬 ≥52px 顯示「第N局」，≥28px 顯示「GN」。
 - 基準軌道：y 62、高 6、`#cfd9e3`。
-- 每球一條直條：正手發球 `#1d6fe8`、反手發球 `#e86a17`；一般寬 5、高 26；選取中寬 8、高 34 並加 `#14202b` 2px 外框。
-- 紅色播放頭：`#e23d3d` 2px 直線（y 16 到底部上方 8px）、頂部倒三角、上方 38×13 紅色時間讀數（白字 10px）；播放時間超出範圍時隱藏。
+- 每球一條直條：正手發球 `#1d6fe8`、反手發球 `#e86a17`；一般寬 5、高 26；選取中寬 8、高 34 並加 `#14202b` 2px 外框。時間軸只繪製目前篩選結果中的回合，不符合的回合不會以淡化方式留在軸上。
+- 球數標籤 `.timeline-rally-num`：SVG `<text>`，放在對應直條正下方，`text-anchor: middle`、基線 `y = 98`、字重 700、填色 `#3d4d5c`、`font-variant-numeric: tabular-nums`、`pointer-events: none`、`user-select: none`。桌機字級 **10px**；容器寬 ≤420px 或視窗 ≤640px 時為 **9px**。標籤水平位置預設對齊直條中心 `cx`，再以 `clampTimelineLabelX` 限制在 `[half+2, width-half-2]`，避免左右裁切。點擊仍由 SVG 依最近直條選取回合，標籤本身不攔截點擊。
+- 未篩選模式（`state.game === "ALL" && state.server === "ALL" && state.receiver === "ALL" && state.type === "ALL"`）：
+  - 全場回合依 `data.rallies` 順序給 1-based 全場序號 `1…N`（`20261217-10` 為 `1…101`，`20261222-10` 為 `1…63`）。
+  - 只在兩種直條下方顯示該全場序號：每一局的第一球（`rally_in_game === 1`），以及最後一局的最後一球（全場最後一筆）。若最後一局只有一球，該球只顯示一次。
+  - 其餘直條不加球數。例如 `20261217-10`：G1 第一球 `1`、G2 第一球 `25`、G3 第一球 `44`、G4 第一球 `64`、G5 第一球 `86`、最後一球 `101`；`20261222-10`：G1 第一球 `1`、G2 第一球 `27`、G3 第一球 `48`、最後一球 `63`。
+- 篩選模式（局數、發球方、接發球方、發球方式任一項不是「全部」）：
+  - 每一顆目前畫出的符合條件直條下方，依時間順序標 1-based 篩選序號 `1, 2, 3, …, K`。
+  - 例如 `20261217-10` 篩選 Alvin 發球 → `1…28`；篩選第 2 局 → `1…19`。`20261222-10` 篩選 Vincent 發球 → `1…12`；再加反手發球 → 3 顆橘色直條標 `1, 2, 3`。
+- 紅色播放頭：`#e23d3d` 2px 直線（y 16 到底部上方 8px）、頂部倒三角、上方 38×13 紅色時間讀數（白字 10px）；播放時間超出範圍時隱藏。播放頭可穿過球數標籤，但不改變標籤內容。
 - 點擊／觸控：選取最接近點擊位置的回合並跳轉播放。
 - 選取回合會自動捲到容器中央。
 - 視窗縮放後 120 ms 重新繪製。
@@ -518,7 +526,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261224j`、`trajectory.js?v=20261224j`、`app.js?v=20261224j`。
+- `styles.css?v=20261224k`、`trajectory.js?v=20261224k`、`app.js?v=20261224k`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
