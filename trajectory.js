@@ -9,7 +9,8 @@
   const POLL_MS = 90;
   const COLOR_LR = { core: "#38e8ff", glow: "rgba(56, 232, 255, 0.42)", rgb: "56, 232, 255" };
   const COLOR_RL = { core: "#ffd24c", glow: "rgba(255, 210, 76, 0.42)", rgb: "255, 210, 76" };
-  const DEFAULT_WIDTH_SCALE = 0.50;
+  const DEFAULT_WIDTH_SCALE = 0.30;
+  const BOUNCE_LINGER_SEC = 5.0;
 
   const overlay = {
     canvas: null,
@@ -356,24 +357,19 @@
     return Math.max(prevEnd, (rally.t0 || 0) - 2.0);
   }
 
-  function nextBounceRallyIndex(index) {
-    const rallies = overlay.rallies;
-    for (let j = index + 1; j < rallies.length; j += 1) {
-      const rally = rallies[j];
-      if (rally && Array.isArray(rally.bounces) && rally.bounces.length) return j;
-    }
-    return -1;
-  }
-
   function bounceMarkerWindow(index) {
     const rallies = overlay.rallies;
     const rally = rallies[index];
     if (!rally) return null;
     const start = bounceStart(index);
-    const nextIdx = nextBounceRallyIndex(index);
+    const lingerEnd = (rally.t1 || rally.t0 || 0) + BOUNCE_LINGER_SEC;
+    let end = lingerEnd;
+    if (index + 1 < rallies.length) {
+      end = Math.min(lingerEnd, bounceStart(index + 1));
+    }
     return {
       start: start,
-      end: nextIdx >= 0 ? bounceStart(nextIdx) : Infinity
+      end: end
     };
   }
 
@@ -384,8 +380,8 @@
       const rally = rallies[i];
       if (!rally || !Array.isArray(rally.bounces) || !rally.bounces.length) continue;
       const win = bounceMarkerWindow(i);
-      if (!win || t < win.start) continue;
-      if (win.end === Infinity || t < win.end) return i;
+      if (!win || t < win.start || t >= win.end) continue;
+      return i;
     }
     return -1;
   }
