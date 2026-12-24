@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（第二場比賽 `20261222-10`、依比賽動態產生球員／快速預設／頁尾，資源參數 `?v=20261224f`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224f`），線上 `trajectory.js` 也含 `STROKE_SCALE = 2 / 3`
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（第二場比賽 `20261222-10` 改為 V4 球軌跡驗證＋單局 Deuce 轉折點偵測，資源參數 `?v=20261224g`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224g`），線上 `trajectory.js` 也含 `STROKE_SCALE = 2 / 3`
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -466,6 +466,7 @@ markerEnd    = r.t1 + TRAIL_SEC
 - 頁首：白底、下框線、`padding: 16px 0 18px`；eyebrow 12px 綠色大寫間距；`h1` 字級 `clamp(1.25rem, 4vw, 1.7rem)`。
 - 比賽資訊列格式：`雙打 · N 局 · N 回合 · 片長 · A隊 VS B隊 · 演算法名稱`，以「 · 」分隔。
 - 演算法名稱對照：
+  - `v4_ball_verified_deuce_v3_universal_fhbh` → 「V4 球軌跡驗證＋單局 Deuce 轉折點偵測 + V3 通用正反手生物力學分類」
   - `v3_pure_vision_serve_v3_universal_fhbh` → 「V3 純視覺發球點偵測 + V3 通用正反手生物力學分類」
   - `v3_pure_vision_serve_v2_skeleton_fhbh` → 「V3 純視覺發球點偵測 + V2 骨架正反手分類」
   - `v2_pure_skeleton` → 「V2 純骨架發球分析」
@@ -503,7 +504,7 @@ markerEnd    = r.t1 + TRAIL_SEC
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261224f`、`trajectory.js?v=20261224f`、`app.js?v=20261224f`。
+- `styles.css?v=20261224g`、`trajectory.js?v=20261224g`、`app.js?v=20261224g`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
