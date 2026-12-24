@@ -26,8 +26,23 @@
     barPlaybackRate: 0.40,
     barSpeedOpen: false,
     requestedPlaybackRate: 1,
-    slowMoLock: null
+    slowMoLock: null,
+    manualHighlightIds: {}
   };
+
+  const MANUAL_HIGHLIGHT_KEY_PREFIX = "tt_manual_highlights_v1:";
+  const TIMELINE_HEIGHT = 154;
+  const HIGHLIGHT_TOP = 18;
+  const HIGHLIGHT_BASELINE = 44;
+  const HIGHLIGHT_ARROW_HEIGHT = { 1: 11, 2: 19, 3: 26 };
+  const HIGHLIGHT_GOLD = "#fbbf24";
+  const HIGHLIGHT_RED = "#ef4444";
+  const GAME_BAND_Y = 54;
+  const TRACK_Y = 92;
+  const BAR_CENTER_Y = 95;
+  const RALLY_LABEL_Y = 128;
+  const PLAYHEAD_LINE_Y1 = 16;
+  const PLAYHEAD_MARKER_TOP = 46;
 
   let ytPlayer = null;
   let ytReady = false;
@@ -282,6 +297,197 @@
       }
     }
     return best;
+  }
+
+  function findTrajectoryRallyForBounces(rally) {
+    if (!rally || !window.TTTrajectory || typeof window.TTTrajectory.getRallies !== "function") return null;
+    const list = window.TTTrajectory.getRallies() || [];
+    if (!list.length) return null;
+    const id = rally.rally_id;
+    for (let i = 0; i < list.length; i += 1) {
+      const item = list[i];
+      if (item && (item.id === id || item.rally_id === id)) return item;
+    }
+    const stamp = Number(rally.start_sec);
+    if (!isFinite(stamp)) return null;
+    let best = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < list.length; i += 1) {
+      const t0 = Number(list[i] && list[i].t0);
+      if (!isFinite(t0)) continue;
+      const dist = Math.abs(t0 - stamp);
+      if (dist < bestDist) {
+        best = list[i];
+        bestDist = dist;
+      }
+    }
+    return bestDist <= 2 ? best : null;
+  }
+
+  function rallyBounceCount(rally) {
+    const traj = findTrajectoryRallyForBounces(rally);
+    if (!traj || !Array.isArray(traj.bounces)) return 0;
+    return traj.bounces.length;
+  }
+
+  function autoHighlightTier(bounceCount) {
+    const n = Number(bounceCount) || 0;
+    if (n >= 8) return 3;
+    if (n >= 6) return 2;
+    if (n >= 4) return 1;
+    return 0;
+  }
+
+  function manualHighlightStorageKey(matchId) {
+    return MANUAL_HIGHLIGHT_KEY_PREFIX + String(matchId || "");
+  }
+
+  function loadManualHighlights(matchId) {
+    state.manualHighlightIds = {};
+    if (!matchId) return;
+    try {
+      const raw = window.localStorage.getItem(manualHighlightStorageKey(matchId));
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      parsed.forEach(function (id) {
+        const rallyId = Number(id);
+        if (isFinite(rallyId)) state.manualHighlightIds[rallyId] = true;
+      });
+    } catch (err) {
+      state.manualHighlightIds = {};
+    }
+  }
+
+  function saveManualHighlights() {
+    if (!state.matchId) return;
+    const ids = Object.keys(state.manualHighlightIds)
+      .filter(function (id) { return state.manualHighlightIds[id]; })
+      .map(function (id) { return Number(id); })
+      .filter(function (id) { return isFinite(id); })
+      .sort(function (a, b) { return a - b; });
+    try {
+      window.localStorage.setItem(manualHighlightStorageKey(state.matchId), JSON.stringify(ids));
+    } catch (err) {
+      // Ignore quota / private-mode failures; in-memory highlights still work.
+    }
+  }
+
+  function isManuallyHighlighted(rallyId) {
+    return !!state.manualHighlightIds[Number(rallyId)];
+  }
+
+  function toggleManualHighlight(rallyId) {
+    const id = Number(rallyId);
+    if (!isFinite(id)) return;
+    if (state.manualHighlightIds[id]) delete state.manualHighlightIds[id];
+    else state.manualHighlightIds[id] = true;
+    saveManualHighlights();
+    if (state.data) renderTimeline(getFiltered(), { preserveScroll: true });
+  }
+
+  function highlightHitWidth(hits, index) {
+    const cx = hits[index].cx;
+    let left = 12;
+    let right = 12;
+    if (index > 0) left = Math.max(5, (cx - hits[index - 1].cx) / 2);
+    if (index < hits.length - 1) right = Math.max(5, (hits[index + 1].cx - cx) / 2);
+    return Math.max(10, Math.min(24, left + right - 0.4));
+  }
+
+  function highlightArrowPoints(cx, baseline, height) {
+    const headH = Math.max(5, Math.min(8, Math.round(height * 0.42)));
+    const headW = height >= 19 ? 8 : 7;
+    const shaftHalf = 1.15;
+    const top = baseline - height;
+    const headTop = baseline - headH;
+    return [
+      [cx - shaftHalf, top],
+      [cx + shaftHalf, top],
+      [cx + shaftHalf, headTop],
+      [cx + headW / 2, headTop],
+      [cx, baseline],
+      [cx - headW / 2, headTop],
+      [cx - shaftHalf, headTop]
+    ].map(function (pt) { return pt[0] + "," + pt[1]; }).join(" ");
+  }
+
+  function highlightAriaLabel(rally, bounceCount, manual, tier) {
+    const num = matchRallyNumber(rally);
+    const parts = ["第" + rally.game_num + "局第" + rally.rally_in_game + "球"];
+    if (num) parts.push("全場第" + num + "球");
+    parts.push("落球 " + bounceCount + " 次");
+    if (manual) parts.push("已手動標記，點擊取消紅色 0.7cm 箭頭");
+    else if (tier) parts.push("自動標示 " + (tier === 3 ? "0.7cm" : tier === 2 ? "0.5cm" : "0.3cm") + " 金箭頭，點擊改為手動紅色標記");
+    else parts.push("未標記，點擊加上紅色 0.7cm 箭頭");
+    return parts.join("，");
+  }
+
+  function appendTimelineHighlights(svg, list, hits) {
+    const ns = "http://www.w3.org/2000/svg";
+    list.forEach(function (rally, index) {
+      const hit = hits[index];
+      if (!hit) return;
+      const cx = hit.cx;
+      const bounceCount = rallyBounceCount(rally);
+      const tier = autoHighlightTier(bounceCount);
+      const manual = isManuallyHighlighted(rally.rally_id);
+      const kind = manual ? "manual" : (tier ? "auto" : "dot");
+      const arrowH = manual ? HIGHLIGHT_ARROW_HEIGHT[3] : (tier ? HIGHLIGHT_ARROW_HEIGHT[tier] : 0);
+      const hitW = highlightHitWidth(hits, index);
+      const label = highlightAriaLabel(rally, bounceCount, manual, tier);
+
+      const group = document.createElementNS(ns, "g");
+      group.setAttribute("class", "timeline-highlight");
+      group.setAttribute("data-rally-id", String(rally.rally_id));
+      group.setAttribute("data-highlight-kind", kind);
+      group.setAttribute("data-tier", String(manual ? 3 : tier));
+      group.setAttribute("data-bounces", String(bounceCount));
+      group.setAttribute("data-arrow-height", String(arrowH));
+      group.setAttribute("role", "button");
+      group.setAttribute("tabindex", "0");
+      group.setAttribute("aria-pressed", manual ? "true" : "false");
+      group.setAttribute("aria-label", label);
+
+      const title = document.createElementNS(ns, "title");
+      title.textContent = label;
+      group.appendChild(title);
+
+      const hitRect = document.createElementNS(ns, "rect");
+      hitRect.setAttribute("class", "timeline-highlight-hit");
+      hitRect.setAttribute("x", String(cx - hitW / 2));
+      hitRect.setAttribute("y", String(HIGHLIGHT_TOP - 2));
+      hitRect.setAttribute("width", String(hitW));
+      hitRect.setAttribute("height", String(HIGHLIGHT_BASELINE - HIGHLIGHT_TOP + 6));
+      hitRect.setAttribute("fill", "transparent");
+      group.appendChild(hitRect);
+
+      if (kind === "dot") {
+        const dot = document.createElementNS(ns, "circle");
+        dot.setAttribute("class", "timeline-highlight-dot");
+        dot.setAttribute("cx", String(cx));
+        dot.setAttribute("cy", String(HIGHLIGHT_BASELINE - 2.6));
+        dot.setAttribute("r", "2.6");
+        dot.setAttribute("fill", "none");
+        group.appendChild(dot);
+      } else {
+        const arrow = document.createElementNS(ns, "polygon");
+        arrow.setAttribute("class", "timeline-highlight-arrow");
+        arrow.setAttribute("points", highlightArrowPoints(cx, HIGHLIGHT_BASELINE, arrowH));
+        arrow.setAttribute("fill", manual ? HIGHLIGHT_RED : HIGHLIGHT_GOLD);
+        group.appendChild(arrow);
+      }
+
+      group.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleManualHighlight(rally.rally_id);
+      });
+      group.addEventListener("pointerdown", function (event) {
+        event.stopPropagation();
+      });
+      svg.appendChild(group);
+    });
   }
 
   function rallySlowMoWindow(rally) {
@@ -806,13 +1012,15 @@
     return { tMin: tMin, tMax: tMax, span: tMax - tMin };
   }
 
-  function renderTimeline(list) {
+  function renderTimeline(list, options) {
     const svg = els.timeline;
     const wrap = svg.parentElement;
+    const preserveScroll = !!(options && options.preserveScroll);
+    const prevScroll = wrap ? wrap.scrollLeft : 0;
     const containerWidth = Math.max(280, Math.floor((wrap && wrap.clientWidth) || 320));
     const unfiltered = isTimelineUnfiltered();
     const minPerRally = unfiltered ? 14 : 18;
-    const height = 124;
+    const height = TIMELINE_HEIGHT;
     const padX = 18;
     const labelFontPx = containerWidth <= 420 ? 9 : 10;
     const spanInfo = timelineSpan(list);
@@ -834,7 +1042,7 @@
 
     const track = document.createElementNS(ns, "rect");
     track.setAttribute("x", String(padX));
-    track.setAttribute("y", "62");
+    track.setAttribute("y", String(TRACK_Y));
     track.setAttribute("width", String(inner));
     track.setAttribute("height", "6");
     track.setAttribute("rx", "3");
@@ -848,7 +1056,7 @@
         const bandX = Math.max(padX, x);
         const band = document.createElementNS(ns, "rect");
         band.setAttribute("x", String(bandX));
-        band.setAttribute("y", "24");
+        band.setAttribute("y", String(GAME_BAND_Y));
         band.setAttribute("width", String(w));
         band.setAttribute("height", "16");
         band.setAttribute("rx", "4");
@@ -858,7 +1066,7 @@
         if (w >= 28) {
           const label = document.createElementNS(ns, "text");
           label.setAttribute("x", String(bandX + 4));
-          label.setAttribute("y", "36");
+          label.setAttribute("y", String(GAME_BAND_Y + 12));
           label.setAttribute("fill", "#5c6b78");
           label.setAttribute("font-size", "11");
           label.textContent = w >= 52 ? ("第" + g.game_num + "局") : ("G" + g.game_num);
@@ -885,7 +1093,7 @@
 
       const bar = document.createElementNS(ns, "rect");
       bar.setAttribute("x", String(cx - barW / 2));
-      bar.setAttribute("y", String(65 - barH / 2));
+      bar.setAttribute("y", String(BAR_CENTER_Y - barH / 2));
       bar.setAttribute("width", String(barW));
       bar.setAttribute("height", String(barH));
       bar.setAttribute("rx", "2");
@@ -906,7 +1114,7 @@
         const num = document.createElementNS(ns, "text");
         num.setAttribute("class", "timeline-rally-num");
         num.setAttribute("x", String(clampTimelineLabelX(cx, labelText, width, labelFontPx)));
-        num.setAttribute("y", "98");
+        num.setAttribute("y", String(RALLY_LABEL_Y));
         num.setAttribute("text-anchor", "middle");
         num.setAttribute("fill", "#3d4d5c");
         num.setAttribute("font-size", String(labelFontPx));
@@ -916,6 +1124,8 @@
       }
       svg.appendChild(group);
     });
+
+    appendTimelineHighlights(svg, list, hits);
 
     svg._hits = hits;
     svg._layout = {
@@ -928,7 +1138,9 @@
       height: height
     };
     drawPlayhead(svg, currentPlaybackSec());
-    if (wrap && selectedCx != null) {
+    if (wrap && preserveScroll) {
+      wrap.scrollLeft = prevScroll;
+    } else if (wrap && selectedCx != null) {
       const target = selectedCx - wrap.clientWidth / 2;
       wrap.scrollLeft = Math.max(0, target);
     }
@@ -952,7 +1164,7 @@
       group.setAttribute("class", "timeline-playhead");
       const line = document.createElementNS(ns, "line");
       line.setAttribute("class", "playhead-line");
-      line.setAttribute("y1", "16");
+      line.setAttribute("y1", String(PLAYHEAD_LINE_Y1));
       line.setAttribute("y2", String(layout.height - 8));
       line.setAttribute("stroke", "#e23d3d");
       line.setAttribute("stroke-width", "2");
@@ -982,7 +1194,7 @@
     const readout = group.querySelector(".playhead-readout");
     line.setAttribute("x1", String(x));
     line.setAttribute("x2", String(x));
-    marker.setAttribute("points", (x - 5) + ",16 " + (x + 5) + ",16 " + x + ",24");
+    marker.setAttribute("points", (x - 5) + "," + PLAYHEAD_MARKER_TOP + " " + (x + 5) + "," + PLAYHEAD_MARKER_TOP + " " + x + "," + GAME_BAND_Y);
     const label = formatClock(t);
     const boxW = 38;
     const boxX = Math.max(2, Math.min(layout.width - boxW - 2, x - boxW / 2));
@@ -1019,6 +1231,8 @@
   }
 
   function onTimelinePointer(event) {
+    const target = event.target;
+    if (target && target.closest && target.closest(".timeline-highlight")) return;
     const point = event.changedTouches ? event.changedTouches[0] : event;
     if (!point) return;
     const hit = nearestTimelineRally(point.clientX);
@@ -1412,6 +1626,7 @@
     const file = entry.file && entry.file.charAt(0) === "/" ? "." + entry.file : (entry.file || ("./data/" + entry.id + ".json"));
     const data = await fetchJson(file);
     state.matchId = entry.id;
+    loadManualHighlights(entry.id);
     state.data = data;
     state.originalJson = JSON.stringify(data);
     state.selectedId = data.rallies.length ? data.rallies[0].rally_id : null;
@@ -1452,6 +1667,7 @@
     if (!window.TTTrajectory) return;
     const url = trajectoryUrl(entry);
     window.TTTrajectory.load(url).then(function (available) {
+      if (entry && state.matchId && entry.id !== state.matchId) return;
       if (window.TTTrajectory.setWidthScale) {
         window.TTTrajectory.setWidthScale(state.trajWidthScale);
       }
@@ -1459,10 +1675,13 @@
       state.bouncesVisible = !!(window.TTTrajectory.hasBounces && window.TTTrajectory.hasBounces());
       syncTrajWidthUi();
       if (!available) closeTrajWidthPanel();
+      if (state.data) renderTimeline(getFiltered());
     }).catch(function () {
+      if (entry && state.matchId && entry.id !== state.matchId) return;
       state.trajVisible = false;
       state.bouncesVisible = false;
       closeTrajWidthPanel();
+      if (state.data) renderTimeline(getFiltered());
     });
   }
 
@@ -1628,6 +1847,14 @@
     });
 
     els.timeline.addEventListener("click", onTimelinePointer);
+    els.timeline.addEventListener("keydown", function (event) {
+      const group = event.target && event.target.closest ? event.target.closest(".timeline-highlight") : null;
+      if (!group) return;
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      event.stopPropagation();
+      toggleManualHighlight(Number(group.getAttribute("data-rally-id")));
+    });
 
     els.chapterTrack.addEventListener("click", function (event) {
       const btn = event.target.closest("[data-game]");
