@@ -1500,13 +1500,16 @@
     selectRally(rallyId, shouldSeek);
   }
 
-  function selectRallyFromBar(rallyId) {
-    const rally = findRallyById(rallyId);
+  function replayRallySlowMo(rally) {
     if (!rally) return;
     state.selectedId = rally.rally_id;
     render(false);
     armSlowMoForRally(rally);
     seekToRally(rally);
+  }
+
+  function selectRallyFromBar(rallyId) {
+    replayRallySlowMo(findRallyById(rallyId));
   }
 
   function seekToSec(sec, rallyId) {
@@ -1840,10 +1843,7 @@
     });
 
     els.replay.addEventListener("click", function () {
-      const rally = selectedRally();
-      if (!rally) return;
-      restoreNormalPlayback();
-      seekToRally(rally);
+      replayRallySlowMo(selectedRally());
     });
 
     els.timeline.addEventListener("click", onTimelinePointer);

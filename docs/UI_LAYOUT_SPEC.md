@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（回合時間軸在局區塊與回合條上方新增標示列：依落球次數自動畫金色向下箭頭，並可手動切換紅色 0.7cm 箭頭；手動標示以 `localStorage` 依比賽保存。資源參數 `?v=20261224n`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224n`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（點選回合條（藍橘條）或「重播此球」都會以設定的回合條播放速度慢速重播該回合，預設 `0.40×`；離開該回合後自動回到 `1×`。資源參數 `?v=20261224o`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224o`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -374,7 +374,8 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - `grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; margin-top: 10px`。
 - 「上一球」「重播此球」（`.btn-primary` 綠底白字）「下一球」。
 - 上一球／下一球在篩選結果中移動；位於第一球時上一球停用、最後一球時下一球停用、未選取時重播停用（`opacity: .45`）。
-- **上一球／下一球、重播此球、回合標籤、回合列表與分局分段列**屬於一般導覽：一律以正常 `1.0×` 播放（`setPlaybackRate(1)`），並清除任何進行中的回合條慢速鎖定。
+- **上一球／下一球、回合標籤、回合列表與分局分段列**屬於一般導覽：一律以正常 `1.0×` 播放（`setPlaybackRate(1)`），並清除任何進行中的慢速鎖定。
+- **重播此球**與點選回合條使用同一套慢速重播：跳到目前選取回合的起播時間，並以設定的 `barPlaybackRate` 慢速播放（預設 `0.40×`；設為 `1.00×` 時維持正常 `1×`）。重複按下會再次跳到該回合起播時間並重新鎖定慢速。播放離開該回合的 `endSec` 後，自動回到 `1×`。
 - **起播時間** `getSeekSec`：優先 `yt_seek_sec`，其次 `yt_start_sec`，都沒有時用 `serve_sec`（或 `start_sec`）減 2 秒，且不小於 0。
 - 跳轉後自動播放（`seekTo(sec, true)` ＋ `playVideo()`）。
 
@@ -419,7 +420,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
   - 滑桿 `#bar-speed-slider`：`min="0.25"`、`max="1.00"`、`step="0.05"`、預設 `0.40`。`aria-valuemin="0.25"`、`aria-valuemax="1.00"`、`aria-valuenow`、`aria-valuetext`。
   - 快速預設：`0.25×`、`0.4×`、`0.5×`、`0.75×`、`1×`；目前值相符的預設加上 `.is-active`。
 - 點擊面板與按鈕以外區域、再次點擊觸發鈕、或按下 `Escape`，都會關閉面板。
-- 調整速度時立即更新按鈕文字與讀數。若當下正在回合條慢速重播：新速度 `< 1` 會立刻套用到播放器；改成 `1.0` 則解除慢速鎖定並回到 `1×`。
+- 調整速度時立即更新按鈕文字與讀數。若當下正在回合條或「重播此球」的慢速重播：新速度 `< 1` 會立刻套用到播放器；改成 `1.0` 則解除慢速鎖定並回到 `1×`。
 - 切換比賽時保留使用者選擇的 `barPlaybackRate`（預設仍為 `0.40`），但會清除慢速鎖定並回到 `1×`。
 - 狀態檢查：`document.documentElement` 提供 `data-bar-playback-rate`、`data-requested-playback-rate`、`data-slow-mo-armed`；鎖定中另有 `data-slow-mo-rally-id`、`data-slow-mo-start-sec`、`data-slow-mo-end-sec`。`window.__ttApp` 提供 `getBarPlaybackRate()`、`setBarPlaybackRate()`、`getRequestedPlaybackRate()`、`getPlayerPlaybackRate()`、`getSlowMoLock()`、`getRallySlowMoWindow(rallyId)`。
 
@@ -452,10 +453,10 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
   - 每一顆目前畫出的符合條件直條下方，依時間順序標 1-based 篩選序號 `1, 2, 3, …, K`。
   - 例如 `20261217-10` 篩選 Alvin 發球 → `1…28`；篩選第 2 局 → `1…19`。`20261222-10` 篩選 Vincent 發球 → `1…12`；再加反手發球 → 3 顆橘色直條標 `1, 2, 3`。
 - 紅色播放頭：`#e23d3d` 2px 直線（y 16 到底部上方 8px）、倒三角（y 46 到局區塊上緣 y 54）、上方 38×13 紅色時間讀數（白字 10px，y 2）；播放時間超出範圍時隱藏。播放頭可穿過標示列與球數標籤，但不改變標示或標籤內容。`pointer-events: none`。
-- 點擊／觸控回合條（藍橘條）：選取最接近點擊位置的回合，跳到該回合既有起播時間，並啟動該回合的慢速重播。
+- 點擊／觸控回合條（藍橘條），或按下「重播此球」：選取對應回合（重播此球則沿用目前選取回合），跳到該回合既有起播時間，並啟動該回合的慢速重播。兩者共用同一套 `armSlowMoForRally`＋`seekToRally` 流程。
   - 若 `barPlaybackRate < 1`（預設 `0.40`），呼叫 `ytPlayer.setPlaybackRate(barPlaybackRate)`，並在可用時呼叫 `window.TTTrajectory.notifyPlayer()`，讓軌跡時鐘立刻跟上新速度。`setPlaybackRate` 包在 `try/catch`，直接傳入設定值（例如 `0.4`）；即使 `getAvailablePlaybackRates` 未列出該值，仍直接傳入，由播放器自行夾限。
   - 若 `barPlaybackRate >= 1`（`1.0`），以正常 `1.0×` 播放，不進入慢速。
-  - 重複點同一條回合條、或改點另一條：都會重新跳到該回合起播時間，並重新鎖定該回合的慢速重播，方便反覆細看同一回合。
+  - 重複點同一條回合條、改點另一條、或重複按「重播此球」：都會重新跳到該回合起播時間，並重新鎖定該回合的慢速重播，方便反覆細看同一回合。
   - 慢速結束時間 `endSec`：若軌跡資料 `window.TTTrajectory.getRallies()` 能以回合 id 或最接近的 `t0` 對上，且 `t1 > t0`，則用 `t1 + 0.8`；若有下一回合，再上限為 `nextRallyStart - 0.3`，讓最後一擊與球的飛行仍以慢速看完。若軌跡 `t1` 缺失或長度為 0：有下一回合時用 `Math.min(nextRallyStart - 0.5, rallyStart + 8.0)`，最後一回合用 `rallyStart + 8.0`。
   - 播放頭輪詢時：若 `currentTime >= endSec`，或 `currentTime < startSec - 2.0`（使用者拖離該回合），解除慢速鎖定並恢復 `1×`。
   - YouTube 在 seek 後可能從緩衝切到播放並重設速度；若仍在 `[startSec - 2.0, endSec)` 內進入播放狀態，會重新套用 `barPlaybackRate`。
@@ -578,7 +579,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261224n`、`trajectory.js?v=20261224n`、`app.js?v=20261224n`。
+- `styles.css?v=20261224o`、`trajectory.js?v=20261224o`、`app.js?v=20261224o`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
