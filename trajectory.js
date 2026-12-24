@@ -9,7 +9,7 @@
   const POLL_MS = 90;
   const COLOR_LR = { core: "#38e8ff", glow: "rgba(56, 232, 255, 0.42)", rgb: "56, 232, 255" };
   const COLOR_RL = { core: "#ffd24c", glow: "rgba(255, 210, 76, 0.42)", rgb: "255, 210, 76" };
-  const STROKE_SCALE = 2 / 3;
+  const DEFAULT_WIDTH_SCALE = 0.50;
 
   const overlay = {
     canvas: null,
@@ -19,6 +19,8 @@
     rallies: [],
     available: false,
     enabled: true,
+    widthScale: DEFAULT_WIDTH_SCALE,
+    widthWrap: null,
     bouncesAvailable: false,
     bouncesEnabled: true,
     bounceToggle: null,
@@ -48,6 +50,24 @@
 
   function colorForDir(dir) {
     return dir === -1 ? COLOR_RL : COLOR_LR;
+  }
+
+  function clampWidthScale(value) {
+    const n = Number(value);
+    if (!isFinite(n)) return DEFAULT_WIDTH_SCALE;
+    return Math.max(0, Math.min(1, Math.round(n * 100) / 100));
+  }
+
+  function strokeScale() {
+    return overlay.widthScale > 0 ? overlay.widthScale : 0;
+  }
+
+  function trajectoryVisible() {
+    return overlay.available && overlay.widthScale > 0;
+  }
+
+  function formatWidthScale(value) {
+    return clampWidthScale(value).toFixed(2);
   }
 
   function catmull(p0, p1, p2, p3, t) {
@@ -248,12 +268,13 @@
       const pa = toCanvas(a);
       const pb = toCanvas(b);
       const color = colorForDir(b.dir);
-      const width = (1.8 + fade * 5.4) * STROKE_SCALE;
+      const scale = strokeScale();
+      const width = (1.8 + fade * 5.4) * scale;
       ctx.beginPath();
       ctx.moveTo(pa.x, pa.y);
       ctx.lineTo(pb.x, pb.y);
       ctx.strokeStyle = "rgba(" + color.rgb + ", " + (0.18 + fade * 0.34) + ")";
-      ctx.lineWidth = width + 7.2 * STROKE_SCALE;
+      ctx.lineWidth = width + 7.2 * scale;
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(pa.x, pa.y);
@@ -265,7 +286,7 @@
       ctx.moveTo(pa.x, pa.y);
       ctx.lineTo(pb.x, pb.y);
       ctx.strokeStyle = "rgba(255, 255, 255, " + (0.22 + fade * 0.62) + ")";
-      ctx.lineWidth = Math.max(1.2 * STROKE_SCALE, width * 0.36);
+      ctx.lineWidth = Math.max(1.2 * scale, width * 0.36);
       ctx.stroke();
     }
     const head = samples[samples.length - 1];
@@ -276,7 +297,7 @@
   function drawBallHead(ctx, pt, fade) {
     const p = toCanvas(pt);
     const color = colorForDir(pt.dir);
-    const radius = Math.max(4.2, overlay.cssW * 0.0075) * STROKE_SCALE;
+    const radius = Math.max(4.2, overlay.cssW * 0.0075) * strokeScale();
     const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius * 3.1);
     glow.addColorStop(0, "rgba(255, 255, 255, " + (0.95 * fade) + ")");
     glow.addColorStop(0.28, "rgba(" + color.rgb + ", " + (0.9 * fade) + ")");
@@ -299,7 +320,8 @@
     const color = colorForDir(bounce[3]);
     const base = Math.max(8, overlay.cssW * 0.014);
     const radius = base + age * Math.max(22, overlay.cssW * 0.034);
-    ctx.lineWidth = 2.4 * STROKE_SCALE;
+    const scale = strokeScale();
+    ctx.lineWidth = 2.4 * scale;
     ctx.strokeStyle = "rgba(" + color.rgb + ", " + (0.92 * fade) + ")";
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, radius, radius * 0.62, 0, 0, Math.PI * 2);
@@ -310,7 +332,7 @@
     ctx.stroke();
     ctx.fillStyle = "rgba(" + color.rgb + ", " + (0.34 * fade) + ")";
     ctx.beginPath();
-    ctx.arc(p.x, p.y, Math.max(2.6, base * 0.3) * STROKE_SCALE, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, Math.max(2.6, base * 0.3) * scale, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -326,14 +348,32 @@
     return Math.max(9.5, Math.min(12, Math.round(rx * 2.0)));
   }
 
+  function bounceStart(index) {
+    const rallies = overlay.rallies;
+    const rally = rallies[index];
+    if (!rally) return 0;
+    const prevEnd = index > 0 ? ((rallies[index - 1] && rallies[index - 1].t1) || 0) + TRAIL_SEC : 0;
+    return Math.max(prevEnd, (rally.t0 || 0) - 2.0);
+  }
+
+  function nextBounceRallyIndex(index) {
+    const rallies = overlay.rallies;
+    for (let j = index + 1; j < rallies.length; j += 1) {
+      const rally = rallies[j];
+      if (rally && Array.isArray(rally.bounces) && rally.bounces.length) return j;
+    }
+    return -1;
+  }
+
   function bounceMarkerWindow(index) {
     const rallies = overlay.rallies;
     const rally = rallies[index];
     if (!rally) return null;
-    const prevEnd = index > 0 ? ((rallies[index - 1] && rallies[index - 1].t1) || 0) + TRAIL_SEC : 0;
+    const start = bounceStart(index);
+    const nextIdx = nextBounceRallyIndex(index);
     return {
-      start: Math.max(prevEnd, (rally.t0 || 0) - 2.0),
-      end: (rally.t1 || 0) + TRAIL_SEC
+      start: start,
+      end: nextIdx >= 0 ? bounceStart(nextIdx) : Infinity
     };
   }
 
@@ -344,7 +384,8 @@
       const rally = rallies[i];
       if (!rally || !Array.isArray(rally.bounces) || !rally.bounces.length) continue;
       const win = bounceMarkerWindow(i);
-      if (win && t >= win.start && t <= win.end) return i;
+      if (!win || t < win.start) continue;
+      if (win.end === Infinity || t < win.end) return i;
     }
     return -1;
   }
@@ -524,7 +565,7 @@
   }
 
   function overlayActive() {
-    return (overlay.available && overlay.enabled) || (overlay.bouncesAvailable && overlay.bouncesEnabled);
+    return trajectoryVisible() || (overlay.bouncesAvailable && overlay.bouncesEnabled);
   }
 
   function drawHit(ctx, hit, now) {
@@ -534,19 +575,20 @@
     const p = toCanvas({ x: hit[1], y: hit[2] });
     const pulse = 1 + Math.sin(Math.min(1, age / 0.18) * Math.PI) * 0.4;
     const radius = Math.max(8, overlay.cssW * 0.013) * pulse;
-    ctx.lineWidth = 2.4 * STROKE_SCALE;
+    const scale = strokeScale();
+    ctx.lineWidth = 2.4 * scale;
     ctx.strokeStyle = "rgba(255, 92, 92, " + (0.95 * fade) + ")";
     ctx.beginPath();
     ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = "rgba(255, 255, 255, " + (0.92 * fade) + ")";
-    ctx.lineWidth = 1.6 * STROKE_SCALE;
+    ctx.lineWidth = 1.6 * scale;
     ctx.beginPath();
     ctx.arc(p.x, p.y, radius * 0.55, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = "rgba(255, 255, 255, " + (0.96 * fade) + ")";
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 2.6 * STROKE_SCALE, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 2.6 * scale, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -580,7 +622,7 @@
     if (!overlayActive()) return;
     const t = overlayTime();
     const ctx = overlay.ctx;
-    if (overlay.enabled) {
+    if (trajectoryVisible()) {
       const idx = findRallyIndex(t);
       if (idx >= 0) {
         const rally = overlay.rallies[idx];
@@ -626,14 +668,20 @@
     const bounceBtn = overlay.bounceToggle;
     const canvas = overlay.canvas;
     if (canvas) canvas.classList.toggle("is-off", !overlayActive());
+    overlay.enabled = trajectoryVisible();
+    if (overlay.widthWrap) overlay.widthWrap.hidden = !overlay.available;
     if (btn) {
       if (!overlay.available) {
         btn.hidden = true;
         btn.setAttribute("aria-pressed", "false");
+        btn.setAttribute("aria-expanded", "false");
       } else {
         btn.hidden = false;
-        btn.setAttribute("aria-pressed", overlay.enabled ? "true" : "false");
-        btn.textContent = overlay.enabled ? "隱藏球軌跡" : "顯示球軌跡";
+        const shown = overlay.widthScale > 0;
+        const label = shown ? ("球軌跡 " + formatWidthScale(overlay.widthScale)) : "球軌跡 關";
+        btn.setAttribute("aria-pressed", shown ? "true" : "false");
+        btn.setAttribute("aria-label", shown ? ("球軌跡寬度 " + formatWidthScale(overlay.widthScale)) : "球軌跡寬度 0（隱藏）");
+        btn.textContent = label;
       }
     }
     if (bounceBtn) {
@@ -662,8 +710,14 @@
   }
 
   function setEnabled(enabled) {
-    overlay.enabled = !!enabled && overlay.available;
+    setWidthScale(enabled ? (overlay.widthScale > 0 ? overlay.widthScale : DEFAULT_WIDTH_SCALE) : 0);
+  }
+
+  function setWidthScale(value) {
+    overlay.widthScale = clampWidthScale(value);
+    overlay.enabled = trajectoryVisible();
     syncOverlayPlayback();
+    return overlay.widthScale;
   }
 
   function setBouncesEnabled(enabled) {
@@ -702,7 +756,7 @@
       overlay.bouncesAvailable = rallies.some(function (rally) {
         return rally && Array.isArray(rally.bounces) && rally.bounces.length;
       });
-      overlay.enabled = overlay.available;
+      overlay.enabled = trajectoryVisible();
       overlay.bouncesEnabled = overlay.bouncesAvailable;
       updateToggle();
       if (overlayActive()) {
@@ -768,17 +822,13 @@
     overlay.canvas = options.canvas;
     overlay.frame = options.frame;
     overlay.toggle = options.toggle;
+    overlay.widthWrap = options.widthWrap || (options.toggle && options.toggle.parentElement) || null;
     overlay.bounceToggle = options.bounceToggle || null;
     overlay.ctx = overlay.canvas ? overlay.canvas.getContext("2d") : null;
     overlay.hooks.getPlayer = options.getPlayer || overlay.hooks.getPlayer;
     overlay.hooks.isPlayerReady = options.isPlayerReady || overlay.hooks.isPlayerReady;
     overlay.hooks.getFallbackTime = options.getFallbackTime || overlay.hooks.getFallbackTime;
     overlay.hooks.getLastSeek = options.getLastSeek || overlay.hooks.getLastSeek;
-    if (overlay.toggle) {
-      overlay.toggle.addEventListener("click", function () {
-        setEnabled(!overlay.enabled);
-      });
-    }
     if (overlay.bounceToggle) {
       overlay.bounceToggle.addEventListener("click", function () {
         setBouncesEnabled(!overlay.bouncesEnabled);
@@ -793,11 +843,15 @@
     init: init,
     load: load,
     setEnabled: setEnabled,
-    isEnabled: function () { return overlay.enabled; },
+    setWidthScale: setWidthScale,
+    getWidthScale: function () { return overlay.widthScale; },
+    isEnabled: function () { return trajectoryVisible(); },
     isAvailable: function () { return overlay.available; },
     setBouncesEnabled: setBouncesEnabled,
     isBouncesEnabled: function () { return overlay.bouncesEnabled; },
     hasBounces: function () { return overlay.bouncesAvailable; },
+    bounceStart: bounceStart,
+    bounceMarkerWindow: bounceMarkerWindow,
     findBounceRallyIndex: findBounceRallyIndex,
     notifyPlayer: notifyPlayer,
     previewAt: previewAt,
