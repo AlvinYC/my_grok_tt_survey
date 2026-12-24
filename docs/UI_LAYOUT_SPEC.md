@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（播放器工具列「顯示骨架」改為多選上拉選單，預設不選任何球員；勾選後依落球點視窗在軌跡 canvas 疊上具名 COCO-17 骨架。資源參數 `?v=20261224q`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224q`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（新增單打比賽 `20261224-01` Alvin VS Ike；介面同時支援單打 2 人與雙打 4 人。資源參數 `?v=20261225a`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261225a`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -34,10 +34,10 @@
 | `styles.css` | 全部樣式與 RWD |
 | `app.js` | 資料載入、篩選、YouTube 播放器、計分板、時間軸、統計、列表、校正 |
 | `trajectory.js` | 球軌跡與骨架透明 canvas 疊層，對外暴露 `window.TTTrajectory` |
-| `data/matches.json` | 比賽清單（目前 2 場：`20261217-10`、`20261222-10`） |
-| `data/<比賽代碼>.json` | 單場分析資料（目前 `20261217-10.json`、`20261222-10.json`） |
-| `data/<比賽代碼>-trajectories.json` | 單場球軌跡資料（目前 `20261217-10-trajectories.json`、`20261222-10-trajectories.json`） |
-| `data/<比賽代碼>-skeletons.json` | 單場骨架疊層資料（目前 `20261217-10-skeletons.json`、`20261222-10-skeletons.json`） |
+| `data/matches.json` | 比賽清單（目前 3 場：`20261217-10`、`20261222-10`、`20261224-01`） |
+| `data/<比賽代碼>.json` | 單場分析資料（目前 `20261217-10.json`、`20261222-10.json`、`20261224-01.json`） |
+| `data/<比賽代碼>-trajectories.json` | 單場球軌跡資料（目前 `20261217-10-trajectories.json`、`20261222-10-trajectories.json`、`20261224-01-trajectories.json`） |
+| `data/<比賽代碼>-skeletons.json` | 單場骨架疊層資料（目前 `20261217-10-skeletons.json`、`20261222-10-skeletons.json`、`20261224-01-skeletons.json`） |
 | `scripts/track_ball_trajectories.py` | 通用軌跡擷取 CLI（產生軌跡 JSON） |
 | `favicon.svg`、`.nojekyll`、`README.md` | 圖示、停用 Jekyll、說明文件 |
 
@@ -115,7 +115,7 @@
 | 局數欄 `.scoreboard-games` | 上 A 隊、下 B 隊已勝局數 | 欄寬 **34px**、深色底 `#081426`、白字 16px、粗體 800 |
 | 比數欄 `.scoreboard-points` | 上 A 隊、下 B 隊當局小分 | 欄寬 **38px**、金色漸層 `#f3d56a → #e0b53a → #c99622`、深棕字 `#1a1408`、17px、粗體 800 |
 
-- **隊名格式**：`team_a` / `team_b` 陣列以 `/` 連接後，再把 `/` 換成 ` / `（前後各一空白），例如「Alvin / Howard」「Bruce / Ike」。單打時陣列只有一人，直接顯示該人名。
+- **隊名格式**：`team_a` / `team_b` 陣列以 `/` 連接後，再把 `/` 換成 ` / `（前後各一空白），例如「Alvin / Howard」「Bruce / Ike」。單打時陣列只有一人（`team_a.length === 1 && team_b.length === 1`），直接顯示該人名，例如「Alvin」「Ike」，不會出現尾隨 `/` 或 `undefined`。
 - **隊名樣式**：13px、粗體 750、單行、超出以 `…` 截斷（`white-space: nowrap; overflow: hidden; text-overflow: ellipsis`）。
 - **列內排列**：`grid-template-columns: 10px minmax(0, 1fr) 12px; column-gap: 6px`＝色塊 10px｜隊名（可伸縮）｜發球點槽 12px。
 
@@ -130,6 +130,7 @@
 
 - 當局小分 `scoreAtTime(t)`：找出 t 所在局；回合開始前或進行中顯示該回合 `score_before`；回合結束後顯示 `score_after`；該局最後一球之後沿用最後的 `score_after`。
 - 已勝局數 `gamesWonAtTime(t)`：累計「之前各局」以及「當局已結束時的當局」的勝方；當局結束條件為 t ≥ 該局最後一球 `end_sec` 或 t ≥ `game.end_sec`。
+- **無比分錨點**：純視覺單打（例如 `20261224-01`）的 `score_before`、`score_after`、`final_score_team_a`、`final_score_team_b`、`final_score_str`、`winner` 可能為 `null`。記分板局數欄與比數欄此時顯示 `—`，不顯示 `null`、`NaN` 或誤導的 `0`。回合資訊列、回合列表、各局摘要與比分校正同樣把缺值顯示為 `—`。
 - 目前局 `gameAtTime(t)`：t 早於第一局開始 → 第一局；落在兩局之間 → 前一局；超過最後一局 → 最後一局。
 - 標題列的局數同步顯示目前局。
 
@@ -350,7 +351,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 按鈕高度／字級與軌跡寬度、落球點按鈕相同：`min-height: 36px; padding: 6px 12px; font-size: 13px`（≤640px 為內距 `6px 4px`、字級 12px）。
 - 目前比賽在 `data/matches.json` 有 `skeletons` 路徑時顯示；沒有該欄位則隱藏並停用，不報錯。
 - **每次重新整理與切換比賽預設不選任何球員**，不寫入 `localStorage`。0 人勾選時文字「顯示骨架」、`aria-pressed="false"`；至少一人勾選時 `aria-pressed="true"`。按鈕文字規則：0 人「顯示骨架」；1 人「骨架 <Name>」；2–3 人「骨架 (<N>)」；4 人全選「骨架 全部」。有勾選或選單開啟時樣式與其他工具列開關相同：背景 `#e8fbff`、邊框 `#1aa7c4`、字色 `#0b5f73`。
-- 點擊按鈕開啟上拉多選選單，列出目前比賽骨架 JSON 的 4 名球員（`players`）。JSON 尚未載入時先用該場 `team_a`＋`team_b` 名單，載入後改以 JSON `players` 為準。每列是核取方塊＋色票＋姓名，色票等於該球員骨架色：`players[0] #4ade80`、`players[1] #38bdf8`、`players[2] #fbbf24`、`players[3] #f472b6`。面板另有精簡「全選」「清除」按鈕。
+- 點擊按鈕開啟上拉多選選單，列出目前比賽骨架 JSON 的球員（`players`）。雙打為 4 人，單打為 2 人。JSON 尚未載入時先用該場 `team_a`＋`team_b` 名單，載入後改以 JSON `players` 為準。每列是核取方塊＋色票＋姓名，色票等於該球員骨架色：`players[0] #4ade80`、`players[1] #38bdf8`、`players[2] #fbbf24`、`players[3] #f472b6`。單打 `20261224-01` 只列出 Alvin（`#4ade80`）與 Ike（`#38bdf8`）。面板另有精簡「全選」「清除」按鈕。切換比賽時重設為 0 人勾選，並依新比賽重建球員清單。
 - 面板視覺與球軌跡寬度上拉面板一致：`position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 45`，寬 `196px`、上限 `min(196px, calc(100vw - 24px))`，深色底 `#122033`、圓角 12px，向上浮在工具列與影片上方。`.player-shell`、`.player-toolbar`、`.player-toolbar-actions` 皆 `overflow: visible`。桌機 1280×800 與手機 390×844 皆完整可見、不裁切、不造成橫向溢出。
 - 點擊面板與按鈕以外區域、再次點擊按鈕、或按下 `Escape` 會關閉選單。勾選核取方塊或按「全選」「清除」不會關閉選單。選單不攔截影片播放、時間軸點擊或其他控制。
 - 延遲載入：使用者第一次勾選任一球員（或開啟選單以讀取球員名單）時，才 `fetch` 目前比賽的 `data/<match>-skeletons.json`；成功後依比賽代碼快取。切換比賽會重設為 0 人勾選，並改列新比賽球員。載入失敗時 `console.warn`，疊層不畫骨架，不拋出未捕捉錯誤。缺少資料時不崩潰。
@@ -419,9 +420,10 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
   - 最後一顆為 `第 <lastGameNum> 局`
   - `20261217-10` 選取時維持原本 5 顆：全部、Alvin 接 Bruce、Bruce 接 Alvin、Alvin 反手發球、第 5 局
   - `20261222-10` 選取時為：全部、Alvin 接 Bruce、Bruce 接 Alvin、Alvin 反手發球、第 3 局
+  - `20261224-01` 選取時為：全部、Alvin 接 Ike、Ike 接 Alvin、Alvin 反手發球、第 5 局
 - 下拉選單 `.filter-grid`：局數、發球方、接發球方、發球方式；< 760px 2 欄、≥ 760px 4 欄，間距 10px。選單高 ≥44px、字級 16px。
   - 局數：全部＋各局「第 N 局」
-  - 發球方／接發球方：全部＋目前比賽球員。球員清單由 `[...(match.team_a || []), ...(match.team_b || [])]` 依序去重產生（`20261217-10`：Alvin、Howard、Bruce、Ike；`20261222-10`：Bruce、Vincent、Alvin、Eric）
+  - 發球方／接發球方：全部＋目前比賽球員。球員清單由 `[...(match.team_a || []), ...(match.team_b || [])]` 依序去重產生（`20261217-10`：Alvin、Howard、Bruce、Ike；`20261222-10`：Bruce、Vincent、Alvin、Eric；`20261224-01`：Alvin、Ike）
   - 發球方式：全部、正手發球、反手發球
 - 「重設篩選」按鈕還原四項為全部。
 - 以 `#match-select` 切換比賽時，四項篩選重設為全部，並重新載入計分板、分局分段列、球軌跡疊層與編號落球點。
@@ -467,9 +469,9 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 每球一條直條：正手發球 `#1d6fe8`、反手發球 `#e86a17`；一般寬 5、高 26；選取中寬 8、高 34 並加 `#14202b` 2px 外框。直條垂直中心 y 95。時間軸只繪製目前篩選結果中的回合，不符合的回合不會以淡化方式留在軸上。
 - 球數標籤 `.timeline-rally-num`：SVG `<text>`，放在對應直條正下方，`text-anchor: middle`、基線 `y = 128`、字重 700、填色 `#3d4d5c`、`font-variant-numeric: tabular-nums`、`pointer-events: none`、`user-select: none`。桌機字級 **10px**；容器寬 ≤420px 或視窗 ≤640px 時為 **9px**。標籤水平位置預設對齊直條中心 `cx`，再以 `clampTimelineLabelX` 限制在 `[half+2, width-half-2]`，避免左右裁切。點擊仍由 SVG 依最近直條選取回合，標籤本身不攔截點擊。
 - 未篩選模式（`state.game === "ALL" && state.server === "ALL" && state.receiver === "ALL" && state.type === "ALL"`）：
-  - 全場回合依 `data.rallies` 順序給 1-based 全場序號 `1…N`（`20261217-10` 為 `1…101`，`20261222-10` 為 `1…63`）。
+  - 全場回合依 `data.rallies` 順序給 1-based 全場序號 `1…N`（`20261217-10` 為 `1…101`，`20261222-10` 為 `1…63`，`20261224-01` 為 `1…111`）。
   - 只在兩種直條下方顯示該全場序號：每一局的第一球（`rally_in_game === 1`），以及最後一局的最後一球（全場最後一筆）。若最後一局只有一球，該球只顯示一次。
-  - 其餘直條不加球數。例如 `20261217-10`：G1 第一球 `1`、G2 第一球 `25`、G3 第一球 `44`、G4 第一球 `64`、G5 第一球 `86`、最後一球 `101`；`20261222-10`：G1 第一球 `1`、G2 第一球 `27`、G3 第一球 `48`、最後一球 `63`。
+  - 其餘直條不加球數。例如 `20261217-10`：G1 第一球 `1`、G2 第一球 `25`、G3 第一球 `44`、G4 第一球 `64`、G5 第一球 `86`、最後一球 `101`；`20261222-10`：G1 第一球 `1`、G2 第一球 `27`、G3 第一球 `48`、最後一球 `63`；`20261224-01`：G1 第一球 `1`、G2 第一球 `28`、G3 第一球 `49`、G4 第一球 `69`、G5 第一球 `94`、最後一球 `111`。
 - 篩選模式（局數、發球方、接發球方、發球方式任一項不是「全部」）：
   - 每一顆目前畫出的符合條件直條下方，依時間順序標 1-based 篩選序號 `1, 2, 3, …, K`。
   - 例如 `20261217-10` 篩選 Alvin 發球 → `1…28`；篩選第 2 局 → `1…19`。`20261222-10` 篩選 Vincent 發球 → `1…12`；再加反手發球 → 3 顆橘色直條標 `1, 2, 3`。
@@ -520,8 +522,8 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 8.1 球員統計卡 `.stats-players`
 
-- 欄數：< 760px 1 欄、≥ 760px 2 欄、≥ 980px 4 欄，間距 10px。
-- 依目前比賽球員清單順序顯示統計卡（雙打通常 4 張）。`20261217-10` 為 Alvin、Howard、Bruce、Ike；`20261222-10` 為 Bruce、Vincent、Alvin、Eric。
+- 欄數：< 760px 1 欄、≥ 760px 2 欄、≥ 980px 4 欄，間距 10px。單打 2 人時 `#stats-players` 帶 `data-players="2"`，≥ 980px 改為 2 欄，避免兩張卡被拉成四欄寬度。
+- 依目前比賽球員清單順序顯示統計卡（雙打通常 4 張，單打 2 張）。`20261217-10` 為 Alvin、Howard、Bruce、Ike；`20261222-10` 為 Bruce、Vincent、Alvin、Eric；`20261224-01` 為 Alvin、Ike。
 - 每張卡：球員名、「發球 N 次」、正手列（藍條）、反手列（橘條），格式「次數（比例%）」。
 - 長條列 `grid-template-columns: 72px 1fr auto`，長條高 10px、膠囊圓角。
 - 資料來源：四項篩選皆為「全部」時用 `summary.serve_stats_by_player`；只要有任一篩選，就以篩選結果重新計算。
@@ -529,7 +531,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 ### 8.2 各局摘要 `.game-cards`
 
 - ≥ 760px 5 欄，以下單欄。
-- 每局卡：「第 N 局」、最終比分（1.2rem 粗體）、「勝方 勝」、「N 回合 · mm:ss–mm:ss」，有 `mid_swap_sec` 時加「5 分換邊 mm:ss(.d)」。
+- 每局卡：「第 N 局」、最終比分（1.2rem 粗體）、「勝方 勝」、「N 回合 · mm:ss–mm:ss」，有 `mid_swap_sec` 時加「5 分換邊 mm:ss(.d)」。`final_score_str` 或 `winner` 為 `null` 時該列顯示 `—`。
 
 ---
 
@@ -541,7 +543,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 欄位：局數、球序、時間、發球方、接發球方、發球方式、比分、播放。
 - 時間欄顯示 `serve_time_str`，沒有時用 `yt_time_str`。
 - 發球方式欄在 `post_swap === true` 時加「 · 換邊後」。
-- 比分欄：`score_before → score_after`。
+- 比分欄：`score_before → score_after`；缺值時顯示 `— → —`。
 - 選取列 `tr.selected` 背景 `#eef6ff`；點列或「播放」按鈕即選取並跳轉。
 - 無結果時顯示一列「目前條件沒有符合的回合」。
 - 儲存格 `white-space: nowrap`。
@@ -559,14 +561,14 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 ## 10. 頁首、頁尾與錯誤提示
 
 - 頁首：白底、下框線、`padding: 16px 0 18px`；eyebrow 12px 綠色大寫間距；`h1` 字級 `clamp(1.25rem, 4vw, 1.7rem)`。
-- 比賽資訊列格式：`雙打 · N 局 · N 回合 · 片長 · A隊 VS B隊 · 演算法名稱`，以「 · 」分隔。
+- 比賽資訊列格式：`雙打或單打 · N 局 · N 回合 · 片長 · A隊 VS B隊 · 演算法名稱`，以「 · 」分隔。`match_type === "doubles"` 顯示「雙打」，`match_type === "singles"` 顯示「單打」。
 - 演算法名稱對照：
   - `v4_ball_verified_deuce_v4_physics_fhbh` → 「V4 球軌跡驗證＋單局 Deuce 轉折點偵測 + V4 手臂與轉腰物理正反手分類」
   - `v4_ball_verified_deuce_v3_universal_fhbh` → 「V4 球軌跡驗證＋單局 Deuce 轉折點偵測 + V3 通用正反手生物力學分類」
   - `v3_pure_vision_serve_v3_universal_fhbh` → 「V3 純視覺發球點偵測 + V3 通用正反手生物力學分類」
   - `v3_pure_vision_serve_v2_skeleton_fhbh` → 「V3 純視覺發球點偵測 + V2 骨架正反手分類」
   - `v2_pure_skeleton` → 「V2 純骨架發球分析」
-- 頁尾 `#footer-note`：「資料來源為電腦視覺、骨架與語音辨識交叉分析結果。球員名稱僅顯示 {目前比賽球員，以頓號分隔}。」例如 `20261217-10` 為「Alvin、Howard、Bruce、Ike」，`20261222-10` 為「Bruce、Vincent、Alvin、Eric」。
+- 頁尾 `#footer-note`：「資料來源為電腦視覺、骨架與語音辨識交叉分析結果。球員名稱僅顯示 {目前比賽球員，以頓號分隔}。」例如 `20261217-10` 為「Alvin、Howard、Bruce、Ike」，`20261222-10` 為「Bruce、Vincent、Alvin、Eric」，`20261224-01` 為「Alvin、Ike」。
 - 載入失敗：在 `main` 前插入 `.error-banner`（背景 `#fdecea`、字色 `--danger`）。
 
 ---
@@ -600,7 +602,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261224q`、`trajectory.js?v=20261224q`、`app.js?v=20261224q`。
+- `styles.css?v=20261225a`、`trajectory.js?v=20261225a`、`app.js?v=20261225a`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
@@ -615,14 +617,14 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 | `id` | 比賽代碼 |
 | `file` | 分析 JSON 路徑（相對路徑） |
 | `trajectories` | 軌跡 JSON 路徑（選填；沒有則不顯示軌跡開關） |
-| `skeletons` | 骨架 JSON 路徑（選填；沒有則隱藏或停用「顯示骨架」多選選單，不報錯）。目前 `20261217-10` 為 `data/20261217-10-skeletons.json`，`20261222-10` 為 `data/20261222-10-skeletons.json` |
+| `skeletons` | 骨架 JSON 路徑（選填；沒有則隱藏或停用「顯示骨架」多選選單，不報錯）。目前 `20261217-10` 為 `data/20261217-10-skeletons.json`，`20261222-10` 為 `data/20261222-10-skeletons.json`，`20261224-01` 為 `data/20261224-01-skeletons.json` |
 | `title` | 選單與標題文字 |
 | `video_id` | YouTube 影片 ID |
-| `match_type` | `doubles` 顯示「雙打」 |
+| `match_type` | `doubles` 顯示「雙打」；`singles` 顯示「單打」 |
 | `duration_str` | 片長 |
-| `team_a` / `team_b` | 隊伍成員陣列；前端依此產生球員清單、統計卡、篩選選單與頁尾 |
+| `team_a` / `team_b` | 隊伍成員陣列；前端依此產生球員清單、統計卡、篩選選單與頁尾。雙打各 2 人，單打各 1 人 |
 
-目前陣列含兩筆：`20261217-10`（Alvin/Howard VS Bruce/Ike）與 `20261222-10`（Bruce/Vincent VS Alvin/Eric）。
+目前陣列含三筆：`20261217-10`（Alvin/Howard VS Bruce/Ike，雙打）、`20261222-10`（Bruce/Vincent VS Alvin/Eric，雙打）與 `20261224-01`（Alvin VS Ike，單打）。
 
 ### 12.2 `data/<比賽代碼>.json`
 
@@ -641,20 +643,22 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - x、y 為 0..1 正規化座標，t 為影片秒數。
 - 目前 `20261217-10`：101 回合中 95 回合有軌跡，無軌跡回合為 R30、R34、R48、R69、R76、R97。
 - 目前 `20261222-10`：62 回合中 56 回合有軌跡，無軌跡回合為 R1、R5、R11、R33、R51、R60。
+- 目前 `20261224-01`：111 回合中 78 回合有軌跡。自動金箭頭：4–5 落球 22 回合、6–7 落球 7 回合、`>=8` 落球 1 回合（Rally 77，9 次落球）。
 
 ### 12.4 `data/<比賽代碼>-skeletons.json`
 
 - 頂層：`match_code, version, video_width, video_height, scale, fps, keypoint_format, missing_keypoint, players, person_format, rallies`。
 - `version` 目前為 `2`；`keypoint_format` 為 `coco17`；`missing_keypoint` 為 `[-1, -1]`；`scale` 目前為 `1000`；`fps` 為 `5.0`（約每 0.200 秒一幀，最大間隔 0.201 秒）。
-- `players`：該場 4 名球員姓名。`20261217-10` 為 `["Alvin", "Howard", "Bruce", "Ike"]`；`20261222-10` 為 `["Bruce", "Vincent", "Alvin", "Eric"]`。
+- `players`：該場球員姓名。雙打 4 人：`20261217-10` 為 `["Alvin", "Howard", "Bruce", "Ike"]`；`20261222-10` 為 `["Bruce", "Vincent", "Alvin", "Eric"]`。單打 2 人：`20261224-01` 為 `["Alvin", "Ike"]`。
 - `person_format`：`"[p, x0, y0, ..., x16, y16]"`。
 - `rallies[]` 依 `id` 排序，只含有落球點的回合：`id, g, t0, t1, win_start, win_end, frames`。`id` 與軌跡檔 `rallies[].id` 相同。`win_start`／`win_end` 等於該回合編號落球點視窗 `[bounceStart(i), min(t1 + 5.0, bounceStart(i + 1))]`（最後一回合為 `t1 + 5.0`）。
 - `frames[]`：`[t, [Person, ...]]`。`t` 為影片秒數（三位小數），同一回合內依 `t` 排序。幀大約從 `win_start + 0.03` 秒到 `win_end`（誤差 0.2 秒內）。每幀最多 4 人，同一 `p` 最多一筆。
-- `Person`：長度 35 的整數陣列 `[p, x0, y0, x1, y1, ..., x16, y16]`。`p` 為頂層 `players` 的索引（0..3），**不是**舊版發球旗標。關鍵點 `k` 的座標在索引 `1+2k`（x）與 `2+2k`（y）。
+- `Person`：長度 35 的整數陣列 `[p, x0, y0, x1, y1, ..., x16, y16]`。`p` 為頂層 `players` 的索引（雙打 0..3，單打 0..1），**不是**舊版發球旗標。關鍵點 `k` 的座標在索引 `1+2k`（x）與 `2+2k`（y）。
 - 畫布換算：`canvas_x = x / scale * canvas.width`，`canvas_y = y / scale * canvas.height`。信心低於 0.25 的點存成 `x = -1, y = -1`。
 - COCO-17 順序：0 鼻、1 左眼、2 右眼、3 左耳、4 右耳、5 左肩、6 右肩、7 左肘、8 右肘、9 左腕、10 右腕、11 左髖、12 右髖、13 左膝、14 右膝、15 左踝、16 右踝。
 - 目前 `20261217-10`：95 個有落球視窗的回合、4085 幀、5.0 fps、球員人次 Alvin 3607／Howard 3577／Bruce 3447／Ike 3743、約 1969 KB。
 - 目前 `20261222-10`：52 個有落球視窗的回合、2142 幀、5.0 fps、球員人次 Bruce 1852／Vincent 1928／Alvin 1961／Eric 2031、約 1064 KB。
+- 目前 `20261224-01`：75 個有落球視窗的回合、3185 幀、5.0 fps、球員人次 Alvin 2908／Ike 2822、約 815 KB。
 
 ---
 

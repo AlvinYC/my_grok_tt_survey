@@ -74,7 +74,25 @@
   }
 
   function teamLabel(team) {
-    return (team || []).join("/");
+    return (team || []).filter(Boolean).join("/");
+  }
+
+  function matchTypeLabel(type) {
+    if (type === "doubles") return "雙打";
+    if (type === "singles") return "單打";
+    return type || "";
+  }
+
+  function hasScoreValue(value) {
+    return value != null && String(value).trim() !== "";
+  }
+
+  function formatScoreValue(value) {
+    return hasScoreValue(value) ? String(value) : "—";
+  }
+
+  function formatScorePair(before, after) {
+    return formatScoreValue(before) + " → " + formatScoreValue(after);
   }
 
   function uniquePlayers(list) {
@@ -630,11 +648,19 @@
   }
 
   function parseScore(score) {
-    const parts = String(score || "0-0").split("-");
+    if (!hasScoreValue(score)) return null;
+    const parts = String(score).split("-");
+    const a = parseInt(parts[0], 10);
+    const b = parseInt(parts[1], 10);
+    if (!isFinite(a) || !isFinite(b)) return null;
     return {
-      a: Math.max(0, parseInt(parts[0], 10) || 0),
-      b: Math.max(0, parseInt(parts[1], 10) || 0)
+      a: Math.max(0, a),
+      b: Math.max(0, b)
     };
+  }
+
+  function formatScoreboardNumber(value) {
+    return value == null || !isFinite(Number(value)) ? "—" : String(value);
   }
 
   function gameRallies(gameNum) {
@@ -690,30 +716,38 @@
       const prior = game.game_num < current.game_num;
       const finishedCurrent = game.game_num === current.game_num && gameIsComplete(game, sec);
       if (!prior && !finishedCurrent) return;
-      if (game.final_score_team_a > game.final_score_team_b) a += 1;
-      else if (game.final_score_team_b > game.final_score_team_a) b += 1;
+      if (game.final_score_team_a == null || game.final_score_team_b == null) continue;
+      const scoreA = Number(game.final_score_team_a);
+      const scoreB = Number(game.final_score_team_b);
+      if (!isFinite(scoreA) || !isFinite(scoreB)) continue;
+      if (scoreA > scoreB) a += 1;
+      else if (scoreB > scoreA) b += 1;
     });
-    return { a: a, b: b, game: current };
+    const known = state.data.games.some(function (game) {
+      return game.final_score_team_a != null && game.final_score_team_b != null &&
+        isFinite(Number(game.final_score_team_a)) && isFinite(Number(game.final_score_team_b));
+    });
+    return { a: known ? a : null, b: known ? b : null, game: current };
   }
 
   function scoreAtTime(sec) {
     const game = gameAtTime(sec);
-    const empty = { a: 0, b: 0, server: "", game: game };
+    const empty = { a: null, b: null, server: "", game: game };
     if (!game) return empty;
     const rallies = gameRallies(game.game_num);
     if (!rallies.length) return empty;
-    let points = { a: 0, b: 0 };
+    let points = null;
     let server = rallies[0].server;
     for (let i = 0; i < rallies.length; i += 1) {
       const rally = rallies[i];
       server = rally.server;
       if (sec < rally.start_sec) {
         points = parseScore(rally.score_before);
-        return { a: points.a, b: points.b, server: server, game: game };
+        return { a: points ? points.a : null, b: points ? points.b : null, server: server, game: game };
       }
       if (sec <= rally.end_sec) {
         points = parseScore(rally.score_before);
-        return { a: points.a, b: points.b, server: server, game: game };
+        return { a: points ? points.a : null, b: points ? points.b : null, server: server, game: game };
       }
       points = parseScore(rally.score_after);
     }
@@ -724,7 +758,7 @@
         return scoreAtTime(Math.max(sec, nextRallies[0].start_sec));
       }
     }
-    return { a: points.a, b: points.b, server: server, game: game };
+    return { a: points ? points.a : null, b: points ? points.b : null, server: server, game: game };
   }
 
   function readPlayerTime() {
@@ -825,7 +859,7 @@
     const data = state.data;
     document.title = data.title + "｜桌球單場深度分析";
     els.title.textContent = data.title;
-    const typeLabel = data.match_type === "doubles" ? "雙打" : data.match_type;
+    const typeLabel = matchTypeLabel(data.match_type);
     const metaParts = [
       typeLabel,
       (data.summary && data.summary.total_games ? data.summary.total_games : data.games.length) + " 局",
@@ -850,7 +884,7 @@
       "起播 " + (rally.yt_time_str || formatClock(getSeekSec(rally))),
       rally.server + " → " + rally.receiver,
       rally.serve_type,
-      rally.score_before + " → " + rally.score_after
+      formatScorePair(rally.score_before, rally.score_after)
     ];
     if (typeof rally.turn === "number") bannerParts.push("第 " + rally.turn + " 輪發球");
     if (rally.post_swap === true) bannerParts.push("換邊後");
@@ -865,12 +899,12 @@
     const game = live.game || won.game;
     const matchCode = state.data.match_code || state.matchId || "";
     els.scoreboardHeader.textContent = matchCode + " · 第 " + (game ? game.game_num : 1) + " 局";
-    els.scoreboardNamesA.textContent = teamLabel(state.data.team_a).replace("/", " / ");
-    els.scoreboardNamesB.textContent = teamLabel(state.data.team_b).replace("/", " / ");
-    els.scoreboardGamesA.textContent = String(won.a);
-    els.scoreboardGamesB.textContent = String(won.b);
-    els.scoreboardPointsA.textContent = String(live.a);
-    els.scoreboardPointsB.textContent = String(live.b);
+    els.scoreboardNamesA.textContent = teamLabel(state.data.team_a).replace(/\//g, " / ") || "—";
+    els.scoreboardNamesB.textContent = teamLabel(state.data.team_b).replace(/\//g, " / ") || "—";
+    els.scoreboardGamesA.textContent = formatScoreboardNumber(won.a);
+    els.scoreboardGamesB.textContent = formatScoreboardNumber(won.b);
+    els.scoreboardPointsA.textContent = formatScoreboardNumber(live.a);
+    els.scoreboardPointsB.textContent = formatScoreboardNumber(live.b);
 
     const servingA = playerOnTeam(live.server, state.data.team_a);
     const servingB = playerOnTeam(live.server, state.data.team_b);
@@ -1284,6 +1318,7 @@
       state.receiver === "ALL" && state.type === "ALL");
     const source = useFiltered ? filtered : (official || filtered);
 
+    if (els.stats) els.stats.setAttribute("data-players", String(PLAYERS.length || 0));
     els.stats.innerHTML = PLAYERS.map(function (name) {
       const st = source[name] || { total: 0, forehand: 0, backhand: 0, forehand_pct: 0, backhand_pct: 0 };
       return '<article class="stat-card">' +
@@ -1300,10 +1335,12 @@
       const swapNote = typeof g.mid_swap_sec === "number"
         ? "<p>5 分換邊 " + esc(formatSwapClock(g.mid_swap_sec)) + "</p>"
         : "";
+      const scoreText = hasScoreValue(g.final_score_str) ? esc(g.final_score_str) : "—";
+      const winnerText = hasScoreValue(g.winner) ? (esc(g.winner) + " 勝") : "—";
       return '<article class="game-card">' +
         "<h3>第 " + g.game_num + " 局</h3>" +
-        '<p class="score">' + esc(g.final_score_str) + "</p>" +
-        "<p>" + esc(g.winner) + " 勝</p>" +
+        '<p class="score">' + scoreText + "</p>" +
+        "<p>" + winnerText + "</p>" +
         "<p>" + g.n_rallies + " 回合 · " + formatClock(g.start_sec) + "–" + formatClock(g.end_sec) + "</p>" +
         swapNote +
         "</article>";
@@ -1324,7 +1361,7 @@
         "<td>" + esc(rally.server) + "</td>" +
         "<td>" + esc(rally.receiver) + "</td>" +
         "<td>" + esc(rally.serve_type) + (rally.post_swap === true ? " · 換邊後" : "") + "</td>" +
-        "<td>" + esc(rally.score_before) + " → " + esc(rally.score_after) + "</td>" +
+        "<td>" + esc(formatScorePair(rally.score_before, rally.score_after)) + "</td>" +
         '<td><button type="button" class="btn play-btn" data-play="' + rally.rally_id + '">播放</button></td>' +
         "</tr>";
     }).join("");
@@ -1363,9 +1400,9 @@
       '<div class="calib-grid">' +
         "<p>目前選取：第 " + rally.game_num + " 局第 " + rally.rally_in_game + " 球 · " +
           esc(rally.server) + " → " + esc(rally.receiver) + "</p>" +
-        "<p>推論比分：" + esc(rally.score_before) + " → " + esc(rally.score_after) +
-          " · 得分方 " + esc(rally.point_winner) +
-          " · 信心 " + esc(rally.score_confidence) + "</p>" +
+        "<p>推論比分：" + esc(formatScorePair(rally.score_before, rally.score_after)) +
+          " · 得分方 " + esc(formatScoreValue(rally.point_winner)) +
+          " · 信心 " + esc(formatScoreValue(rally.score_confidence)) + "</p>" +
         '<div class="calib-actions">' +
           '<button type="button" class="btn" id="btn-winner-a">得分方改為 ' + esc(teamA) + "</button>" +
           '<button type="button" class="btn" id="btn-winner-b">得分方改為 ' + esc(teamB) + "</button>" +

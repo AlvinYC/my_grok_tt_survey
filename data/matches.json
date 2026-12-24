@@ -22,5 +22,17 @@
     "duration_str": "13:32",
     "team_a": ["Bruce", "Vincent"],
     "team_b": ["Alvin", "Eric"]
+  },
+  {
+    "id": "20261224-01",
+    "file": "./data/20261224-01.json",
+    "trajectories": "./data/20261224-01-trajectories.json",
+    "skeletons": "data/20261224-01-skeletons.json",
+    "title": "20261224-01 Alvin VS Ike（單打）",
+    "video_id": "XEylHYNo0h0",
+    "match_type": "singles",
+    "duration_str": "24:17",
+    "team_a": ["Alvin"],
+    "team_b": ["Ike"]
   }
 ]

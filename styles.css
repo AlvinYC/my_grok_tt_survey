@@ -1180,4 +1180,8 @@ tr.selected { background: #eef6ff; }
   .stats-players {
     grid-template-columns: repeat(4, 1fr);
   }
+
+  .stats-players[data-players="2"] {
+    grid-template-columns: 1fr 1fr;
+  }
 }
