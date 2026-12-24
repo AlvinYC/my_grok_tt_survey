@@ -9,7 +9,7 @@
   const POLL_MS = 90;
   const COLOR_LR = { core: "#38e8ff", glow: "rgba(56, 232, 255, 0.42)", rgb: "56, 232, 255" };
   const COLOR_RL = { core: "#ffd24c", glow: "rgba(255, 210, 76, 0.42)", rgb: "255, 210, 76" };
-  const DEFAULT_WIDTH_SCALE = 0.67;
+  const DEFAULT_WIDTH_SCALE = 0.50;
 
   const overlay = {
     canvas: null,

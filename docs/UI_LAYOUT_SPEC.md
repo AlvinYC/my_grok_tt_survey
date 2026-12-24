@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（落球點延續至下一輪顯示起點＋球軌跡寬度上拉滑桿 0–1，資源參數 `?v=20261224i`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224i`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.67`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（落球點延續至下一輪顯示起點＋球軌跡寬度上拉滑桿 0–1，預設 `0.50`，資源參數 `?v=20261224i`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224i`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.50`）動態調整軌跡線寬
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -59,7 +59,7 @@
 2. **篩選條件** `section.card.filter-card`：標題＋「符合條件：N 球」徽章、快速預設 chips、4 個下拉選單、重設按鈕。
 3. **影片區** `section.player-section` > `.player-shell`（置中，`max-width: 860px`）：
    1. `.player-frame`：YouTube 播放器 `#yt-player` ＋ 軌跡 canvas `#traj-canvas` ＋ 計分板 `aside#scoreboard`
-   2. `.player-toolbar`：「目前播放：第 N 局」＋「球軌跡 0.67」「隱藏落球點」「隱藏計分板」按鈕
+   2. `.player-toolbar`：「目前播放：第 N 局」＋「球軌跡 0.50」「隱藏落球點」「隱藏計分板」按鈕
    3. `.game-chapters`：全部分局分段列
    4. `#rally-banner`：目前選取回合資訊列
    5. `.player-controls`：上一球／重播此球／下一球
@@ -76,7 +76,7 @@
 
 | 斷點 | 影響 |
 |---|---|
-| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；軌跡寬度按鈕外層 `.traj-width-wrap` 與另外兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能並排顯示「球軌跡 0.67」「隱藏落球點」「隱藏計分板」；上拉寬度面板寬 `min(196px, calc(100vw - 24px))`，向上展開且不造成橫向捲動；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`。 |
+| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；軌跡寬度按鈕外層 `.traj-width-wrap` 與另外兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能並排顯示「球軌跡 0.50」「隱藏落球點」「隱藏計分板」；上拉寬度面板寬 `min(196px, calc(100vw - 24px))`，向上展開且不造成橫向捲動；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`。 |
 | 基礎（< 760px） | 頁首單欄；`.filter-grid` 2 欄；統計卡與各局卡單欄；`.player-shell` 內距 12px。 |
 | `min-width: 760px`（平板以上） | `.header-inner` 兩欄 `1fr minmax(300px, 420px)`（`align-items: end`）；`.filter-grid` 4 欄；`.stats-players` 2 欄；`.game-cards` 5 欄；`.player-shell` 內距 16px。 |
 | `min-width: 980px`（桌機） | `.stats-players` 4 欄。 |
@@ -244,13 +244,13 @@
 | 取樣步距 | 1/90 秒 |
 | `L→R`（`dir = 1`） | 青色 `#38e8ff`，光暈 `rgba(56,232,255,.42)` |
 | `R→L`（`dir = -1`） | 金黃色 `#ffd24c`，光暈 `rgba(255,210,76,.42)` |
-| `trajWidthScale` | 預設 `0.67`（等於先前固定的 `2 / 3`）；範圍 `0–1`，`1.00` 為導入 2/3 縮放前的原始線寬 |
+| `trajWidthScale` | 預設 `0.50`（比先前固定的 `2 / 3` 略細）；範圍 `0–1`，`1.00` 為導入 2/3 縮放前的原始線寬，`0.00` 隱藏軌跡 |
 | 淡出係數 fade | `max(0, 1 - age / 0.6)`，fade ≤ 0.02 不畫 |
 
 每一段拖尾由三層線組成（皆 `lineCap/lineJoin: round`）。繪製時 `scale = trajWidthScale`：
 
-1. 外光暈：`lineWidth = width + 7.2 × scale`（預設約 4.82px），顏色 `rgba(rgb, 0.18 + fade × 0.34)`
-2. 核心線：`width = (1.8 + fade × 5.4) × scale`（預設約 1.21–4.82px），顏色 `rgba(rgb, 0.42 + fade × 0.55)`
+1. 外光暈：`lineWidth = width + 7.2 × scale`（預設約 3.60px），顏色 `rgba(rgb, 0.18 + fade × 0.34)`
+2. 核心線：`width = (1.8 + fade × 5.4) × scale`（預設約 0.90–3.60px），顏色 `rgba(rgb, 0.42 + fade × 0.55)`
 3. 內白芯：`lineWidth = max(1.2 × scale, width × 0.36)`，顏色 `rgba(255,255,255, 0.22 + fade × 0.62)`
 
 球頭：半徑 `max(4.2, cssW × 0.0075) × scale`；徑向光暈半徑為球頭半徑 × 3.1（中心白 → 方向色 → 透明）；中心白點半徑 ＝ 球頭半徑 × 0.72。`trajWidthScale <= 0` 時完全不繪製拖尾、光暈與球頭。
@@ -261,7 +261,7 @@
 - 顯示 `MARKER_SEC = 0.6` 秒，顏色依該點方向（青／金）。
 - `base = max(8, cssW × 0.014)`；外橢圓半徑 ＝ `base + age × max(22, cssW × 0.034)`，縱向半徑 × 0.62。
 - 內橢圓：外半徑 × 0.62／× 0.38。
-- 線寬 `2.4 × scale`（預設約 1.61px）；中心點半徑 `max(2.6, base × 0.3) × scale`。
+- 線寬 `2.4 × scale`（預設約 1.20px）；中心點半徑 `max(2.6, base × 0.3) × scale`。
 - 波紋擴散半徑本身不乘 `scale`，只有線寬與中心點隨 `trajWidthScale` 改變。`trajWidthScale <= 0` 時不繪製落點波紋。
 
 **擊球脈衝（hits）**
@@ -327,18 +327,18 @@ markerEnd      = 下一個有落球點的回合 j 存在 ? bounceStart(j) : +Inf
 ### 4.7 球軌跡寬度上拉滑桿
 
 - 外層 `#traj-width-wrap.traj-width-wrap`：`position: relative`，HTML 初始 `hidden`。內含按鈕 `#btn-traj-toggle` 與上拉面板 `#traj-width-panel`。
-- 按鈕位於「隱藏落球點」左側。載入軌跡檔後：至少一個回合有 `pts` → 可用。頁面載入預設 `trajWidthScale = 0.67`，按鈕文字「球軌跡 0.67」、`aria-pressed="true"`、`aria-expanded="false"`、`aria-controls="traj-width-panel"`、`aria-haspopup="dialog"`。
-- 寬度大於 0 時按鈕文字為「球軌跡」加上兩位小數（例如「球軌跡 1.00」「球軌跡 0.67」）；`0` 時文字「球軌跡 關」、`aria-pressed="false"`。`aria-label` 同步為「球軌跡寬度 0.67」或「球軌跡寬度 0（隱藏）」。
+- 按鈕位於「隱藏落球點」左側。載入軌跡檔後：至少一個回合有 `pts` → 可用。頁面載入預設 `trajWidthScale = 0.50`，按鈕文字「球軌跡 0.50」、`aria-pressed="true"`、`aria-expanded="false"`、`aria-controls="traj-width-panel"`、`aria-haspopup="dialog"`。
+- 寬度大於 0 時按鈕文字為「球軌跡」加上兩位小數（例如「球軌跡 1.00」「球軌跡 0.50」）；`0` 時文字「球軌跡 關」、`aria-pressed="false"`。`aria-label` 同步為「球軌跡寬度 0.50」或「球軌跡寬度 0（隱藏）」。
 - 比賽沒有 `trajectories` 欄位、載入失敗或全部回合都沒有點 → `#traj-width-wrap` 隱藏。
 - 寬度大於 0 或面板開啟時按鈕樣式：背景 `#e8fbff`、邊框 `#1aa7c4`、字色 `#0b5f73`。
 - 點擊按鈕切換上拉面板開／關。點擊面板與按鈕以外的區域，或按下 `Escape`，會關閉面板。
 - 面板 `#traj-width-panel`：`position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 40`，寬 `196px`、上限 `min(196px, calc(100vw - 24px))`，深色底 `#122033`、圓角 12px，向上浮在工具列與影片上方，不推動版面。`.player-shell`、`.player-toolbar`、`.player-toolbar-actions` 皆 `overflow: visible`，避免裁切。
-- 面板內容：標題「軌跡寬度」、數值讀數 `#traj-width-value`（`0.67` 或 `0（隱藏）`）、`<input type="range" id="traj-width-slider" min="0" max="1" step="0.01">`、底部 `0`／`1` 標籤。滑桿 `aria-valuemin="0"`、`aria-valuemax="1"`、`aria-valuenow`、`aria-valuetext`（0 時為「0（隱藏）」）。
+- 面板內容：標題「軌跡寬度」、數值讀數 `#traj-width-value`（預設 `0.50`，或 `0（隱藏）`）、`<input type="range" id="traj-width-slider" min="0" max="1" step="0.01" value="0.50">`、底部 `0`／`1` 標籤。滑桿 `aria-valuemin="0"`、`aria-valuemax="1"`、`aria-valuenow`、`aria-valuetext`（0 時為「0（隱藏）」）。
 - `input` 事件即時呼叫 `TTTrajectory.setWidthScale(value)`，同步更新拖尾線寬、光暈、球頭大小，以及波紋／擊球脈衝線寬。`trajWidthScale <= 0` 時略過全部軌跡繪製；若落球點開關仍開啟，編號落球點繼續顯示。
 - 只把軌跡寬度調成 0 時，若落球點仍開啟，canvas 與 RAF 繼續運作。
 - 球軌跡寬度為 0 且落球點也關閉，或沒有軌跡資料時，才停止動畫迴圈並清空／隱藏 canvas。
 - 切換比賽時保留目前滑桿數值。
-- `window.TTTrajectory` 對外方法：`setWidthScale(value)`、`getWidthScale()`、`setEnabled(bool)`（`false` 等同寬度 0；`true` 在目前寬度為 0 時回到 `0.67`）、`isEnabled()`。
+- `window.TTTrajectory` 對外方法：`setWidthScale(value)`、`getWidthScale()`、`setEnabled(bool)`（`false` 等同寬度 0；`true` 在目前寬度為 0 時回到 `0.50`）、`isEnabled()`。
 
 ---
 
@@ -348,7 +348,7 @@ markerEnd      = 下一個有落球點的回合 j 存在 ? bounceStart(j) : +Inf
 
 - `display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; overflow: visible`。
 - 左側 `#chapter-now`：「目前播放：第 N 局」，13px、粗體 750、`--accent` 綠。
-- 右側由左到右：「球軌跡 0.67」上拉寬度按鈕、「隱藏落球點」、「隱藏計分板」。
+- 右側由左到右：「球軌跡 0.50」上拉寬度按鈕、「隱藏落球點」、「隱藏計分板」。
 - ≤640px：改直向，按鈕區寬 100%，`.traj-width-wrap` 與兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px，間距 6px。上拉面板在 390×844 仍向上展開，且不造成水平溢出。
 
 ### 5.2 全部分局分段列 `.game-chapters`

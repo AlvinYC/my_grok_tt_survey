@@ -20,7 +20,7 @@
     playbackSec: 0,
     playingGameNum: 1,
     trajVisible: true,
-    trajWidthScale: 0.67,
+    trajWidthScale: 0.50,
     trajWidthOpen: false,
     bouncesVisible: true
   };
