@@ -23,6 +23,7 @@
     trajWidthScale: 0.30,
     trajWidthOpen: false,
     bouncesVisible: true,
+    skeletonEnabled: false,
     barPlaybackRate: 0.40,
     barSpeedOpen: false,
     requestedPlaybackRate: 1,
@@ -1656,6 +1657,29 @@
     render(false);
     ensurePlayer(data.video_id);
     loadTrajectories(entry);
+    loadSkeletons(entry);
+  }
+
+  function skeletonUrl(entry) {
+    if (!entry || !entry.skeletons) return "";
+    const path = String(entry.skeletons);
+    if (path.charAt(0) === "/") return "." + path;
+    if (path.charAt(0) === ".") return path;
+    return "./" + path;
+  }
+
+  function loadSkeletons(entry) {
+    if (!window.TTTrajectory || typeof window.TTTrajectory.setSkeletonMatch !== "function") return;
+    const url = skeletonUrl(entry);
+    window.TTTrajectory.setSkeletonMatch({
+      matchCode: entry && entry.id ? entry.id : "",
+      url: url
+    });
+    if (url && state.skeletonEnabled && window.TTTrajectory.setSkeletonEnabled) {
+      window.TTTrajectory.setSkeletonEnabled(true);
+    } else if (window.TTTrajectory.setSkeletonEnabled) {
+      window.TTTrajectory.setSkeletonEnabled(false);
+    }
   }
 
   function trajectoryUrl(entry) {
@@ -1949,6 +1973,16 @@
       });
     }
 
+    if (els.skeletonToggle) {
+      els.skeletonToggle.addEventListener("click", function () {
+        const next = !(window.TTTrajectory && window.TTTrajectory.isSkeletonEnabled && window.TTTrajectory.isSkeletonEnabled());
+        if (window.TTTrajectory && window.TTTrajectory.setSkeletonEnabled) {
+          window.TTTrajectory.setSkeletonEnabled(next);
+        }
+        state.skeletonEnabled = next;
+      });
+    }
+
     window.addEventListener("resize", function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
@@ -1995,6 +2029,7 @@
     els.trajWidthSlider = $("traj-width-slider");
     els.trajWidthValue = $("traj-width-value");
     els.bouncesToggle = $("btn-bounces-toggle");
+    els.skeletonToggle = $("btn-skeleton-toggle");
     els.barSpeedWrap = $("bar-speed-wrap");
     els.barSpeedToggle = $("btn-bar-speed");
     els.barSpeedPanel = $("bar-speed-panel");
@@ -2021,6 +2056,7 @@
         toggle: els.trajToggle,
         widthWrap: els.trajWidthWrap,
         bounceToggle: els.bouncesToggle,
+        skeletonToggle: els.skeletonToggle,
         getPlayer: function () { return ytPlayer; },
         isPlayerReady: function () { return ytReady; },
         getFallbackTime: currentPlaybackSec,

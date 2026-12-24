@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（點選回合條（藍橘條）或「重播此球」都會以設定的回合條播放速度慢速重播該回合，預設 `0.40×`；離開該回合後自動回到 `1×`。資源參數 `?v=20261224o`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224o`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（播放器工具列新增「顯示骨架」開關，預設關閉；開啟後在發球前後短窗於軌跡 canvas 疊上 COCO-17 骨架。資源參數 `?v=20261224p`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224p`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -33,10 +33,11 @@
 | `index.html` | 頁面結構（零建置靜態頁） |
 | `styles.css` | 全部樣式與 RWD |
 | `app.js` | 資料載入、篩選、YouTube 播放器、計分板、時間軸、統計、列表、校正 |
-| `trajectory.js` | 球軌跡透明 canvas 疊層，對外暴露 `window.TTTrajectory` |
+| `trajectory.js` | 球軌跡與骨架透明 canvas 疊層，對外暴露 `window.TTTrajectory` |
 | `data/matches.json` | 比賽清單（目前 2 場：`20261217-10`、`20261222-10`） |
 | `data/<比賽代碼>.json` | 單場分析資料（目前 `20261217-10.json`、`20261222-10.json`） |
 | `data/<比賽代碼>-trajectories.json` | 單場球軌跡資料（目前 `20261217-10-trajectories.json`、`20261222-10-trajectories.json`） |
+| `data/<比賽代碼>-skeletons.json` | 單場骨架疊層資料（目前 `20261217-10-skeletons.json`、`20261222-10-skeletons.json`） |
 | `scripts/track_ball_trajectories.py` | 通用軌跡擷取 CLI（產生軌跡 JSON） |
 | `favicon.svg`、`.nojekyll`、`README.md` | 圖示、停用 Jekyll、說明文件 |
 
@@ -59,7 +60,7 @@
 2. **篩選條件** `section.card.filter-card`：標題＋「符合條件：N 球」徽章、快速預設 chips、4 個下拉選單、重設按鈕。
 3. **影片區** `section.player-section` > `.player-shell`（置中，`max-width: 860px`）：
    1. `.player-frame`：YouTube 播放器 `#yt-player` ＋ 軌跡 canvas `#traj-canvas` ＋ 計分板 `aside#scoreboard`
-   2. `.player-toolbar`：「目前播放：第 N 局」＋「球軌跡 0.30」「隱藏落球點」「隱藏計分板」按鈕
+   2. `.player-toolbar`：「目前播放：第 N 局」＋「顯示骨架」「球軌跡 0.30」「隱藏落球點」「隱藏計分板」按鈕
    3. `.game-chapters`：全部分局分段列
    4. `#rally-banner`：目前選取回合資訊列
    5. `.player-controls`：上一球／重播此球／下一球
@@ -76,7 +77,7 @@
 
 | 斷點 | 影響 |
 |---|---|
-| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；軌跡寬度按鈕外層 `.traj-width-wrap` 與另外兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能並排顯示「球軌跡 0.30」「隱藏落球點」「隱藏計分板」；上拉寬度面板寬 `min(196px, calc(100vw - 24px))`，向上展開且不造成橫向捲動；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`；時間軸球數 `.timeline-rally-num` 字級 9px；回合時間軸標題列改為「回合時間軸」與右側「回合條 0.4×」同一列，圖例換到下一列，速度上拉面板寬 `min(228px, calc(100vw - 24px))` 且不造成橫向捲動。 |
+| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；骨架開關 `#btn-skeleton-toggle`、軌跡寬度按鈕外層 `.traj-width-wrap` 與另外兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能顯示「顯示骨架」「球軌跡 0.30」「隱藏落球點」「隱藏計分板」（必要時換行，且「顯示骨架」緊接在軌跡寬度控制左側）；上拉寬度面板寬 `min(196px, calc(100vw - 24px))`，向上展開且不造成橫向捲動；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`；時間軸球數 `.timeline-rally-num` 字級 9px；回合時間軸標題列改為「回合時間軸」與右側「回合條 0.4×」同一列，圖例換到下一列，速度上拉面板寬 `min(228px, calc(100vw - 24px))` 且不造成橫向捲動。 |
 | 基礎（< 760px） | 頁首單欄；`.filter-grid` 2 欄；統計卡與各局卡單欄；`.player-shell` 內距 12px。 |
 | `min-width: 760px`（平板以上） | `.header-inner` 兩欄 `1fr minmax(300px, 420px)`（`align-items: end`）；`.filter-grid` 4 欄；`.stats-players` 2 欄；`.game-cards` 5 欄；`.player-shell` 內距 16px。 |
 | `min-width: 980px`（桌機） | `.stats-players` 4 欄。 |
@@ -324,7 +325,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 開啟樣式與球軌跡按鈕相同：背景 `#e8fbff`、邊框 `#1aa7c4`、字色 `#0b5f73`；關閉為中性 ghost 樣式。
 - 球軌跡寬度 `trajWidthScale > 0` 時繪製彗星拖尾、球頭、落點波紋與擊球脈衝。
 - `bouncesEnabled` 只控制預先標繪的貼平編號落球點，與軌跡寬度滑桿互相獨立。
-- canvas 在 `(軌跡資料可用 && trajWidthScale > 0) || (落球資料可用 && bouncesEnabled)` 時保持可見並跑 RAF；兩者都關或沒有資料時才加 `.is-off` 並停止 RAF。
+- canvas 在 `(軌跡資料可用 && trajWidthScale > 0) || (落球資料可用 && bouncesEnabled) || (骨架開關開啟 && 目前比賽有 skeletons 路徑)` 時保持可見並跑 RAF；三者都關或沒有資料時才加 `.is-off` 並停止 RAF。骨架繪製不受軌跡寬度或落球點開關影響。
 - `window.TTTrajectory` 對外方法：`setBouncesEnabled(bool)`、`isBouncesEnabled()`、`hasBounces()`、`bounceStart(index)`、`bounceMarkerWindow(index)`、`findBounceRallyIndex(t)`。
 
 ### 4.7 球軌跡寬度上拉滑桿
@@ -343,6 +344,24 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 切換比賽時保留目前滑桿數值。
 - `window.TTTrajectory` 對外方法：`setWidthScale(value)`、`getWidthScale()`、`setEnabled(bool)`（`false` 等同寬度 0；`true` 在目前寬度為 0 時回到 `0.30`）、`isEnabled()`。
 
+### 4.8 骨架疊層與「顯示骨架」開關
+
+- 按鈕 `#btn-skeleton-toggle`（`.btn.btn-ghost.skeleton-toggle`）位於播放器工具列，緊接在 `#traj-width-wrap`／`#btn-traj-toggle` **左側**。由左到右為：「顯示骨架」、「球軌跡 0.30」、「隱藏落球點」、「隱藏計分板」。
+- 按鈕高度／字級與軌跡寬度、落球點按鈕相同：`min-height: 36px; padding: 6px 12px; font-size: 13px`（≤640px 為內距 `6px 4px`、字級 12px）。
+- HTML 初始 `hidden`。目前比賽在 `data/matches.json` 有 `skeletons` 路徑時顯示；沒有該欄位則隱藏並停用，不報錯。
+- **每次重新整理預設關閉**，不寫入 `localStorage`。關閉時文字「顯示骨架」、`aria-pressed="false"`；開啟時文字「隱藏骨架」、`aria-pressed="true"`。開啟樣式與其他工具列開關相同：背景 `#e8fbff`、邊框 `#1aa7c4`、字色 `#0b5f73`。
+- 延遲載入：只有使用者第一次把「顯示骨架」打開時，才 `fetch` 目前比賽的骨架 JSON；成功後依比賽代碼快取。若開關已開啟並切換比賽，會自動載入（或使用快取）新比賽的骨架。載入失敗時 `console.warn`，疊層不畫骨架，不拋出未捕捉錯誤。
+- 骨架畫在既有 `#traj-canvas` 上，時間來源與軌跡／落球點相同，皆為 `overlayTime()`。
+- 每一回合的骨架只存在約 `[t_serve - 2.2s, t_serve + 1.5s]`（約 29 幀、7.5 fps、幀距 0.133 秒）。目前時間落在所有骨架窗外時不畫骨架。
+- 以二分搜尋找到涵蓋目前時間的回合與幀。若相鄰兩幀夾住目前時間且間隔 ≤ 0.18 秒，對有效關鍵點做線性插值（僅兩幀皆有效才插值，否則用有效的那一幀）。否則若最近幀距目前時間 ≤ 0.18 秒則畫該幀，否則不畫。
+- 相鄰幀的人物沒有跨幀 id：先依角色 `r` 配對，再依軀幹中心（有效肩／髖的平均）最近距離配對，並設最大距離；配不到的人改畫最近幀、不做插值。
+- 座標：JSON 內為 `scale`（目前 1000）正規化整數。畫布座標 `canvas_x = x / scale * cssW`、`canvas_y = y / scale * cssH`，與軌跡疊層使用的 CSS 像素座標系相同（canvas 已 `setTransform(dpr, …)`）。`x = -1, y = -1` 的關鍵點略過，碰到該點的骨頭也不畫。
+- 骨頭：`(5,6) (5,7) (7,9) (6,8) (8,10) (11,12) (5,11) (6,12) (11,13) (13,15) (12,14) (14,16)`，頭部 `(0,1) (0,2) (1,3) (2,4)`。
+- 顏色：發球者 `r === 1` 用亮翠綠 `#4ade80` 骨頭與較小關節點；其他主桌球員 `r === 0` 用柔和冰白 `rgba(226, 232, 240, 0.72)`、較細線與較小關節點。線寬隨 canvas 寬度適度縮放，避免蓋住球。
+- 繪製順序：骨架先畫，再畫軌跡、擊球與編號落球點，讓球與落點維持在上層。
+- 骨架開關與軌跡寬度、落球點開關互相獨立：軌跡寬度為 0 或落球點隱藏時，只要「顯示骨架」開啟仍會畫骨架。關閉骨架時不畫任何骨架，其餘行為與先前版本相同。
+- `window.TTTrajectory` 對外方法：`setSkeletonMatch({ matchCode, url })`、`setSkeletonEnabled(bool)`、`isSkeletonEnabled()`、`hasSkeletons()`、`isSkeletonLoaded()`。
+
 ---
 
 ## 5. 播放器工具列、分局分段列、回合資訊列與播放控制
@@ -351,8 +370,8 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 - `display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; overflow: visible`。
 - 左側 `#chapter-now`：「目前播放：第 N 局」，13px、粗體 750、`--accent` 綠。
-- 右側由左到右：「球軌跡 0.30」上拉寬度按鈕、「隱藏落球點」、「隱藏計分板」。
-- ≤640px：改直向，按鈕區寬 100%，`.traj-width-wrap` 與兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px，間距 6px。上拉面板在 390×844 仍向上展開，且不造成水平溢出。
+- 右側由左到右：「顯示骨架」、「球軌跡 0.30」上拉寬度按鈕、「隱藏落球點」、「隱藏計分板」。
+- ≤640px：改直向，按鈕區寬 100%，`#btn-skeleton-toggle`、`.traj-width-wrap` 與兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px，間距 6px。若換行，「顯示骨架」仍緊接在軌跡寬度控制之前。上拉面板在 390×844 仍向上展開，且不造成水平溢出。
 
 ### 5.2 全部分局分段列 `.game-chapters`
 
@@ -579,7 +598,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261224o`、`trajectory.js?v=20261224o`、`app.js?v=20261224o`。
+- `styles.css?v=20261224p`、`trajectory.js?v=20261224p`、`app.js?v=20261224p`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
@@ -594,6 +613,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 | `id` | 比賽代碼 |
 | `file` | 分析 JSON 路徑（相對路徑） |
 | `trajectories` | 軌跡 JSON 路徑（選填；沒有則不顯示軌跡開關） |
+| `skeletons` | 骨架 JSON 路徑（選填；沒有則隱藏或停用「顯示骨架」開關，不報錯）。目前 `20261217-10` 為 `data/20261217-10-skeletons.json`，`20261222-10` 為 `data/20261222-10-skeletons.json` |
 | `title` | 選單與標題文字 |
 | `video_id` | YouTube 影片 ID |
 | `match_type` | `doubles` 顯示「雙打」 |
@@ -619,6 +639,18 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - x、y 為 0..1 正規化座標，t 為影片秒數。
 - 目前 `20261217-10`：101 回合中 95 回合有軌跡，無軌跡回合為 R30、R34、R48、R69、R76、R97。
 - 目前 `20261222-10`：62 回合中 56 回合有軌跡，無軌跡回合為 R1、R5、R11、R33、R51、R60。
+
+### 12.4 `data/<比賽代碼>-skeletons.json`
+
+- 頂層：`match_code, version, video_width, video_height, scale, fps, keypoint_format, missing_keypoint, person_format, rallies`。
+- `version` 目前為 `skeleton_overlay_v1`；`keypoint_format` 為 `coco17`；`missing_keypoint` 為 `[-1, -1]`；`scale` 目前為 `1000`；`fps` 為 `7.5`。
+- `rallies[]` 依 `gid` 排序：`gid, game, t_serve, server, side, frames`。
+- `frames[]`：`[t, [Person, ...]]`。`t` 為影片秒數（三位小數），同一回合內依 `t` 排序。每幀最多 4 人，最多一人 `r = 1`。
+- `Person`：長度 35 的整數陣列 `[r, x0, y0, x1, y1, ..., x16, y16]`。`r = 1` 為該回合發球者，`r = 0` 為其他主桌球員。關鍵點 `k` 的座標在索引 `1+2k`（x）與 `2+2k`（y）。
+- 像素換算：`pixel_x = x / scale * video_width`，`pixel_y = y / scale * video_height`。信心低於 0.25 的點存成 `x = -1, y = -1`。
+- COCO-17 順序：0 鼻、1 左眼、2 右眼、3 左耳、4 右耳、5 左肩、6 右肩、7 左肘、8 右肘、9 左腕、10 右腕、11 左髖、12 右髖、13 左膝、14 右膝、15 左踝、16 右踝。
+- 目前 `20261217-10`：101 回合、2929 幀、7.5 fps、平均每幀 3.76 人、約 1.55 MB。
+- 目前 `20261222-10`：63 回合、1827 幀、7.5 fps、平均每幀 3.76 人、約 0.97 MB。
 
 ---
 
