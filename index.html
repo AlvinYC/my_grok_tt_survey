@@ -6,7 +6,7 @@
   <meta name="description" content="桌球單場深度分析：依局數、發球與接發球篩選回合，並同步播放 YouTube 影片。" />
   <title>桌球單場深度分析</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261224i" />
+  <link rel="stylesheet" href="./styles.css?v=20261224j" />
 </head>
 <body>
   <header class="site-header">
@@ -92,13 +92,13 @@
           <p class="chapter-now" id="chapter-now">目前播放：第 1 局</p>
           <div class="player-toolbar-actions">
             <div class="traj-width-wrap" id="traj-width-wrap" hidden>
-              <button type="button" class="btn btn-ghost traj-toggle" id="btn-traj-toggle" aria-pressed="true" aria-expanded="false" aria-controls="traj-width-panel" aria-haspopup="dialog" aria-label="球軌跡寬度 0.50">球軌跡 0.50</button>
+              <button type="button" class="btn btn-ghost traj-toggle" id="btn-traj-toggle" aria-pressed="true" aria-expanded="false" aria-controls="traj-width-panel" aria-haspopup="dialog" aria-label="球軌跡寬度 0.30">球軌跡 0.30</button>
               <div class="traj-width-panel" id="traj-width-panel" hidden role="dialog" aria-label="球軌跡寬度">
                 <div class="traj-width-head">
                   <span>軌跡寬度</span>
-                  <strong id="traj-width-value">0.50</strong>
+                  <strong id="traj-width-value">0.30</strong>
                 </div>
-                <input type="range" id="traj-width-slider" min="0" max="1" step="0.01" value="0.50" aria-label="球軌跡寬度" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.50" aria-valuetext="0.50" />
+                <input type="range" id="traj-width-slider" min="0" max="1" step="0.01" value="0.30" aria-label="球軌跡寬度" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.30" aria-valuetext="0.30" />
                 <div class="traj-width-scale" aria-hidden="true">
                   <span>0</span>
                   <span>1</span>
@@ -185,7 +185,7 @@
     </div>
   </footer>
 
-  <script src="./trajectory.js?v=20261224i"></script>
-  <script src="./app.js?v=20261224i"></script>
+  <script src="./trajectory.js?v=20261224j"></script>
+  <script src="./app.js?v=20261224j"></script>
 </body>
 </html>
