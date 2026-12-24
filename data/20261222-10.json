@@ -3,7 +3,7 @@
   "video_id": "9lLJznIKcGE",
   "video_url": "https://www.youtube.com/watch?v=9lLJznIKcGE",
   "title": "20261222-10 Bruce/Vincent VS Alvin/Eric",
-  "serve_algo": "v4_ball_verified_deuce_v3_universal_fhbh",
+  "serve_algo": "v4_ball_verified_deuce_v4_physics_fhbh",
   "match_type": "doubles",
   "duration_sec": 812,
   "duration_str": "13:32",
@@ -51,31 +51,31 @@
     "serve_stats_by_player": {
       "Bruce": {
         "total": 20,
-        "forehand": 19,
-        "backhand": 1,
-        "forehand_pct": 95.0,
-        "backhand_pct": 5.0
+        "forehand": 20,
+        "backhand": 0,
+        "forehand_pct": 100.0,
+        "backhand_pct": 0.0
       },
       "Vincent": {
         "total": 12,
-        "forehand": 7,
-        "backhand": 5,
-        "forehand_pct": 58.3,
-        "backhand_pct": 41.7
+        "forehand": 9,
+        "backhand": 3,
+        "forehand_pct": 75.0,
+        "backhand_pct": 25.0
       },
       "Alvin": {
         "total": 16,
-        "forehand": 1,
-        "backhand": 15,
-        "forehand_pct": 6.2,
-        "backhand_pct": 93.8
+        "forehand": 0,
+        "backhand": 16,
+        "forehand_pct": 0.0,
+        "backhand_pct": 100.0
       },
       "Eric": {
         "total": 15,
-        "forehand": 11,
-        "backhand": 4,
-        "forehand_pct": 73.3,
-        "backhand_pct": 26.7
+        "forehand": 15,
+        "backhand": 0,
+        "forehand_pct": 100.0,
+        "backhand_pct": 0.0
       }
     },
     "matchup_matrix": {
@@ -95,69 +95,69 @@
     },
     "serve_type_confidence_counts": {
       "high": 55,
-      "medium": 6,
-      "low": 2
+      "medium": 7,
+      "low": 1
     },
-    "serve_algo": "v4_ball_verified_deuce_v3_universal_fhbh",
+    "serve_algo": "v4_ball_verified_deuce_v4_physics_fhbh",
     "serve_win_rate_by_type": {
       "Bruce": {
         "forehand": {
-          "serves": 19,
+          "serves": 20,
           "server_team_won": 9,
-          "win_pct": 47.4
+          "win_pct": 45.0
         },
         "backhand": {
-          "serves": 1,
+          "serves": 0,
           "server_team_won": 0,
           "win_pct": 0.0
         }
       },
       "Vincent": {
         "forehand": {
-          "serves": 7,
-          "server_team_won": 4,
-          "win_pct": 57.1
+          "serves": 9,
+          "server_team_won": 5,
+          "win_pct": 55.6
         },
         "backhand": {
-          "serves": 5,
-          "server_team_won": 3,
-          "win_pct": 60.0
+          "serves": 3,
+          "server_team_won": 2,
+          "win_pct": 66.7
         }
       },
       "Alvin": {
         "forehand": {
-          "serves": 1,
+          "serves": 0,
           "server_team_won": 0,
           "win_pct": 0.0
         },
         "backhand": {
-          "serves": 15,
+          "serves": 16,
           "server_team_won": 8,
-          "win_pct": 53.3
+          "win_pct": 50.0
         }
       },
       "Eric": {
         "forehand": {
-          "serves": 11,
-          "server_team_won": 4,
-          "win_pct": 36.4
+          "serves": 15,
+          "server_team_won": 6,
+          "win_pct": 40.0
         },
         "backhand": {
-          "serves": 4,
-          "server_team_won": 2,
-          "win_pct": 50.0
+          "serves": 0,
+          "server_team_won": 0,
+          "win_pct": 0.0
         }
       },
       "ALL": {
         "forehand": {
-          "serves": 38,
-          "server_team_won": 17,
-          "win_pct": 44.7
+          "serves": 44,
+          "server_team_won": 20,
+          "win_pct": 45.5
         },
         "backhand": {
-          "serves": 25,
-          "server_team_won": 13,
-          "win_pct": 52.0
+          "serves": 19,
+          "server_team_won": 10,
+          "win_pct": 52.6
         }
       }
     },
@@ -167,7 +167,7 @@
       "stage1_high": 62,
       "stage2_recovered": 1,
       "game5_mid_swap_sec": null,
-      "alvin_backhand_benchmark": "15/16 (93.8%)"
+      "alvin_backhand_benchmark": "16/16 (100.0%)"
     }
   },
   "games": [
@@ -220,10 +220,10 @@
         },
         "Eric": {
           "total": 5,
-          "forehand": 3,
-          "backhand": 2,
-          "forehand_pct": 60.0,
-          "backhand_pct": 40.0
+          "forehand": 5,
+          "backhand": 0,
+          "forehand_pct": 100.0,
+          "backhand_pct": 0.0
         }
       },
       "is_deuce": false
@@ -263,24 +263,24 @@
         },
         "Vincent": {
           "total": 4,
-          "forehand": 0,
-          "backhand": 4,
-          "forehand_pct": 0.0,
-          "backhand_pct": 100.0
+          "forehand": 2,
+          "backhand": 2,
+          "forehand_pct": 50.0,
+          "backhand_pct": 50.0
         },
         "Alvin": {
           "total": 5,
-          "forehand": 1,
-          "backhand": 4,
-          "forehand_pct": 20.0,
-          "backhand_pct": 80.0
+          "forehand": 0,
+          "backhand": 5,
+          "forehand_pct": 0.0,
+          "backhand_pct": 100.0
         },
         "Eric": {
           "total": 6,
-          "forehand": 5,
-          "backhand": 1,
-          "forehand_pct": 83.3,
-          "backhand_pct": 16.7
+          "forehand": 6,
+          "backhand": 0,
+          "forehand_pct": 100.0,
+          "backhand_pct": 0.0
         }
       },
       "is_deuce": false
@@ -313,10 +313,10 @@
       "serve_stats_by_player": {
         "Bruce": {
           "total": 5,
-          "forehand": 4,
-          "backhand": 1,
-          "forehand_pct": 80.0,
-          "backhand_pct": 20.0
+          "forehand": 5,
+          "backhand": 0,
+          "forehand_pct": 100.0,
+          "backhand_pct": 0.0
         },
         "Vincent": {
           "total": 2,
@@ -334,10 +334,10 @@
         },
         "Eric": {
           "total": 4,
-          "forehand": 3,
-          "backhand": 1,
-          "forehand_pct": 75.0,
-          "backhand_pct": 25.0
+          "forehand": 4,
+          "backhand": 0,
+          "forehand_pct": 100.0,
+          "backhand_pct": 0.0
         }
       },
       "is_deuce": false
@@ -374,7 +374,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 0.664
     },
     {
       "rally_id": 2,
@@ -406,7 +408,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.261
     },
     {
       "rally_id": 3,
@@ -438,7 +442,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.432
     },
     {
       "rally_id": 4,
@@ -458,7 +464,7 @@
       "server": "Eric",
       "receiver": "Vincent",
       "server_side": "R",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
       "serve_type_confidence": "high",
       "serve_fh_score": -0.046,
       "server_visual_agree": true,
@@ -470,7 +476,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.44
     },
     {
       "rally_id": 5,
@@ -502,7 +510,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.099
     },
     {
       "rally_id": 6,
@@ -534,7 +544,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.636
     },
     {
       "rally_id": 7,
@@ -566,7 +578,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.448
     },
     {
       "rally_id": 8,
@@ -598,7 +612,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": -0.473
     },
     {
       "rally_id": 9,
@@ -630,7 +646,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "AMB_FALLBACK",
+      "fhbh_v4_S1": 0.404
     },
     {
       "rally_id": 10,
@@ -662,7 +680,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.646
     },
     {
       "rally_id": 11,
@@ -694,7 +714,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.617
     },
     {
       "rally_id": 12,
@@ -726,7 +748,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.276
     },
     {
       "rally_id": 13,
@@ -758,7 +782,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.619
     },
     {
       "rally_id": 14,
@@ -790,7 +816,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "AMB_FALLBACK",
+      "fhbh_v4_S1": 0.192
     },
     {
       "rally_id": 15,
@@ -822,7 +850,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": 0.005
     },
     {
       "rally_id": 16,
@@ -854,7 +884,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.5
     },
     {
       "rally_id": 17,
@@ -886,7 +918,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.185
     },
     {
       "rally_id": 18,
@@ -918,7 +952,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.153
     },
     {
       "rally_id": 19,
@@ -938,7 +974,7 @@
       "server": "Eric",
       "receiver": "Vincent",
       "server_side": "R",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
       "serve_type_confidence": "high",
       "serve_fh_score": -0.406,
       "server_visual_agree": true,
@@ -950,7 +986,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.041
     },
     {
       "rally_id": 20,
@@ -982,7 +1020,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.798
     },
     {
       "rally_id": 21,
@@ -1014,7 +1054,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": 0.032
     },
     {
       "rally_id": 22,
@@ -1046,7 +1088,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": -0.506
     },
     {
       "rally_id": 23,
@@ -1078,7 +1122,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "AMB_FALLBACK",
+      "fhbh_v4_S1": 0.322
     },
     {
       "rally_id": 24,
@@ -1110,7 +1156,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.349
     },
     {
       "rally_id": 25,
@@ -1142,7 +1190,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.32
     },
     {
       "rally_id": 26,
@@ -1174,7 +1224,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.26
     },
     {
       "rally_id": 27,
@@ -1206,7 +1258,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.948
     },
     {
       "rally_id": 28,
@@ -1226,7 +1280,7 @@
       "server": "Eric",
       "receiver": "Bruce",
       "server_side": "L",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
       "serve_type_confidence": "high",
       "serve_fh_score": 0.234,
       "server_visual_agree": true,
@@ -1238,7 +1292,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.748
     },
     {
       "rally_id": 29,
@@ -1270,7 +1326,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.813
     },
     {
       "rally_id": 30,
@@ -1302,7 +1360,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.691
     },
     {
       "rally_id": 31,
@@ -1322,8 +1382,8 @@
       "server": "Alvin",
       "receiver": "Vincent",
       "server_side": "L",
-      "serve_type": "正手發球",
-      "serve_type_confidence": "low",
+      "serve_type": "反手發球",
+      "serve_type_confidence": "high",
       "serve_fh_score": 0.451,
       "server_visual_agree": true,
       "v3_stage": "ball_strong",
@@ -1334,7 +1394,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": -0.219
     },
     {
       "rally_id": 32,
@@ -1366,7 +1428,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": -0.042
     },
     {
       "rally_id": 33,
@@ -1398,7 +1462,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": -0.016
     },
     {
       "rally_id": 34,
@@ -1418,8 +1484,8 @@
       "server": "Vincent",
       "receiver": "Eric",
       "server_side": "R",
-      "serve_type": "反手發球",
-      "serve_type_confidence": "high",
+      "serve_type": "正手發球",
+      "serve_type_confidence": "medium",
       "serve_fh_score": -0.244,
       "server_visual_agree": true,
       "v3_stage": "ball_strong",
@@ -1430,7 +1496,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "AMB_TORSO_FH",
+      "fhbh_v4_S1": 0.186
     },
     {
       "rally_id": 35,
@@ -1462,7 +1530,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": -0.118
     },
     {
       "rally_id": 36,
@@ -1494,7 +1564,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.915
     },
     {
       "rally_id": 37,
@@ -1526,7 +1598,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.194
     },
     {
       "rally_id": 38,
@@ -1558,7 +1632,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.805
     },
     {
       "rally_id": 39,
@@ -1590,7 +1666,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.817
     },
     {
       "rally_id": 40,
@@ -1622,7 +1700,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": 0.146
     },
     {
       "rally_id": 41,
@@ -1654,7 +1734,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": -0.163
     },
     {
       "rally_id": 42,
@@ -1686,7 +1768,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": 0.07
     },
     {
       "rally_id": 43,
@@ -1706,8 +1790,8 @@
       "server": "Vincent",
       "receiver": "Eric",
       "server_side": "R",
-      "serve_type": "反手發球",
-      "serve_type_confidence": "high",
+      "serve_type": "正手發球",
+      "serve_type_confidence": "medium",
       "serve_fh_score": -0.147,
       "server_visual_agree": true,
       "v3_stage": "ball_strong",
@@ -1718,7 +1802,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "AMB_TORSO_FH",
+      "fhbh_v4_S1": 0.41
     },
     {
       "rally_id": 44,
@@ -1750,7 +1836,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.045
     },
     {
       "rally_id": 45,
@@ -1782,7 +1870,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.916
     },
     {
       "rally_id": 46,
@@ -1814,7 +1904,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.76
     },
     {
       "rally_id": 47,
@@ -1846,7 +1938,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.841
     },
     {
       "rally_id": 48,
@@ -1878,7 +1972,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.406
     },
     {
       "rally_id": 49,
@@ -1910,7 +2006,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.25
     },
     {
       "rally_id": 50,
@@ -1942,7 +2040,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.205
     },
     {
       "rally_id": 51,
@@ -1974,7 +2074,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.796
     },
     {
       "rally_id": 52,
@@ -2006,7 +2108,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.67
     },
     {
       "rally_id": 53,
@@ -2038,7 +2142,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "AMB_FALLBACK",
+      "fhbh_v4_S1": 0.248
     },
     {
       "rally_id": 54,
@@ -2070,7 +2176,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": -0.462
     },
     {
       "rally_id": 55,
@@ -2090,8 +2198,8 @@
       "server": "Bruce",
       "receiver": "Eric",
       "server_side": "L",
-      "serve_type": "反手發球",
-      "serve_type_confidence": "medium",
+      "serve_type": "正手發球",
+      "serve_type_confidence": "high",
       "serve_fh_score": 0.32,
       "server_visual_agree": true,
       "v3_stage": "ball_med",
@@ -2102,7 +2210,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.822
     },
     {
       "rally_id": 56,
@@ -2134,7 +2244,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.22
     },
     {
       "rally_id": 57,
@@ -2154,7 +2266,7 @@
       "server": "Eric",
       "receiver": "Vincent",
       "server_side": "R",
-      "serve_type": "反手發球",
+      "serve_type": "正手發球",
       "serve_type_confidence": "high",
       "serve_fh_score": -0.019,
       "server_visual_agree": true,
@@ -2166,7 +2278,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.538
     },
     {
       "rally_id": 58,
@@ -2198,7 +2312,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 2.303
     },
     {
       "rally_id": 59,
@@ -2230,7 +2346,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": -0.779
     },
     {
       "rally_id": 60,
@@ -2262,7 +2380,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_BH",
+      "fhbh_v4_S1": 0.122
     },
     {
       "rally_id": 61,
@@ -2294,7 +2414,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "AMB_FALLBACK",
+      "fhbh_v4_S1": 0.199
     },
     {
       "rally_id": 62,
@@ -2326,7 +2448,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.379
     },
     {
       "rally_id": 63,
@@ -2358,7 +2482,9 @@
       "score_source": "v3_serve_only_est",
       "score_confidence": "low",
       "asr_cue": null,
-      "n_hits": null
+      "n_hits": null,
+      "fhbh_v4_branch": "S1_FH",
+      "fhbh_v4_S1": 1.574
     }
   ],
   "asr_score_anchors": []
