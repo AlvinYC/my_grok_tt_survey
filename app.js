@@ -329,17 +329,26 @@
     }
   }
 
+  function applyPlayerPlaybackRateNow(rate) {
+    if (!(ytReady && ytPlayer && typeof ytPlayer.setPlaybackRate === "function")) return;
+    try {
+      ytPlayer.setPlaybackRate(rate);
+    } catch (err) {
+      /* YouTube may snap or reject a rate in some environments. */
+    }
+  }
+
   function setPlayerPlaybackRate(rate) {
     const next = Number(rate);
     const safe = isFinite(next) && next > 0 ? next : 1;
     state.requestedPlaybackRate = safe;
-    if (ytReady && ytPlayer && typeof ytPlayer.setPlaybackRate === "function") {
-      try {
-        ytPlayer.setPlaybackRate(safe);
-      } catch (err) {
-        /* YouTube may snap or reject a rate in some environments. */
+    applyPlayerPlaybackRateNow(safe);
+    setTimeout(function () {
+      if (Math.abs(Number(state.requestedPlaybackRate) - safe) < 0.001) {
+        applyPlayerPlaybackRateNow(safe);
+        notifyTrajectoryPlayer();
       }
-    }
+    }, 280);
     notifyTrajectoryPlayer();
     syncSlowMoInspection();
   }

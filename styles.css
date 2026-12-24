@@ -723,17 +723,16 @@ h2 {
 }
 
 .bar-speed-presets {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   margin-top: 8px;
 }
 
 .bar-speed-preset {
-  flex: 1 1 auto;
   min-height: 32px;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 4px 4px;
   border: 1px solid rgba(154, 173, 192, 0.45);
   border-radius: 8px;
   background: #1a2c42;
