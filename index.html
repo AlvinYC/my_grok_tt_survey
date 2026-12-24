@@ -6,7 +6,7 @@
   <meta name="description" content="桌球單場深度分析：依局數、發球與接發球篩選回合，並同步播放 YouTube 影片。" />
   <title>桌球單場深度分析</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261224k" />
+  <link rel="stylesheet" href="./styles.css?v=20261224l" />
 </head>
 <body>
   <header class="site-header">
@@ -127,11 +127,32 @@
     </section>
 
     <section class="card timeline-card" aria-labelledby="timeline-heading">
-      <div class="section-head">
+      <div class="section-head timeline-head">
         <h2 id="timeline-heading">回合時間軸</h2>
         <div class="legend">
           <span><i class="dot fh"></i>正手發球</span>
           <span><i class="dot bh"></i>反手發球</span>
+        </div>
+        <div class="bar-speed-wrap" id="bar-speed-wrap">
+          <button type="button" class="btn btn-ghost bar-speed-toggle" id="btn-bar-speed" aria-expanded="false" aria-controls="bar-speed-panel" aria-haspopup="dialog" aria-label="回合條播放速度 0.40">回合條 0.4×</button>
+          <div class="bar-speed-panel" id="bar-speed-panel" hidden role="dialog" aria-label="回合條播放速度">
+            <div class="bar-speed-head">
+              <span>回合條播放速度</span>
+              <strong id="bar-speed-value">0.40×</strong>
+            </div>
+            <input type="range" id="bar-speed-slider" min="0.25" max="1.00" step="0.05" value="0.40" aria-label="回合條播放速度" aria-valuemin="0.25" aria-valuemax="1.00" aria-valuenow="0.40" aria-valuetext="0.40×" />
+            <div class="bar-speed-scale" aria-hidden="true">
+              <span>0.25</span>
+              <span>1.00</span>
+            </div>
+            <div class="bar-speed-presets" role="group" aria-label="回合條播放速度預設">
+              <button type="button" class="bar-speed-preset" data-rate="0.25">0.25×</button>
+              <button type="button" class="bar-speed-preset is-active" data-rate="0.4">0.4×</button>
+              <button type="button" class="bar-speed-preset" data-rate="0.5">0.5×</button>
+              <button type="button" class="bar-speed-preset" data-rate="0.75">0.75×</button>
+              <button type="button" class="bar-speed-preset" data-rate="1">1×</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="timeline-svg-wrap">
@@ -185,7 +206,7 @@
     </div>
   </footer>
 
-  <script src="./trajectory.js?v=20261224k"></script>
-  <script src="./app.js?v=20261224k"></script>
+  <script src="./trajectory.js?v=20261224l"></script>
+  <script src="./app.js?v=20261224l"></script>
 </body>
 </html>

@@ -22,7 +22,11 @@
     trajVisible: true,
     trajWidthScale: 0.30,
     trajWidthOpen: false,
-    bouncesVisible: true
+    bouncesVisible: true,
+    barPlaybackRate: 0.40,
+    barSpeedOpen: false,
+    requestedPlaybackRate: 1,
+    slowMoLock: null
   };
 
   let ytPlayer = null;
@@ -217,6 +221,178 @@
     if (typeof rally.yt_start_sec === "number") return Math.max(0, rally.yt_start_sec);
     const serve = typeof rally.serve_sec === "number" ? rally.serve_sec : rally.start_sec;
     return Math.max(0, Number(serve) - 2);
+  }
+
+  function clampBarPlaybackRate(value) {
+    const n = Number(value);
+    if (!isFinite(n)) return 0.40;
+    const stepped = Math.round(n / 0.05) * 0.05;
+    return Math.max(0.25, Math.min(1, Math.round(stepped * 100) / 100));
+  }
+
+  function formatBarRateTwo(value) {
+    return clampBarPlaybackRate(value).toFixed(2);
+  }
+
+  function formatBarRateButton(value) {
+    const n = clampBarPlaybackRate(value);
+    if (Math.abs(n - 1) < 0.001) return "1.0";
+    const tenths = Math.round(n * 10) / 10;
+    if (Math.abs(n - tenths) < 0.001) return n.toFixed(1);
+    return n.toFixed(2);
+  }
+
+  function barRateValueText(value) {
+    const text = formatBarRateTwo(value) + "×";
+    return clampBarPlaybackRate(value) >= 1 ? (text + "（正常）") : text;
+  }
+
+  function findRallyById(rallyId) {
+    if (!state.data || !state.data.rallies) return null;
+    return state.data.rallies.find(function (r) { return r.rally_id === rallyId; }) || null;
+  }
+
+  function nextMatchRally(rally) {
+    const rallies = (state.data && state.data.rallies) || [];
+    for (let i = 0; i < rallies.length; i += 1) {
+      if (rallies[i].rally_id === rally.rally_id) return rallies[i + 1] || null;
+    }
+    return null;
+  }
+
+  function findTrajectoryRally(rally) {
+    if (!rally || !window.TTTrajectory || typeof window.TTTrajectory.getRallies !== "function") return null;
+    const list = window.TTTrajectory.getRallies() || [];
+    if (!list.length) return null;
+    const id = rally.rally_id;
+    for (let i = 0; i < list.length; i += 1) {
+      const item = list[i];
+      if (item && (item.id === id || item.rally_id === id)) return item;
+    }
+    const stamp = Number(rally.start_sec);
+    let best = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < list.length; i += 1) {
+      const t0 = Number(list[i] && list[i].t0);
+      if (!isFinite(t0) || !isFinite(stamp)) continue;
+      const dist = Math.abs(t0 - stamp);
+      if (dist < bestDist) {
+        best = list[i];
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
+  function rallySlowMoWindow(rally) {
+    const startSec = getSeekSec(rally);
+    const rallyStart = Number(rally.start_sec);
+    const startBase = isFinite(rallyStart) ? rallyStart : startSec;
+    const next = nextMatchRally(rally);
+    const nextStart = next ? Number(next.start_sec) : NaN;
+    const hasNext = isFinite(nextStart);
+    const traj = findTrajectoryRally(rally);
+    const t0 = traj ? Number(traj.t0) : NaN;
+    const t1 = traj ? Number(traj.t1) : NaN;
+    let endSec;
+    if (traj && isFinite(t0) && isFinite(t1) && t1 > t0) {
+      endSec = t1 + 0.8;
+      if (hasNext) endSec = Math.min(endSec, nextStart - 0.3);
+    } else if (hasNext) {
+      endSec = Math.min(nextStart - 0.5, startBase + 8.0);
+    } else {
+      endSec = startBase + 8.0;
+    }
+    if (!(endSec > startSec)) endSec = startSec + 0.5;
+    return { startSec: startSec, endSec: endSec };
+  }
+
+  function notifyTrajectoryPlayer() {
+    if (window.TTTrajectory && typeof window.TTTrajectory.notifyPlayer === "function") {
+      window.TTTrajectory.notifyPlayer();
+    }
+  }
+
+  function syncSlowMoInspection() {
+    const root = document.documentElement;
+    root.setAttribute("data-bar-playback-rate", formatBarRateTwo(state.barPlaybackRate));
+    root.setAttribute("data-requested-playback-rate", Number(state.requestedPlaybackRate).toFixed(2));
+    root.setAttribute("data-slow-mo-armed", state.slowMoLock ? "true" : "false");
+    if (state.slowMoLock) {
+      root.setAttribute("data-slow-mo-rally-id", String(state.slowMoLock.rallyId));
+      root.setAttribute("data-slow-mo-start-sec", String(state.slowMoLock.startSec));
+      root.setAttribute("data-slow-mo-end-sec", String(state.slowMoLock.endSec));
+    } else {
+      root.removeAttribute("data-slow-mo-rally-id");
+      root.removeAttribute("data-slow-mo-start-sec");
+      root.removeAttribute("data-slow-mo-end-sec");
+    }
+  }
+
+  function applyPlayerPlaybackRateNow(rate) {
+    if (!(ytReady && ytPlayer && typeof ytPlayer.setPlaybackRate === "function")) return;
+    try {
+      ytPlayer.setPlaybackRate(rate);
+    } catch (err) {
+      /* YouTube may snap or reject a rate in some environments. */
+    }
+  }
+
+  function setPlayerPlaybackRate(rate) {
+    const next = Number(rate);
+    const safe = isFinite(next) && next > 0 ? next : 1;
+    state.requestedPlaybackRate = safe;
+    applyPlayerPlaybackRateNow(safe);
+    setTimeout(function () {
+      if (Math.abs(Number(state.requestedPlaybackRate) - safe) < 0.001) {
+        applyPlayerPlaybackRateNow(safe);
+        notifyTrajectoryPlayer();
+      }
+    }, 280);
+    notifyTrajectoryPlayer();
+    syncSlowMoInspection();
+  }
+
+  function restoreNormalPlayback() {
+    state.slowMoLock = null;
+    setPlayerPlaybackRate(1);
+  }
+
+  function armSlowMoForRally(rally) {
+    if (!rally || state.barPlaybackRate >= 1) {
+      restoreNormalPlayback();
+      return;
+    }
+    const win = rallySlowMoWindow(rally);
+    state.slowMoLock = {
+      rallyId: rally.rally_id,
+      startSec: win.startSec,
+      endSec: win.endSec
+    };
+    setPlayerPlaybackRate(state.barPlaybackRate);
+  }
+
+  function syncSlowMoPlayback(sec) {
+    const lock = state.slowMoLock;
+    if (!lock) return;
+    const t = Number(sec);
+    if (!isFinite(t)) return;
+    if (t >= lock.endSec || t < lock.startSec - 2.0) {
+      restoreNormalPlayback();
+      return;
+    }
+    if (state.barPlaybackRate < 1 && Math.abs(Number(state.requestedPlaybackRate) - state.barPlaybackRate) > 0.001) {
+      setPlayerPlaybackRate(state.barPlaybackRate);
+    }
+  }
+
+  function reapplySlowMoIfNeeded() {
+    const lock = state.slowMoLock;
+    if (!lock || state.barPlaybackRate >= 1) return;
+    const t = currentPlaybackSec();
+    if (t >= lock.startSec - 2.0 && t < lock.endSec) {
+      setPlayerPlaybackRate(state.barPlaybackRate);
+    }
   }
 
   function getFiltered() {
@@ -563,6 +739,7 @@
     suppressFollowUntil = Date.now() + 900;
     lastFollowRallyId = target.rally_id;
 
+    restoreNormalPlayback();
     if (getFiltered().some(function (r) { return r.rally_id === target.rally_id; })) {
       state.selectedId = target.rally_id;
       render(false);
@@ -845,7 +1022,7 @@
     const point = event.changedTouches ? event.changedTouches[0] : event;
     if (!point) return;
     const hit = nearestTimelineRally(point.clientX);
-    if (hit) selectRally(hit.id, true);
+    if (hit) selectRallyFromBar(hit.id);
   }
 
   function renderChips(list) {
@@ -1066,6 +1243,7 @@
   function updateLivePlayback(sec, forceFollow) {
     const t = typeof sec === "number" ? sec : currentPlaybackSec();
     state.playbackSec = t;
+    syncSlowMoPlayback(t);
     renderScoreboard(t);
     renderGameChapters(t);
     updatePlayhead(t);
@@ -1092,6 +1270,7 @@
     const playing = event && (event.data === YTState.PLAYING || event.data === 1);
     const buffering = event && (event.data === YTState.BUFFERING || event.data === 3);
     updateLivePlayback();
+    if (playing) reapplySlowMoIfNeeded();
     if (window.TTTrajectory) window.TTTrajectory.notifyPlayer();
     if (playing || buffering) startPlayheadLoop();
     else stopPlayheadLoop();
@@ -1100,6 +1279,20 @@
   function selectRally(rallyId, shouldSeek) {
     state.selectedId = rallyId;
     render(shouldSeek);
+  }
+
+  function selectRallyNormal(rallyId, shouldSeek) {
+    restoreNormalPlayback();
+    selectRally(rallyId, shouldSeek);
+  }
+
+  function selectRallyFromBar(rallyId) {
+    const rally = findRallyById(rallyId);
+    if (!rally) return;
+    state.selectedId = rally.rally_id;
+    render(false);
+    armSlowMoForRally(rally);
+    seekToRally(rally);
   }
 
   function seekToSec(sec, rallyId) {
@@ -1135,12 +1328,16 @@
     if (typeof ytPlayer.playVideo === "function") ytPlayer.playVideo();
     if (lastSeek) lastSeek.applied = true;
     pendingSeekSec = null;
+    reapplySlowMoIfNeeded();
+    if (!state.slowMoLock) setPlayerPlaybackRate(state.requestedPlaybackRate || 1);
     updateLivePlayback();
   }
 
   function onPlayerReady() {
     ytReady = true;
     applyPendingSeek();
+    reapplySlowMoIfNeeded();
+    if (!state.slowMoLock) setPlayerPlaybackRate(1);
     updateLivePlayback();
     if (window.TTTrajectory) window.TTTrajectory.notifyPlayer();
   }
@@ -1227,6 +1424,8 @@
     lastFollowRallyId = state.selectedId;
     lastSeek = null;
     pendingSeekSec = null;
+    restoreNormalPlayback();
+    closeBarSpeedPanel();
     PLAYERS = derivePlayers(data, entry);
     PRESETS = buildPresets(data, entry);
     populateFilters();
@@ -1318,6 +1517,58 @@
     syncTrajWidthUi();
   }
 
+  function syncBarSpeedUi() {
+    const rate = clampBarPlaybackRate(state.barPlaybackRate);
+    state.barPlaybackRate = rate;
+    const two = formatBarRateTwo(rate);
+    const buttonText = "回合條 " + formatBarRateButton(rate) + "×";
+    const valueText = barRateValueText(rate);
+    if (els.barSpeedToggle) {
+      els.barSpeedToggle.textContent = buttonText;
+      els.barSpeedToggle.setAttribute("aria-label", "回合條播放速度 " + two);
+    }
+    if (els.barSpeedSlider) {
+      els.barSpeedSlider.value = two;
+      els.barSpeedSlider.setAttribute("aria-valuenow", two);
+      els.barSpeedSlider.setAttribute("aria-valuetext", valueText);
+    }
+    if (els.barSpeedValue) els.barSpeedValue.textContent = valueText;
+    if (els.barSpeedPresets) {
+      const buttons = els.barSpeedPresets.querySelectorAll("[data-rate]");
+      for (let i = 0; i < buttons.length; i += 1) {
+        const preset = clampBarPlaybackRate(buttons[i].getAttribute("data-rate"));
+        buttons[i].classList.toggle("is-active", Math.abs(preset - rate) < 0.001);
+      }
+    }
+    syncSlowMoInspection();
+  }
+
+  function setBarSpeedPanelOpen(open) {
+    const panel = els.barSpeedPanel;
+    const btn = els.barSpeedToggle;
+    const canOpen = !!(open && panel && btn);
+    state.barSpeedOpen = canOpen;
+    if (panel) panel.hidden = !canOpen;
+    if (btn) btn.setAttribute("aria-expanded", canOpen ? "true" : "false");
+    if (canOpen) {
+      closeTrajWidthPanel();
+      if (els.barSpeedSlider) els.barSpeedSlider.focus();
+    }
+  }
+
+  function closeBarSpeedPanel() {
+    setBarSpeedPanelOpen(false);
+  }
+
+  function applyBarPlaybackRate(value) {
+    state.barPlaybackRate = clampBarPlaybackRate(value);
+    syncBarSpeedUi();
+    if (state.slowMoLock) {
+      if (state.barPlaybackRate >= 1) restoreNormalPlayback();
+      else setPlayerPlaybackRate(state.barPlaybackRate);
+    }
+  }
+
   function bindEvents() {
     els.matchSelect.addEventListener("change", function () {
       loadMatch(els.matchSelect.value).catch(function (err) {
@@ -1344,34 +1595,36 @@
 
     els.chips.addEventListener("click", function (event) {
       const btn = event.target.closest("[data-id]");
-      if (btn) selectRally(Number(btn.getAttribute("data-id")), true);
+      if (btn) selectRallyNormal(Number(btn.getAttribute("data-id")), true);
     });
 
     els.tbody.addEventListener("click", function (event) {
       const playBtn = event.target.closest("[data-play]");
       if (playBtn) {
-        selectRally(Number(playBtn.getAttribute("data-play")), true);
+        selectRallyNormal(Number(playBtn.getAttribute("data-play")), true);
         return;
       }
       const row = event.target.closest("tr[data-id]");
-      if (row) selectRally(Number(row.getAttribute("data-id")), true);
+      if (row) selectRallyNormal(Number(row.getAttribute("data-id")), true);
     });
 
     els.prev.addEventListener("click", function () {
       const list = getFiltered();
       const index = list.findIndex(function (r) { return r.rally_id === state.selectedId; });
-      if (index > 0) selectRally(list[index - 1].rally_id, true);
+      if (index > 0) selectRallyNormal(list[index - 1].rally_id, true);
     });
 
     els.next.addEventListener("click", function () {
       const list = getFiltered();
       const index = list.findIndex(function (r) { return r.rally_id === state.selectedId; });
-      if (index >= 0 && index + 1 < list.length) selectRally(list[index + 1].rally_id, true);
+      if (index >= 0 && index + 1 < list.length) selectRallyNormal(list[index + 1].rally_id, true);
     });
 
     els.replay.addEventListener("click", function () {
       const rally = selectedRally();
-      if (rally) seekToRally(rally);
+      if (!rally) return;
+      restoreNormalPlayback();
+      seekToRally(rally);
     });
 
     els.timeline.addEventListener("click", onTimelinePointer);
@@ -1389,6 +1642,7 @@
     if (els.trajToggle) {
       els.trajToggle.addEventListener("click", function (event) {
         event.stopPropagation();
+        if (!state.trajWidthOpen) closeBarSpeedPanel();
         setTrajWidthPanelOpen(!state.trajWidthOpen);
       });
     }
@@ -1408,17 +1662,55 @@
       });
     }
 
+    if (els.barSpeedToggle) {
+      els.barSpeedToggle.addEventListener("click", function (event) {
+        event.stopPropagation();
+        setBarSpeedPanelOpen(!state.barSpeedOpen);
+      });
+    }
+
+    if (els.barSpeedPanel) {
+      els.barSpeedPanel.addEventListener("click", function (event) {
+        event.stopPropagation();
+      });
+      els.barSpeedPanel.addEventListener("pointerdown", function (event) {
+        event.stopPropagation();
+      });
+    }
+
+    if (els.barSpeedSlider) {
+      els.barSpeedSlider.addEventListener("input", function () {
+        applyBarPlaybackRate(els.barSpeedSlider.value);
+      });
+    }
+
+    if (els.barSpeedPresets) {
+      els.barSpeedPresets.addEventListener("click", function (event) {
+        const btn = event.target.closest("[data-rate]");
+        if (btn) applyBarPlaybackRate(btn.getAttribute("data-rate"));
+      });
+    }
+
     document.addEventListener("click", function (event) {
-      if (!state.trajWidthOpen) return;
-      const wrap = els.trajWidthWrap;
-      if (wrap && wrap.contains(event.target)) return;
-      closeTrajWidthPanel();
+      if (state.trajWidthOpen) {
+        const wrap = els.trajWidthWrap;
+        if (!(wrap && wrap.contains(event.target))) closeTrajWidthPanel();
+      }
+      if (state.barSpeedOpen) {
+        const wrap = els.barSpeedWrap;
+        if (!(wrap && wrap.contains(event.target))) closeBarSpeedPanel();
+      }
     });
 
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && state.trajWidthOpen) {
+      if (event.key !== "Escape") return;
+      if (state.trajWidthOpen) {
         closeTrajWidthPanel();
         if (els.trajToggle) els.trajToggle.focus();
+      }
+      if (state.barSpeedOpen) {
+        closeBarSpeedPanel();
+        if (els.barSpeedToggle) els.barSpeedToggle.focus();
       }
     });
 
@@ -1476,6 +1768,12 @@
     els.trajWidthSlider = $("traj-width-slider");
     els.trajWidthValue = $("traj-width-value");
     els.bouncesToggle = $("btn-bounces-toggle");
+    els.barSpeedWrap = $("bar-speed-wrap");
+    els.barSpeedToggle = $("btn-bar-speed");
+    els.barSpeedPanel = $("bar-speed-panel");
+    els.barSpeedSlider = $("bar-speed-slider");
+    els.barSpeedValue = $("bar-speed-value");
+    els.barSpeedPresets = els.barSpeedPanel ? els.barSpeedPanel.querySelector(".bar-speed-presets") : null;
     els.trajCanvas = $("traj-canvas");
     els.playerFrame = $("player-frame");
     els.chapterNow = $("chapter-now");
@@ -1487,6 +1785,8 @@
     cacheElements();
     bindEvents();
     syncTrajWidthUi();
+    syncBarSpeedUi();
+    syncSlowMoInspection();
     if (window.TTTrajectory && els.trajCanvas && els.playerFrame) {
       window.TTTrajectory.init({
         canvas: els.trajCanvas,
@@ -1547,7 +1847,29 @@
       if (!(ytReady && ytPlayer && typeof ytPlayer.getPlayerState === "function")) return null;
       try { return ytPlayer.getPlayerState(); } catch (err) { return null; }
     },
-    getTrajectory: function () { return window.TTTrajectory || null; }
+    getTrajectory: function () { return window.TTTrajectory || null; },
+    getBarPlaybackRate: function () { return state.barPlaybackRate; },
+    setBarPlaybackRate: applyBarPlaybackRate,
+    getRequestedPlaybackRate: function () { return state.requestedPlaybackRate; },
+    getPlayerPlaybackRate: function () {
+      if (ytReady && ytPlayer && typeof ytPlayer.getPlaybackRate === "function") {
+        try {
+          const rate = ytPlayer.getPlaybackRate();
+          if (typeof rate === "number" && isFinite(rate)) return rate;
+        } catch (err) {
+          return state.requestedPlaybackRate;
+        }
+      }
+      return state.requestedPlaybackRate;
+    },
+    getSlowMoLock: function () { return state.slowMoLock; },
+    getRallySlowMoWindow: function (rallyId) {
+      const rally = findRallyById(rallyId);
+      return rally ? rallySlowMoWindow(rally) : null;
+    },
+    selectRallyFromBar: selectRallyFromBar,
+    restoreNormalPlayback: restoreNormalPlayback,
+    syncSlowMoPlayback: syncSlowMoPlayback
   };
 
   if (document.readyState === "loading") {

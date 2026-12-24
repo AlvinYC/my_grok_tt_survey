@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（回合時間軸在正手／反手直條下方顯示球數：未篩選時標每一局第一球與最後一局最後一球的全場序號，有篩選時標符合條件回合的 1…K 序號，資源參數 `?v=20261224k`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224k`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（回合時間軸右側新增「回合條播放速度」控制，預設 `0.40×`；點選回合條（藍橘條）會以該速度慢速重播該回合，離開該回合或按上一球／下一球後回到 `1×`，資源參數 `?v=20261224l`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261224l`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -64,7 +64,7 @@
    4. `#rally-banner`：目前選取回合資訊列
    5. `.player-controls`：上一球／重播此球／下一球
    6. `.player-note`：操作說明文字
-4. **回合時間軸** `section.card.timeline-card`：SVG 時間軸＋橫向捲動回合標籤。
+4. **回合時間軸** `section.card.timeline-card`：標題列右側「回合條 0.4×」播放速度控制＋SVG 時間軸＋橫向捲動回合標籤。
 5. **發球統計摘要** `section.card`：各球員統計卡＋「各局摘要」卡片。
 6. **回合列表** `section.card`：表格。
 7. **比分校正（選用）** `details.card.calib-drawer`：預設收合。
@@ -76,7 +76,7 @@
 
 | 斷點 | 影響 |
 |---|---|
-| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；軌跡寬度按鈕外層 `.traj-width-wrap` 與另外兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能並排顯示「球軌跡 0.30」「隱藏落球點」「隱藏計分板」；上拉寬度面板寬 `min(196px, calc(100vw - 24px))`，向上展開且不造成橫向捲動；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`；時間軸球數 `.timeline-rally-num` 字級 9px。 |
+| `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；軌跡寬度按鈕外層 `.traj-width-wrap` 與另外兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能並排顯示「球軌跡 0.30」「隱藏落球點」「隱藏計分板」；上拉寬度面板寬 `min(196px, calc(100vw - 24px))`，向上展開且不造成橫向捲動；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`；時間軸球數 `.timeline-rally-num` 字級 9px；回合時間軸標題列改為「回合時間軸」與右側「回合條 0.4×」同一列，圖例換到下一列，速度上拉面板寬 `min(228px, calc(100vw - 24px))` 且不造成橫向捲動。 |
 | 基礎（< 760px） | 頁首單欄；`.filter-grid` 2 欄；統計卡與各局卡單欄；`.player-shell` 內距 12px。 |
 | `min-width: 760px`（平板以上） | `.header-inner` 兩欄 `1fr minmax(300px, 420px)`（`align-items: end`）；`.filter-grid` 4 欄；`.stats-players` 2 欄；`.game-cards` 5 欄；`.player-shell` 內距 16px。 |
 | `min-width: 980px`（桌機） | `.stats-players` 4 欄。 |
@@ -374,12 +374,13 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - `grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; margin-top: 10px`。
 - 「上一球」「重播此球」（`.btn-primary` 綠底白字）「下一球」。
 - 上一球／下一球在篩選結果中移動；位於第一球時上一球停用、最後一球時下一球停用、未選取時重播停用（`opacity: .45`）。
+- **上一球／下一球、重播此球、回合標籤、回合列表與分局分段列**屬於一般導覽：一律以正常 `1.0×` 播放（`setPlaybackRate(1)`），並清除任何進行中的回合條慢速鎖定。
 - **起播時間** `getSeekSec`：優先 `yt_seek_sec`，其次 `yt_start_sec`，都沒有時用 `serve_sec`（或 `start_sec`）減 2 秒，且不小於 0。
 - 跳轉後自動播放（`seekTo(sec, true)` ＋ `playVideo()`）。
 
 ### 5.5 播放跟隨
 
-- 播放中每 180 ms 更新計分板、分段列、播放頭，並讓選取回合跟隨播放位置。
+- 播放中每 180 ms 更新計分板、分段列、播放頭，並讓選取回合跟隨播放位置。同時檢查回合條慢速鎖定：若已離開該回合的慢速視窗，自動回到 `1×`。
 - 目前回合 `rallyAtTime`：取 `t + 0.05 ≥ 起播時間` 的最後一球。
 - 手動跳轉後 900 ms 內不自動跟隨。
 - 若目前播放的回合不在篩選結果中，不改變選取。
@@ -408,6 +409,20 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ## 7. 回合時間軸與回合標籤
 
+### 7.0 回合條播放速度控制
+
+- 位置：回合時間軸標題列右側 `.bar-speed-wrap#bar-speed-wrap`，與「回合時間軸」標題、正手／反手圖例同一列對齊。`.timeline-card` 與標題列 `overflow: visible`，避免上拉面板被裁切。
+- 觸發鈕 `#btn-bar-speed`：精簡顯示目前設定，預設「回合條 0.4×」；設為 `1` 時顯示「回合條 1.0×」。`aria-expanded`、`aria-controls="bar-speed-panel"`、`aria-haspopup="dialog"`、`aria-label` 例如「回合條播放速度 0.40」。
+- 點擊按鈕開啟上拉速度面板 `#bar-speed-panel`，視覺樣式與球軌跡寬度上拉面板一致：深色底 `#122033`、圓角 12px、`z-index: 50`、向上展開。面板靠右對齊按鈕，寬 `228px`、上限 `min(228px, calc(100vw - 24px))`，桌機與 390×844 手機皆不裁切、不造成橫向溢出。
+- 面板內容：
+  - 標題「回合條播放速度」與即時讀數 `#bar-speed-value`，例如 `0.40×`；設為 `1` 時為 `1.00×（正常）`。
+  - 滑桿 `#bar-speed-slider`：`min="0.25"`、`max="1.00"`、`step="0.05"`、預設 `0.40`。`aria-valuemin="0.25"`、`aria-valuemax="1.00"`、`aria-valuenow`、`aria-valuetext`。
+  - 快速預設：`0.25×`、`0.4×`、`0.5×`、`0.75×`、`1×`；目前值相符的預設加上 `.is-active`。
+- 點擊面板與按鈕以外區域、再次點擊觸發鈕、或按下 `Escape`，都會關閉面板。
+- 調整速度時立即更新按鈕文字與讀數。若當下正在回合條慢速重播：新速度 `< 1` 會立刻套用到播放器；改成 `1.0` 則解除慢速鎖定並回到 `1×`。
+- 切換比賽時保留使用者選擇的 `barPlaybackRate`（預設仍為 `0.40`），但會清除慢速鎖定並回到 `1×`。
+- 狀態檢查：`document.documentElement` 提供 `data-bar-playback-rate`、`data-requested-playback-rate`、`data-slow-mo-armed`；鎖定中另有 `data-slow-mo-rally-id`、`data-slow-mo-start-sec`、`data-slow-mo-end-sec`。`window.__ttApp` 提供 `getBarPlaybackRate()`、`setBarPlaybackRate()`、`getRequestedPlaybackRate()`、`getPlayerPlaybackRate()`、`getSlowMoLock()`、`getRallySlowMoWindow(rallyId)`。
+
 ### 7.1 SVG 時間軸 `#timeline-svg`
 
 - 外框 `.timeline-svg-wrap`：可橫向捲動、`overflow-y: hidden`、背景 `#f7fafc`、圓角 12px、`padding-bottom: 2px`，避免球數標籤被底邊或橫向捲軸裁切。
@@ -429,7 +444,13 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
   - 每一顆目前畫出的符合條件直條下方，依時間順序標 1-based 篩選序號 `1, 2, 3, …, K`。
   - 例如 `20261217-10` 篩選 Alvin 發球 → `1…28`；篩選第 2 局 → `1…19`。`20261222-10` 篩選 Vincent 發球 → `1…12`；再加反手發球 → 3 顆橘色直條標 `1, 2, 3`。
 - 紅色播放頭：`#e23d3d` 2px 直線（y 16 到底部上方 8px）、頂部倒三角、上方 38×13 紅色時間讀數（白字 10px）；播放時間超出範圍時隱藏。播放頭可穿過球數標籤，但不改變標籤內容。
-- 點擊／觸控：選取最接近點擊位置的回合並跳轉播放。
+- 點擊／觸控回合條（藍橘條）：選取最接近點擊位置的回合，跳到該回合既有起播時間，並啟動該回合的慢速重播。
+  - 若 `barPlaybackRate < 1`（預設 `0.40`），呼叫 `ytPlayer.setPlaybackRate(barPlaybackRate)`，並在可用時呼叫 `window.TTTrajectory.notifyPlayer()`，讓軌跡時鐘立刻跟上新速度。`setPlaybackRate` 包在 `try/catch`，直接傳入設定值（例如 `0.4`）；即使 `getAvailablePlaybackRates` 未列出該值，仍直接傳入，由播放器自行夾限。
+  - 若 `barPlaybackRate >= 1`（`1.0`），以正常 `1.0×` 播放，不進入慢速。
+  - 重複點同一條回合條、或改點另一條：都會重新跳到該回合起播時間，並重新鎖定該回合的慢速重播，方便反覆細看同一回合。
+  - 慢速結束時間 `endSec`：若軌跡資料 `window.TTTrajectory.getRallies()` 能以回合 id 或最接近的 `t0` 對上，且 `t1 > t0`，則用 `t1 + 0.8`；若有下一回合，再上限為 `nextRallyStart - 0.3`，讓最後一擊與球的飛行仍以慢速看完。若軌跡 `t1` 缺失或長度為 0：有下一回合時用 `Math.min(nextRallyStart - 0.5, rallyStart + 8.0)`，最後一回合用 `rallyStart + 8.0`。
+  - 播放頭輪詢時：若 `currentTime >= endSec`，或 `currentTime < startSec - 2.0`（使用者拖離該回合），解除慢速鎖定並恢復 `1×`。
+  - YouTube 在 seek 後可能從緩衝切到播放並重設速度；若仍在 `[startSec - 2.0, endSec)` 內進入播放狀態，會重新套用 `barPlaybackRate`。
 - 選取回合會自動捲到容器中央。
 - 視窗縮放後 120 ms 重新繪製。
 - 圖例：「正手發球」藍點、「反手發球」橘點。
@@ -526,7 +547,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261224k`、`trajectory.js?v=20261224k`、`app.js?v=20261224k`。
+- `styles.css?v=20261224l`、`trajectory.js?v=20261224l`、`app.js?v=20261224l`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
