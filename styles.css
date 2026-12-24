@@ -764,9 +764,40 @@ h2 {
 #timeline-svg {
   display: block;
   min-width: 100%;
-  height: 124px;
+  height: 162px;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.timeline-highlight {
+  cursor: pointer;
+  outline: none;
+}
+
+.timeline-highlight-hit {
+  cursor: pointer;
+}
+
+.timeline-highlight-dot {
+  stroke: rgba(148, 163, 184, 0.75);
+  stroke-width: 1.2;
+  pointer-events: none;
+}
+
+.timeline-highlight:hover .timeline-highlight-dot,
+.timeline-highlight:focus .timeline-highlight-dot,
+.timeline-highlight:focus-visible .timeline-highlight-dot {
+  stroke: #475569;
+  stroke-width: 1.7;
+}
+
+.timeline-highlight-arrow {
+  pointer-events: none;
+}
+
+.timeline-highlight:focus-visible .timeline-highlight-hit {
+  stroke: #0f7a5a;
+  stroke-width: 1.4;
 }
 
 .timeline-rally-num {
