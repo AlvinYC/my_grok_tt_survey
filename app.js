@@ -173,6 +173,9 @@
 
   function serveAlgoLabel(data) {
     const algo = (data && (data.serve_algo || (data.summary && data.summary.serve_algo))) || "";
+    if (algo === "v4_ball_verified_deuce_v3_universal_fhbh") {
+      return "V4 球軌跡驗證＋單局 Deuce 轉折點偵測 + V3 通用正反手生物力學分類";
+    }
     if (algo === "v3_pure_vision_serve_v3_universal_fhbh") {
       return "V3 純視覺發球點偵測 + V3 通用正反手生物力學分類";
     }
