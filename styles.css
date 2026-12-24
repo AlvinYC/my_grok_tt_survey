@@ -405,11 +405,16 @@ h2 {
   overflow: visible;
 }
 
-.traj-width-wrap {
+.traj-width-wrap,
+.skeleton-wrap {
   position: relative;
   display: inline-flex;
   flex: 0 0 auto;
   min-width: 0;
+}
+
+.skeleton-wrap .skeleton-toggle {
+  width: 100%;
 }
 
 .traj-width-wrap .traj-toggle {
@@ -473,6 +478,84 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
+.skeleton-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 45;
+  width: 196px;
+  max-width: min(196px, calc(100vw - 24px));
+  padding: 10px 12px 10px;
+  border-radius: 12px;
+  background: #122033;
+  color: #f4f7fb;
+  border: 1px solid rgba(56, 232, 255, 0.38);
+  box-shadow: 0 12px 28px rgba(8, 16, 28, 0.38);
+}
+
+.skeleton-panel[hidden] {
+  display: none;
+}
+
+.skeleton-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #c9d7e6;
+}
+
+.skeleton-panel-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.skeleton-action {
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid rgba(122, 239, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(18, 40, 64, 0.9);
+  color: #d7f7ff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.skeleton-player-list {
+  display: grid;
+  gap: 6px;
+}
+
+.skeleton-player-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 2px 2px;
+  color: #f4f7fb;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.skeleton-player-option input {
+  margin: 0;
+  accent-color: #38e8ff;
+  cursor: pointer;
+}
+
+.skeleton-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
 .chapter-now {
   margin: 0;
   color: var(--accent);
@@ -493,7 +576,8 @@ h2 {
 .traj-toggle[aria-pressed="true"],
 .traj-toggle[aria-expanded="true"],
 .bounces-toggle[aria-pressed="true"],
-.skeleton-toggle[aria-pressed="true"] {
+.skeleton-toggle[aria-pressed="true"],
+.skeleton-toggle[aria-expanded="true"] {
   background: #e8fbff;
   border-color: #1aa7c4;
   color: #0b5f73;
@@ -1012,12 +1096,14 @@ tr.selected { background: #eef6ff; }
   }
 
   .traj-width-wrap,
+  .skeleton-wrap,
   .skeleton-toggle {
     flex: 1 1 0;
     min-width: 0;
   }
 
-  .traj-width-panel {
+  .traj-width-panel,
+  .skeleton-panel {
     width: min(196px, calc(100vw - 24px));
   }
 

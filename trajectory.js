@@ -26,6 +26,7 @@
     bouncesEnabled: true,
     bounceToggle: null,
     skeletonToggle: null,
+    skeletonWrap: null,
     skeletonEnabled: false,
     skeletonSourceAvailable: false,
     skeletonMatchCode: "",
@@ -34,6 +35,9 @@
     skeletonLoadToken: 0,
     skeletonCache: {},
     skeletonActiveIdx: 0,
+    skeletonPlayers: [],
+    skeletonSelected: {},
+    skeletonFallbackPlayers: [],
     cssW: 0,
     cssH: 0,
     dpr: 1,
@@ -54,7 +58,8 @@
       getPlayer: function () { return null; },
       isPlayerReady: function () { return false; },
       getFallbackTime: function () { return 0; },
-      getLastSeek: function () { return null; }
+      getLastSeek: function () { return null; },
+      onSkeletonData: null
     }
   };
 
@@ -569,8 +574,8 @@
     }
   }
 
-  const SKELETON_ALIGN_SEC = 0.18;
-  const SKELETON_MATCH_DIST = 90;
+  const SKELETON_MAX_GAP_SEC = 0.28;
+  const SKELETON_PLAYER_COLORS = ["#4ade80", "#38bdf8", "#fbbf24", "#f472b6"];
   const SKELETON_BONES = [
     [5, 6], [5, 7], [7, 9], [6, 8], [8, 10],
     [11, 12], [5, 11], [6, 12],
@@ -591,22 +596,6 @@
     return typeof x === "number" && typeof y === "number" && x !== -1 && y !== -1 && isFinite(x) && isFinite(y);
   }
 
-  function skeletonTorsoCenter(person) {
-    let sx = 0;
-    let sy = 0;
-    let n = 0;
-    const keys = [5, 6, 11, 12];
-    for (let i = 0; i < keys.length; i += 1) {
-      const k = keys[i];
-      if (!skeletonKeyValid(person, k)) continue;
-      sx += person[1 + 2 * k];
-      sy += person[2 + 2 * k];
-      n += 1;
-    }
-    if (!n) return null;
-    return { x: sx / n, y: sy / n };
-  }
-
   function skeletonToCanvas(x, y) {
     const scale = skeletonScale();
     return {
@@ -621,7 +610,7 @@
     let ans = -1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
-      if (frames[mid][0] <= t) {
+      if (frames[mid] && frames[mid][0] <= t) {
         ans = mid;
         lo = mid + 1;
       } else {
@@ -631,41 +620,94 @@
     return ans;
   }
 
-  function findSkeletonRally(t) {
+  function skeletonPlayerNames() {
+    const data = overlay.skeletonData;
+    if (data && Array.isArray(data.players) && data.players.length) {
+      return data.players.slice();
+    }
+    const cached = overlay.skeletonMatchCode && overlay.skeletonCache[overlay.skeletonMatchCode];
+    if (cached && cached.data && Array.isArray(cached.data.players) && cached.data.players.length) {
+      return cached.data.players.slice();
+    }
+    return Array.isArray(overlay.skeletonFallbackPlayers) ? overlay.skeletonFallbackPlayers.slice() : [];
+  }
+
+  function selectedSkeletonCount() {
+    const selected = overlay.skeletonSelected || {};
+    let n = 0;
+    const names = skeletonPlayerNames();
+    if (names.length) {
+      for (let i = 0; i < names.length; i += 1) {
+        if (selected[i] || selected[names[i]]) n += 1;
+      }
+      return n;
+    }
+    for (const key in selected) {
+      if (Object.prototype.hasOwnProperty.call(selected, key) && selected[key]) n += 1;
+    }
+    return n;
+  }
+
+  function skeletonDrawingEnabled() {
+    return !!(overlay.skeletonSourceAvailable && selectedSkeletonCount() > 0);
+  }
+
+  function isSkeletonPlayerSelected(playerIndex, playerName) {
+    const selected = overlay.skeletonSelected || {};
+    if (selected[playerIndex]) return true;
+    if (playerName && selected[playerName]) return true;
+    return false;
+  }
+
+  function findSkeletonRallyById(id) {
     const data = overlay.skeletonData;
     const rallies = data && Array.isArray(data.rallies) ? data.rallies : [];
-    if (!rallies.length) return null;
-    let idx = overlay.skeletonActiveIdx;
-    if (idx < 0 || idx >= rallies.length) idx = 0;
-    while (idx > 0) {
-      const prev = rallies[idx - 1];
-      const prevFrames = prev && prev.frames;
-      const prevEnd = prevFrames && prevFrames.length ? prevFrames[prevFrames.length - 1][0] : -Infinity;
-      if (prevEnd + SKELETON_ALIGN_SEC >= t) idx -= 1;
-      else break;
+    if (id == null || !rallies.length) return null;
+    for (let i = 0; i < rallies.length; i += 1) {
+      const rally = rallies[i];
+      if (rally && rally.id === id) return rally;
     }
-    while (idx + 1 < rallies.length) {
-      const next = rallies[idx + 1];
-      const nextFrames = next && next.frames;
-      const nextStart = nextFrames && nextFrames.length ? nextFrames[0][0] : Infinity;
-      if (nextStart - SKELETON_ALIGN_SEC <= t) idx += 1;
-      else break;
+    return null;
+  }
+
+  function findSkeletonRallyByWindow(t) {
+    const data = overlay.skeletonData;
+    const rallies = data && Array.isArray(data.rallies) ? data.rallies : [];
+    for (let i = 0; i < rallies.length; i += 1) {
+      const rally = rallies[i];
+      if (!rally) continue;
+      const start = Number(rally.win_start);
+      const end = Number(rally.win_end);
+      if (!isFinite(start) || !isFinite(end)) continue;
+      if (t >= start && t < end) return rally;
     }
-    overlay.skeletonActiveIdx = idx;
-    const rally = rallies[idx];
-    const frames = rally && Array.isArray(rally.frames) ? rally.frames : [];
-    if (!frames.length) return null;
-    if (t < frames[0][0] - SKELETON_ALIGN_SEC) return null;
-    if (t > frames[frames.length - 1][0] + SKELETON_ALIGN_SEC) return null;
-    return rally;
+    return null;
+  }
+
+  function findSkeletonRally(t) {
+    const bounceIdx = findBounceRallyIndex(t);
+    if (bounceIdx < 0) return null;
+    const bounceRally = overlay.rallies[bounceIdx];
+    const byId = bounceRally ? findSkeletonRallyById(bounceRally.id) : null;
+    if (byId) return byId;
+    return findSkeletonRallyByWindow(t);
   }
 
   function copySkeletonPerson(person) {
     return person ? person.slice() : null;
   }
 
+  function personByPlayerIndex(people, playerIndex) {
+    const list = Array.isArray(people) ? people : [];
+    for (let i = 0; i < list.length; i += 1) {
+      const person = list[i];
+      if (person && person.length >= 35 && person[0] === playerIndex) return person;
+    }
+    return null;
+  }
+
   function interpolateSkeletonPerson(a, b, u) {
-    const out = [a[0] === 1 || b[0] === 1 ? 1 : 0];
+    const out = [a[0]];
     for (let k = 0; k < 17; k += 1) {
       const aOk = skeletonKeyValid(a, k);
       const bOk = skeletonKeyValid(b, k);
@@ -675,10 +717,6 @@
         const bx = b[1 + 2 * k];
         const by = b[2 + 2 * k];
         out.push(ax + (bx - ax) * u, ay + (by - ay) * u);
-      } else if (aOk) {
-        out.push(a[1 + 2 * k], a[2 + 2 * k]);
-      } else if (bOk) {
-        out.push(b[1 + 2 * k], b[2 + 2 * k]);
       } else {
         out.push(-1, -1);
       }
@@ -686,114 +724,66 @@
     return out;
   }
 
-  function matchSkeletonPeople(peopleA, peopleB) {
-    const aList = Array.isArray(peopleA) ? peopleA : [];
-    const bList = Array.isArray(peopleB) ? peopleB : [];
-    const usedB = {};
-    const pairs = [];
-    const unmatchedA = [];
-    const unmatchedB = [];
-
-    function matchRole(role) {
-      const aIdx = [];
-      const bIdx = [];
-      for (let i = 0; i < aList.length; i += 1) {
-        if (aList[i] && aList[i][0] === role) aIdx.push(i);
-      }
-      for (let j = 0; j < bList.length; j += 1) {
-        if (!usedB[j] && bList[j] && bList[j][0] === role) bIdx.push(j);
-      }
-      const takenA = {};
-      const candidates = [];
-      for (let i = 0; i < aIdx.length; i += 1) {
-        const ca = skeletonTorsoCenter(aList[aIdx[i]]);
-        for (let j = 0; j < bIdx.length; j += 1) {
-          const cb = skeletonTorsoCenter(bList[bIdx[j]]);
-          if (!ca || !cb) continue;
-          const dist = Math.hypot(ca.x - cb.x, ca.y - cb.y);
-          if (dist <= SKELETON_MATCH_DIST) {
-            candidates.push({ ai: aIdx[i], bj: bIdx[j], dist: dist });
-          }
-        }
-      }
-      candidates.sort(function (x, y) { return x.dist - y.dist; });
-      for (let c = 0; c < candidates.length; c += 1) {
-        const item = candidates[c];
-        if (takenA[item.ai] || usedB[item.bj]) continue;
-        takenA[item.ai] = true;
-        usedB[item.bj] = true;
-        pairs.push({ a: aList[item.ai], b: bList[item.bj] });
-      }
-      for (let i = 0; i < aIdx.length; i += 1) {
-        if (!takenA[aIdx[i]]) unmatchedA.push(aList[aIdx[i]]);
-      }
-    }
-
-    matchRole(1);
-    matchRole(0);
-    for (let j = 0; j < bList.length; j += 1) {
-      if (!usedB[j] && bList[j]) unmatchedB.push(bList[j]);
-    }
-    return { pairs: pairs, unmatchedA: unmatchedA, unmatchedB: unmatchedB };
-  }
-
   function peopleForSkeletonTime(frames, t) {
     if (!frames || !frames.length) return [];
+    const firstT = frames[0] && frames[0][0];
+    const lastT = frames[frames.length - 1] && frames[frames.length - 1][0];
+    if (!isFinite(firstT) || !isFinite(lastT)) return [];
+    if (t < firstT) {
+      if (firstT - t > 0.20) return [];
+      const src = Array.isArray(frames[0][1]) ? frames[0][1] : [];
+      return src.map(copySkeletonPerson).filter(Boolean);
+    }
+    if (t > lastT) {
+      if (t - lastT > 0.20) return [];
+      const last = frames[frames.length - 1];
+      const src = last && Array.isArray(last[1]) ? last[1] : [];
+      return src.map(copySkeletonPerson).filter(Boolean);
+    }
     const i = lastSkeletonFrameAtOrBefore(frames, t);
-    const a = i >= 0 ? frames[i] : null;
-    const b = i + 1 < frames.length ? frames[i + 1] : (i < 0 ? frames[0] : null);
-    if (a && b && t >= a[0] && t <= b[0]) {
-      const gap = b[0] - a[0];
-      if (gap > 0 && gap <= SKELETON_ALIGN_SEC) {
-        const u = (t - a[0]) / gap;
-        const matched = matchSkeletonPeople(a[1], b[1]);
-        const people = [];
-        for (let p = 0; p < matched.pairs.length; p += 1) {
-          people.push(interpolateSkeletonPerson(matched.pairs[p].a, matched.pairs[p].b, u));
-        }
-        const nearest = (t - a[0]) <= (b[0] - t) ? a : b;
-        const extras = nearest === a ? matched.unmatchedA : matched.unmatchedB;
-        for (let e = 0; e < extras.length; e += 1) {
-          people.push(copySkeletonPerson(extras[e]));
-        }
-        return people;
-      }
+    if (i < 0) return [];
+    const a = frames[i];
+    if (!a) return [];
+    if (Math.abs(t - a[0]) < 1e-6 || i + 1 >= frames.length) {
+      const src = Array.isArray(a[1]) ? a[1] : [];
+      return src.map(copySkeletonPerson).filter(Boolean);
     }
-    let nearest = null;
-    let best = Infinity;
-    if (a) {
-      const d = Math.abs(t - a[0]);
-      if (d < best) {
-        best = d;
-        nearest = a;
-      }
+    const b = frames[i + 1];
+    if (!b) {
+      const src = Array.isArray(a[1]) ? a[1] : [];
+      return src.map(copySkeletonPerson).filter(Boolean);
     }
-    if (b) {
-      const d = Math.abs(t - b[0]);
-      if (d < best) {
-        best = d;
-        nearest = b;
-      }
+    const gap = b[0] - a[0];
+    if (!(gap > 0) || gap > SKELETON_MAX_GAP_SEC) return [];
+    const u = (t - a[0]) / gap;
+    const people = [];
+    const names = skeletonPlayerNames();
+    const count = Math.max(4, names.length);
+    for (let p = 0; p < count; p += 1) {
+      const pa = personByPlayerIndex(a[1], p);
+      const pb = personByPlayerIndex(b[1], p);
+      if (pa && pb) people.push(interpolateSkeletonPerson(pa, pb, u));
     }
-    if (!nearest && frames.length) {
-      nearest = frames[0];
-      best = Math.abs(t - frames[0][0]);
+    return people;
+  }
+
+  function skeletonColorForPlayer(playerIndex) {
+    if (playerIndex >= 0 && playerIndex < SKELETON_PLAYER_COLORS.length) {
+      return SKELETON_PLAYER_COLORS[playerIndex];
     }
-    if (!nearest || best > SKELETON_ALIGN_SEC) return [];
-    const src = Array.isArray(nearest[1]) ? nearest[1] : [];
-    return src.map(copySkeletonPerson);
+    return SKELETON_PLAYER_COLORS[0];
   }
 
   function drawSkeletonPerson(ctx, person) {
     if (!person || person.length < 35) return;
-    const isServer = person[0] === 1;
-    const color = isServer ? "#4ade80" : "rgba(226, 232, 240, 0.72)";
-    const lineW = isServer
-      ? Math.max(1.6, Math.min(2.8, overlay.cssW * 0.0028))
-      : Math.max(1.05, Math.min(1.9, overlay.cssW * 0.0019));
-    const jointR = isServer
-      ? Math.max(1.7, Math.min(3.0, overlay.cssW * 0.0031))
-      : Math.max(1.2, Math.min(2.2, overlay.cssW * 0.0023));
+    const playerIndex = person[0];
+    if (typeof playerIndex !== "number" || playerIndex < 0) return;
+    const names = skeletonPlayerNames();
+    const playerName = names[playerIndex] || "";
+    if (!isSkeletonPlayerSelected(playerIndex, playerName)) return;
+    const color = skeletonColorForPlayer(playerIndex);
+    const lineW = Math.max(1.6, Math.min(2.8, overlay.cssW * 0.0028));
+    const jointR = Math.max(1.7, Math.min(3.0, overlay.cssW * 0.0031));
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -822,23 +812,24 @@
   }
 
   function drawSkeletons(ctx, t) {
-    if (!overlay.skeletonEnabled || !overlay.skeletonData) return;
+    if (!skeletonDrawingEnabled() || !overlay.skeletonData) return;
+    if (Number(overlay.skeletonData.version) !== 2) return;
+    const bounceIdx = findBounceRallyIndex(t);
+    if (bounceIdx < 0) return;
     const rally = findSkeletonRally(t);
     if (!rally) return;
-    const people = peopleForSkeletonTime(rally.frames, t);
+    const frames = Array.isArray(rally.frames) ? rally.frames : [];
+    const people = peopleForSkeletonTime(frames, t);
     if (!people.length) return;
     for (let i = 0; i < people.length; i += 1) {
-      if (people[i] && people[i][0] !== 1) drawSkeletonPerson(ctx, people[i]);
-    }
-    for (let i = 0; i < people.length; i += 1) {
-      if (people[i] && people[i][0] === 1) drawSkeletonPerson(ctx, people[i]);
+      drawSkeletonPerson(ctx, people[i]);
     }
   }
 
   function overlayActive() {
     return trajectoryVisible() ||
       (overlay.bouncesAvailable && overlay.bouncesEnabled) ||
-      (overlay.skeletonEnabled && overlay.skeletonSourceAvailable);
+      skeletonDrawingEnabled();
   }
 
   function drawHit(ctx, hit, now) {
@@ -895,7 +886,7 @@
     if (!overlayActive()) return;
     const t = overlayTime();
     const ctx = overlay.ctx;
-    if (overlay.skeletonEnabled) drawSkeletons(ctx, t);
+    if (skeletonDrawingEnabled()) drawSkeletons(ctx, t);
     if (trajectoryVisible()) {
       const idx = findRallyIndex(t);
       if (idx >= 0) {
@@ -969,17 +960,20 @@
       }
     }
     const skeletonBtn = overlay.skeletonToggle;
+    const skeletonWrap = overlay.skeletonWrap;
+    overlay.skeletonEnabled = skeletonDrawingEnabled();
+    if (skeletonWrap) skeletonWrap.hidden = !overlay.skeletonSourceAvailable;
     if (skeletonBtn) {
       if (!overlay.skeletonSourceAvailable) {
         skeletonBtn.hidden = true;
         skeletonBtn.disabled = true;
         skeletonBtn.setAttribute("aria-pressed", "false");
+        skeletonBtn.setAttribute("aria-expanded", "false");
         skeletonBtn.textContent = "顯示骨架";
       } else {
         skeletonBtn.hidden = false;
         skeletonBtn.disabled = false;
         skeletonBtn.setAttribute("aria-pressed", overlay.skeletonEnabled ? "true" : "false");
-        skeletonBtn.textContent = overlay.skeletonEnabled ? "隱藏骨架" : "顯示骨架";
       }
     }
   }
@@ -1039,14 +1033,54 @@
     if (overlay.skeletonMatchCode !== matchCode) return;
     overlay.skeletonData = data || null;
     overlay.skeletonActiveIdx = 0;
+    if (data && Array.isArray(data.players)) overlay.skeletonPlayers = data.players.slice();
     updateToggle();
     syncOverlayPlayback();
+    if (typeof overlay.hooks.onSkeletonData === "function") {
+      overlay.hooks.onSkeletonData(overlay.skeletonPlayers.slice());
+    }
+  }
+
+  function resetSkeletonSelection() {
+    overlay.skeletonSelected = {};
+    overlay.skeletonEnabled = false;
+  }
+
+  function normalizeSkeletonSelection(selection) {
+    const names = skeletonPlayerNames();
+    const next = {};
+    if (!selection) return next;
+    if (Array.isArray(selection)) {
+      for (let i = 0; i < selection.length; i += 1) {
+        const item = selection[i];
+        if (typeof item === "number" && item >= 0) next[item] = true;
+        else if (typeof item === "string" && item) {
+          const idx = names.indexOf(item);
+          if (idx >= 0) next[idx] = true;
+          else next[item] = true;
+        }
+      }
+      return next;
+    }
+    if (typeof selection === "object") {
+      for (const key in selection) {
+        if (!Object.prototype.hasOwnProperty.call(selection, key) || !selection[key]) continue;
+        const asNum = Number(key);
+        if (String(asNum) === String(key) && asNum >= 0) next[asNum] = true;
+        else {
+          const idx = names.indexOf(key);
+          if (idx >= 0) next[idx] = true;
+          else next[key] = true;
+        }
+      }
+    }
+    return next;
   }
 
   async function loadSkeletonsForCurrentMatch() {
     const matchCode = overlay.skeletonMatchCode;
     const url = overlay.skeletonUrl;
-    if (!overlay.skeletonEnabled || !overlay.skeletonSourceAvailable || !matchCode || !url) {
+    if (!overlay.skeletonSourceAvailable || !matchCode || !url) {
       overlay.skeletonData = null;
       updateToggle();
       return false;
@@ -1084,24 +1118,63 @@
     overlay.skeletonData = null;
     overlay.skeletonActiveIdx = 0;
     overlay.skeletonLoadToken += 1;
-    updateToggle();
-    if (overlay.skeletonEnabled && overlay.skeletonSourceAvailable) {
-      loadSkeletonsForCurrentMatch();
-    } else {
-      syncOverlayPlayback();
+    overlay.skeletonFallbackPlayers = Array.isArray(opts.players) ? opts.players.slice() : [];
+    overlay.skeletonPlayers = overlay.skeletonFallbackPlayers.slice();
+    resetSkeletonSelection();
+    const cached = overlay.skeletonMatchCode && overlay.skeletonCache[overlay.skeletonMatchCode];
+    if (cached && cached.data && Array.isArray(cached.data.players)) {
+      overlay.skeletonPlayers = cached.data.players.slice();
     }
+    updateToggle();
+    syncOverlayPlayback();
   }
 
   function setSkeletonEnabled(enabled) {
-    overlay.skeletonEnabled = !!enabled && overlay.skeletonSourceAvailable;
+    if (!enabled) {
+      resetSkeletonSelection();
+      updateToggle();
+      syncOverlayPlayback();
+      return false;
+    }
+    const names = skeletonPlayerNames();
+    const all = [];
+    for (let i = 0; i < Math.max(names.length, 4); i += 1) all.push(i);
+    return setSelectedSkeletonPlayers(all).length > 0;
+  }
+
+  function setSelectedSkeletonPlayers(selection) {
+    overlay.skeletonSelected = normalizeSkeletonSelection(selection);
+    overlay.skeletonEnabled = skeletonDrawingEnabled();
     updateToggle();
     if (overlay.skeletonEnabled) {
       loadSkeletonsForCurrentMatch();
     } else {
-      overlay.skeletonData = null;
       syncOverlayPlayback();
     }
-    return overlay.skeletonEnabled;
+    return getSelectedSkeletonPlayers();
+  }
+
+  function getSelectedSkeletonPlayers() {
+    const names = skeletonPlayerNames();
+    const out = [];
+    const selected = overlay.skeletonSelected || {};
+    if (names.length) {
+      for (let i = 0; i < names.length; i += 1) {
+        if (selected[i] || selected[names[i]]) out.push(names[i]);
+      }
+      return out;
+    }
+    for (const key in selected) {
+      if (Object.prototype.hasOwnProperty.call(selected, key) && selected[key]) out.push(key);
+    }
+    return out;
+  }
+
+  function ensureSkeletonPlayersLoaded() {
+    if (!overlay.skeletonSourceAvailable) return Promise.resolve([]);
+    return loadSkeletonsForCurrentMatch().then(function () {
+      return skeletonPlayerNames();
+    });
   }
 
   async function load(url) {
@@ -1191,11 +1264,13 @@
     overlay.widthWrap = options.widthWrap || (options.toggle && options.toggle.parentElement) || null;
     overlay.bounceToggle = options.bounceToggle || null;
     overlay.skeletonToggle = options.skeletonToggle || null;
+    overlay.skeletonWrap = options.skeletonWrap || (options.skeletonToggle && options.skeletonToggle.parentElement) || null;
     overlay.ctx = overlay.canvas ? overlay.canvas.getContext("2d") : null;
     overlay.hooks.getPlayer = options.getPlayer || overlay.hooks.getPlayer;
     overlay.hooks.isPlayerReady = options.isPlayerReady || overlay.hooks.isPlayerReady;
     overlay.hooks.getFallbackTime = options.getFallbackTime || overlay.hooks.getFallbackTime;
     overlay.hooks.getLastSeek = options.getLastSeek || overlay.hooks.getLastSeek;
+    overlay.hooks.onSkeletonData = options.onSkeletonData || overlay.hooks.onSkeletonData;
     if (overlay.bounceToggle) {
       overlay.bounceToggle.addEventListener("click", function () {
         setBouncesEnabled(!overlay.bouncesEnabled);
@@ -1219,9 +1294,14 @@
     hasBounces: function () { return overlay.bouncesAvailable; },
     setSkeletonMatch: setSkeletonMatch,
     setSkeletonEnabled: setSkeletonEnabled,
-    isSkeletonEnabled: function () { return overlay.skeletonEnabled; },
+    isSkeletonEnabled: function () { return skeletonDrawingEnabled(); },
     hasSkeletons: function () { return overlay.skeletonSourceAvailable; },
     isSkeletonLoaded: function () { return !!(overlay.skeletonData && overlay.skeletonData.rallies && overlay.skeletonData.rallies.length); },
+    getSkeletonPlayers: function () { return skeletonPlayerNames(); },
+    getSelectedSkeletonPlayers: getSelectedSkeletonPlayers,
+    setSelectedSkeletonPlayers: setSelectedSkeletonPlayers,
+    ensureSkeletonPlayersLoaded: ensureSkeletonPlayersLoaded,
+    getSkeletonPlayerColors: function () { return SKELETON_PLAYER_COLORS.slice(); },
     bounceStart: bounceStart,
     bounceMarkerWindow: bounceMarkerWindow,
     findBounceRallyIndex: findBounceRallyIndex,

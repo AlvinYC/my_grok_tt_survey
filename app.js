@@ -23,7 +23,9 @@
     trajWidthScale: 0.30,
     trajWidthOpen: false,
     bouncesVisible: true,
-    skeletonEnabled: false,
+    skeletonPlayers: [],
+    skeletonSelected: [],
+    skeletonMenuOpen: false,
     barPlaybackRate: 0.40,
     barSpeedOpen: false,
     requestedPlaybackRate: 1,
@@ -1658,6 +1660,8 @@
     ensurePlayer(data.video_id);
     loadTrajectories(entry);
     loadSkeletons(entry);
+    closeSkeletonPanel();
+    resetSkeletonSelection();
   }
 
   function skeletonUrl(entry) {
@@ -1668,18 +1672,133 @@
     return "./" + path;
   }
 
+  const SKELETON_PLAYER_COLORS = ["#4ade80", "#38bdf8", "#fbbf24", "#f472b6"];
+
+  function skeletonButtonText(selected, players) {
+    const names = selected || [];
+    const all = players || [];
+    if (!names.length) return "顯示骨架";
+    if (all.length && names.length === all.length) return "骨架 全部";
+    if (names.length === 1) return "骨架 " + names[0];
+    return "骨架 (" + names.length + ")";
+  }
+
+  function currentSkeletonPlayers() {
+    if (window.TTTrajectory && window.TTTrajectory.getSkeletonPlayers) {
+      const names = window.TTTrajectory.getSkeletonPlayers();
+      if (names && names.length) return names;
+    }
+    return state.skeletonPlayers.length ? state.skeletonPlayers.slice() : PLAYERS.slice();
+  }
+
+  function currentSelectedSkeletonPlayers() {
+    if (window.TTTrajectory && window.TTTrajectory.getSelectedSkeletonPlayers) {
+      return window.TTTrajectory.getSelectedSkeletonPlayers() || [];
+    }
+    return state.skeletonSelected.slice();
+  }
+
+  function renderSkeletonPlayerList() {
+    const list = els.skeletonPlayerList;
+    if (!list) return;
+    const players = currentSkeletonPlayers();
+    const selected = {};
+    currentSelectedSkeletonPlayers().forEach(function (name) { selected[name] = true; });
+    const colors = (window.TTTrajectory && window.TTTrajectory.getSkeletonPlayerColors)
+      ? window.TTTrajectory.getSkeletonPlayerColors()
+      : SKELETON_PLAYER_COLORS;
+    list.innerHTML = "";
+    players.forEach(function (name, index) {
+      const label = document.createElement("label");
+      label.className = "skeleton-player-option";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = name;
+      input.checked = !!selected[name];
+      input.setAttribute("data-player-index", String(index));
+      const swatch = document.createElement("span");
+      swatch.className = "skeleton-swatch";
+      swatch.style.background = colors[index] || SKELETON_PLAYER_COLORS[index] || "#4ade80";
+      swatch.setAttribute("aria-hidden", "true");
+      const text = document.createElement("span");
+      text.textContent = name;
+      label.appendChild(input);
+      label.appendChild(swatch);
+      label.appendChild(text);
+      list.appendChild(label);
+    });
+  }
+
+  function syncSkeletonUi() {
+    const wrap = els.skeletonWrap;
+    const btn = els.skeletonToggle;
+    const available = !!(window.TTTrajectory && window.TTTrajectory.hasSkeletons && window.TTTrajectory.hasSkeletons());
+    const players = currentSkeletonPlayers();
+    const selected = currentSelectedSkeletonPlayers();
+    state.skeletonPlayers = players.slice();
+    state.skeletonSelected = selected.slice();
+    if (wrap) wrap.hidden = !available;
+    if (btn) {
+      btn.hidden = !available;
+      btn.disabled = !available;
+      const text = available ? skeletonButtonText(selected, players) : "顯示骨架";
+      btn.textContent = text;
+      btn.setAttribute("aria-pressed", selected.length ? "true" : "false");
+      btn.setAttribute("aria-expanded", state.skeletonMenuOpen && available ? "true" : "false");
+      btn.setAttribute("aria-label", text);
+    }
+    renderSkeletonPlayerList();
+  }
+
+  function setSkeletonPanelOpen(open) {
+    const panel = els.skeletonPanel;
+    const btn = els.skeletonToggle;
+    const wrap = els.skeletonWrap;
+    const canOpen = !!(open && wrap && !wrap.hidden && panel && btn && !btn.disabled);
+    state.skeletonMenuOpen = canOpen;
+    if (panel) panel.hidden = !canOpen;
+    if (btn) btn.setAttribute("aria-expanded", canOpen ? "true" : "false");
+    if (canOpen) {
+      closeTrajWidthPanel();
+      closeBarSpeedPanel();
+      renderSkeletonPlayerList();
+      if (window.TTTrajectory && window.TTTrajectory.ensureSkeletonPlayersLoaded) {
+        window.TTTrajectory.ensureSkeletonPlayersLoaded().then(function () {
+          if (state.skeletonMenuOpen) syncSkeletonUi();
+        }).catch(function () {});
+      }
+    }
+  }
+
+  function closeSkeletonPanel() {
+    setSkeletonPanelOpen(false);
+  }
+
+  function applySkeletonSelection(names) {
+    if (window.TTTrajectory && window.TTTrajectory.setSelectedSkeletonPlayers) {
+      window.TTTrajectory.setSelectedSkeletonPlayers(names || []);
+    }
+    state.skeletonSelected = currentSelectedSkeletonPlayers();
+    syncSkeletonUi();
+  }
+
+  function resetSkeletonSelection() {
+    applySkeletonSelection([]);
+    closeSkeletonPanel();
+  }
+
   function loadSkeletons(entry) {
     if (!window.TTTrajectory || typeof window.TTTrajectory.setSkeletonMatch !== "function") return;
     const url = skeletonUrl(entry);
+    const players = PLAYERS.slice();
+    state.skeletonPlayers = players;
+    state.skeletonSelected = [];
     window.TTTrajectory.setSkeletonMatch({
       matchCode: entry && entry.id ? entry.id : "",
-      url: url
+      url: url,
+      players: players
     });
-    if (url && state.skeletonEnabled && window.TTTrajectory.setSkeletonEnabled) {
-      window.TTTrajectory.setSkeletonEnabled(true);
-    } else if (window.TTTrajectory.setSkeletonEnabled) {
-      window.TTTrajectory.setSkeletonEnabled(false);
-    }
+    syncSkeletonUi();
   }
 
   function trajectoryUrl(entry) {
@@ -1746,8 +1865,9 @@
     state.trajWidthOpen = canOpen;
     if (panel) panel.hidden = !canOpen;
     if (btn) btn.setAttribute("aria-expanded", canOpen ? "true" : "false");
-    if (canOpen && els.trajWidthSlider) {
-      els.trajWidthSlider.focus();
+    if (canOpen) {
+      closeSkeletonPanel();
+      if (els.trajWidthSlider) els.trajWidthSlider.focus();
     }
   }
 
@@ -1798,6 +1918,7 @@
     if (btn) btn.setAttribute("aria-expanded", canOpen ? "true" : "false");
     if (canOpen) {
       closeTrajWidthPanel();
+      closeSkeletonPanel();
       if (els.barSpeedSlider) els.barSpeedSlider.focus();
     }
   }
@@ -1893,7 +2014,10 @@
     if (els.trajToggle) {
       els.trajToggle.addEventListener("click", function (event) {
         event.stopPropagation();
-        if (!state.trajWidthOpen) closeBarSpeedPanel();
+        if (!state.trajWidthOpen) {
+          closeBarSpeedPanel();
+          closeSkeletonPanel();
+        }
         setTrajWidthPanelOpen(!state.trajWidthOpen);
       });
     }
@@ -1951,6 +2075,10 @@
         const wrap = els.barSpeedWrap;
         if (!(wrap && wrap.contains(event.target))) closeBarSpeedPanel();
       }
+      if (state.skeletonMenuOpen) {
+        const wrap = els.skeletonWrap;
+        if (!(wrap && wrap.contains(event.target))) closeSkeletonPanel();
+      }
     });
 
     document.addEventListener("keydown", function (event) {
@@ -1963,6 +2091,10 @@
         closeBarSpeedPanel();
         if (els.barSpeedToggle) els.barSpeedToggle.focus();
       }
+      if (state.skeletonMenuOpen) {
+        closeSkeletonPanel();
+        if (els.skeletonToggle) els.skeletonToggle.focus();
+      }
     });
 
     if (els.bouncesToggle) {
@@ -1974,12 +2106,49 @@
     }
 
     if (els.skeletonToggle) {
-      els.skeletonToggle.addEventListener("click", function () {
-        const next = !(window.TTTrajectory && window.TTTrajectory.isSkeletonEnabled && window.TTTrajectory.isSkeletonEnabled());
-        if (window.TTTrajectory && window.TTTrajectory.setSkeletonEnabled) {
-          window.TTTrajectory.setSkeletonEnabled(next);
+      els.skeletonToggle.addEventListener("click", function (event) {
+        event.stopPropagation();
+        if (!state.skeletonMenuOpen) {
+          closeTrajWidthPanel();
+          closeBarSpeedPanel();
         }
-        state.skeletonEnabled = next;
+        setSkeletonPanelOpen(!state.skeletonMenuOpen);
+      });
+    }
+
+    if (els.skeletonPanel) {
+      els.skeletonPanel.addEventListener("click", function (event) {
+        event.stopPropagation();
+      });
+      els.skeletonPanel.addEventListener("pointerdown", function (event) {
+        event.stopPropagation();
+      });
+    }
+
+    if (els.skeletonPlayerList) {
+      els.skeletonPlayerList.addEventListener("change", function (event) {
+        const input = event.target;
+        if (!input || input.type !== "checkbox") return;
+        const selected = [];
+        const boxes = els.skeletonPlayerList.querySelectorAll("input[type='checkbox']");
+        for (let i = 0; i < boxes.length; i += 1) {
+          if (boxes[i].checked) selected.push(boxes[i].value);
+        }
+        applySkeletonSelection(selected);
+      });
+    }
+
+    if (els.skeletonSelectAll) {
+      els.skeletonSelectAll.addEventListener("click", function (event) {
+        event.stopPropagation();
+        applySkeletonSelection(currentSkeletonPlayers());
+      });
+    }
+
+    if (els.skeletonClear) {
+      els.skeletonClear.addEventListener("click", function (event) {
+        event.stopPropagation();
+        applySkeletonSelection([]);
       });
     }
 
@@ -2030,6 +2199,11 @@
     els.trajWidthValue = $("traj-width-value");
     els.bouncesToggle = $("btn-bounces-toggle");
     els.skeletonToggle = $("btn-skeleton-toggle");
+    els.skeletonWrap = $("skeleton-wrap");
+    els.skeletonPanel = $("skeleton-panel");
+    els.skeletonPlayerList = $("skeleton-player-list");
+    els.skeletonSelectAll = $("btn-skeleton-all");
+    els.skeletonClear = $("btn-skeleton-clear");
     els.barSpeedWrap = $("bar-speed-wrap");
     els.barSpeedToggle = $("btn-bar-speed");
     els.barSpeedPanel = $("bar-speed-panel");
@@ -2049,6 +2223,7 @@
     syncTrajWidthUi();
     syncBarSpeedUi();
     syncSlowMoInspection();
+    syncSkeletonUi();
     if (window.TTTrajectory && els.trajCanvas && els.playerFrame) {
       window.TTTrajectory.init({
         canvas: els.trajCanvas,
@@ -2057,6 +2232,8 @@
         widthWrap: els.trajWidthWrap,
         bounceToggle: els.bouncesToggle,
         skeletonToggle: els.skeletonToggle,
+        skeletonWrap: els.skeletonWrap,
+        onSkeletonData: function () { syncSkeletonUi(); },
         getPlayer: function () { return ytPlayer; },
         isPlayerReady: function () { return ytReady; },
         getFallbackTime: currentPlaybackSec,
