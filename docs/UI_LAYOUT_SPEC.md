@@ -1,8 +1,8 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（新增單打比賽 `20261224-01` Alvin VS Ike；介面同時支援單打 2 人與雙打 4 人。資源參數 `?v=20261225a`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261225a`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（`20261224-01` 改用 V4.1 單雙打通用發球偵測，109 回合：G1 26 / G2 20 / G3 19 / G4 24 / G5 20；正反手仍為 V4 手臂與轉腰物理分類。資源參數 `?v=20261225b`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261225b`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -38,6 +38,7 @@
 | `data/<比賽代碼>.json` | 單場分析資料（目前 `20261217-10.json`、`20261222-10.json`、`20261224-01.json`） |
 | `data/<比賽代碼>-trajectories.json` | 單場球軌跡資料（目前 `20261217-10-trajectories.json`、`20261222-10-trajectories.json`、`20261224-01-trajectories.json`） |
 | `data/<比賽代碼>-skeletons.json` | 單場骨架疊層資料（目前 `20261217-10-skeletons.json`、`20261222-10-skeletons.json`、`20261224-01-skeletons.json`） |
+| `scripts/detect_serves_v4.py` | V4.1 單雙打通用發球偵測 CLI（產生回合分析 JSON） |
 | `scripts/track_ball_trajectories.py` | 通用軌跡擷取 CLI（產生軌跡 JSON） |
 | `favicon.svg`、`.nojekyll`、`README.md` | 圖示、停用 Jekyll、說明文件 |
 
@@ -469,9 +470,9 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 每球一條直條：正手發球 `#1d6fe8`、反手發球 `#e86a17`；一般寬 5、高 26；選取中寬 8、高 34 並加 `#14202b` 2px 外框。直條垂直中心 y 95。時間軸只繪製目前篩選結果中的回合，不符合的回合不會以淡化方式留在軸上。
 - 球數標籤 `.timeline-rally-num`：SVG `<text>`，放在對應直條正下方，`text-anchor: middle`、基線 `y = 128`、字重 700、填色 `#3d4d5c`、`font-variant-numeric: tabular-nums`、`pointer-events: none`、`user-select: none`。桌機字級 **10px**；容器寬 ≤420px 或視窗 ≤640px 時為 **9px**。標籤水平位置預設對齊直條中心 `cx`，再以 `clampTimelineLabelX` 限制在 `[half+2, width-half-2]`，避免左右裁切。點擊仍由 SVG 依最近直條選取回合，標籤本身不攔截點擊。
 - 未篩選模式（`state.game === "ALL" && state.server === "ALL" && state.receiver === "ALL" && state.type === "ALL"`）：
-  - 全場回合依 `data.rallies` 順序給 1-based 全場序號 `1…N`（`20261217-10` 為 `1…101`，`20261222-10` 為 `1…63`，`20261224-01` 為 `1…111`）。
+  - 全場回合依 `data.rallies` 順序給 1-based 全場序號 `1…N`（`20261217-10` 為 `1…101`，`20261222-10` 為 `1…63`，`20261224-01` 為 `1…109`）。
   - 只在兩種直條下方顯示該全場序號：每一局的第一球（`rally_in_game === 1`），以及最後一局的最後一球（全場最後一筆）。若最後一局只有一球，該球只顯示一次。
-  - 其餘直條不加球數。例如 `20261217-10`：G1 第一球 `1`、G2 第一球 `25`、G3 第一球 `44`、G4 第一球 `64`、G5 第一球 `86`、最後一球 `101`；`20261222-10`：G1 第一球 `1`、G2 第一球 `27`、G3 第一球 `48`、最後一球 `63`；`20261224-01`：G1 第一球 `1`、G2 第一球 `28`、G3 第一球 `49`、G4 第一球 `69`、G5 第一球 `94`、最後一球 `111`。
+  - 其餘直條不加球數。例如 `20261217-10`：G1 第一球 `1`、G2 第一球 `25`、G3 第一球 `44`、G4 第一球 `64`、G5 第一球 `86`、最後一球 `101`；`20261222-10`：G1 第一球 `1`、G2 第一球 `27`、G3 第一球 `48`、最後一球 `63`；`20261224-01`：G1 第一球 `1`、G2 第一球 `27`、G3 第一球 `47`、G4 第一球 `66`、G5 第一球 `90`、最後一球 `109`。
 - 篩選模式（局數、發球方、接發球方、發球方式任一項不是「全部」）：
   - 每一顆目前畫出的符合條件直條下方，依時間順序標 1-based 篩選序號 `1, 2, 3, …, K`。
   - 例如 `20261217-10` 篩選 Alvin 發球 → `1…28`；篩選第 2 局 → `1…19`。`20261222-10` 篩選 Vincent 發球 → `1…12`；再加反手發球 → 3 顆橘色直條標 `1, 2, 3`。
@@ -563,6 +564,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 頁首：白底、下框線、`padding: 16px 0 18px`；eyebrow 12px 綠色大寫間距；`h1` 字級 `clamp(1.25rem, 4vw, 1.7rem)`。
 - 比賽資訊列格式：`雙打或單打 · N 局 · N 回合 · 片長 · A隊 VS B隊 · 演算法名稱`，以「 · 」分隔。`match_type === "doubles"` 顯示「雙打」，`match_type === "singles"` 顯示「單打」。
 - 演算法名稱對照：
+  - `v4.1_universal_serve_v4_physics_fhbh` → 「V4.1 單雙打通用防骨牌發球偵測 + V4 手臂與轉腰物理正反手分類」
   - `v4_ball_verified_deuce_v4_physics_fhbh` → 「V4 球軌跡驗證＋單局 Deuce 轉折點偵測 + V4 手臂與轉腰物理正反手分類」
   - `v4_ball_verified_deuce_v3_universal_fhbh` → 「V4 球軌跡驗證＋單局 Deuce 轉折點偵測 + V3 通用正反手生物力學分類」
   - `v3_pure_vision_serve_v3_universal_fhbh` → 「V3 純視覺發球點偵測 + V3 通用正反手生物力學分類」
@@ -602,7 +604,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261225a`、`trajectory.js?v=20261225a`、`app.js?v=20261225a`。
+- `styles.css?v=20261225b`、`trajectory.js?v=20261225b`、`app.js?v=20261225b`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
@@ -643,7 +645,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - x、y 為 0..1 正規化座標，t 為影片秒數。
 - 目前 `20261217-10`：101 回合中 95 回合有軌跡，無軌跡回合為 R30、R34、R48、R69、R76、R97。
 - 目前 `20261222-10`：62 回合中 56 回合有軌跡，無軌跡回合為 R1、R5、R11、R33、R51、R60。
-- 目前 `20261224-01`：111 回合中 78 回合有軌跡。自動金箭頭：4–5 落球 22 回合、6–7 落球 7 回合、`>=8` 落球 1 回合（Rally 77，9 次落球）。
+- 目前 `20261224-01`：109 回合中 80 回合有軌跡。自動金箭頭：4–5 落球 20 回合、6–7 落球 9 回合、`>=8` 落球 2 回合（Rally 73，9 次落球；Rally 96，10 次落球）。
 
 ### 12.4 `data/<比賽代碼>-skeletons.json`
 
@@ -658,7 +660,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - COCO-17 順序：0 鼻、1 左眼、2 右眼、3 左耳、4 右耳、5 左肩、6 右肩、7 左肘、8 右肘、9 左腕、10 右腕、11 左髖、12 右髖、13 左膝、14 右膝、15 左踝、16 右踝。
 - 目前 `20261217-10`：95 個有落球視窗的回合、4085 幀、5.0 fps、球員人次 Alvin 3607／Howard 3577／Bruce 3447／Ike 3743、約 1969 KB。
 - 目前 `20261222-10`：52 個有落球視窗的回合、2142 幀、5.0 fps、球員人次 Bruce 1852／Vincent 1928／Alvin 1961／Eric 2031、約 1064 KB。
-- 目前 `20261224-01`：75 個有落球視窗的回合、3185 幀、5.0 fps、球員人次 Alvin 2908／Ike 2822、約 815 KB。
+- 目前 `20261224-01`：76 個有落球視窗的回合、3246 幀、5.0 fps、球員人次 Alvin 2957／Ike 2900、約 833 KB。
 
 ---
 

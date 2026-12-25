@@ -215,6 +215,9 @@
 
   function serveAlgoLabel(data) {
     const algo = (data && (data.serve_algo || (data.summary && data.summary.serve_algo))) || "";
+    if (algo === "v4.1_universal_serve_v4_physics_fhbh") {
+      return "V4.1 單雙打通用防骨牌發球偵測 + V4 手臂與轉腰物理正反手分類";
+    }
     if (algo === "v4_ball_verified_deuce_v4_physics_fhbh") {
       return "V4 球軌跡驗證＋單局 Deuce 轉折點偵測 + V4 手臂與轉腰物理正反手分類";
     }
