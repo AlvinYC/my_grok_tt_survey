@@ -6,7 +6,7 @@
 
 - `20261217-10`：Alvin/Howard VS Bruce/Ike（YouTube：`kNCGdS3Kb8I`，5 局、101 回合；V3 純視覺發球點偵測 + V3 通用正反手生物力學分類）
 - `20261222-10`：Bruce/Vincent VS Alvin/Eric（YouTube：`9lLJznIKcGE`，3 局、62 回合；V3 純視覺發球點偵測 + V3 通用正反手生物力學分類）
-- `20261224-01`：Alvin VS Ike（單打；YouTube：`XEylHYNo0h0`，5 局、109 回合；V4.1 單雙打通用防骨牌發球偵測 + V4 手臂與轉腰物理正反手分類）
+- `20261224-01`：Alvin VS Ike（單打；YouTube：`XEylHYNo0h0`，5 局、109 回合；V4.1 單雙打通用防骨牌發球偵測 + V4.1 四角落通用物理正反手分類）
 
 球員名稱、發球／接發球選單、快速預設與頁尾說明會依目前選取的比賽動態產生。
 
@@ -61,6 +61,8 @@ python3 -m http.server 8000
 ## 產生球軌跡 JSON
 
 `scripts/detect_serves_v4.py` 是 V4.1 單雙打通用發球偵測腳本，輸出可供本站載入的回合分析 JSON。
+
+`scripts/classify_fhbh_v4.py` 是 V4.1 四角落通用物理正反手分類腳本，以快取骨架與球軌跡判斷發球為正手或反手，可搭配 `scripts/detect_serves_v4.py` 與 `scripts/track_ball_trajectories.py` 使用。
 
 `scripts/track_ball_trajectories.py` 是通用、與特定比賽無關的桌球軌跡擷取 CLI。它用 100% 純古典電腦視覺加上物理引導的動態規劃（DP）追球：畫面差分、連通元件、物理約束 DP，以及雙向擊球串接。全程零深度學習，只需要 `numpy` 與 `opencv-python`。
 

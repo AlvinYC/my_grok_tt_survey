@@ -1,8 +1,9 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（`20261224-01` 改用 V4.1 單雙打通用發球偵測，109 回合：G1 26 / G2 20 / G3 19 / G4 24 / G5 20；正反手仍為 V4 手臂與轉腰物理分類。資源參數 `?v=20261225b`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261225b`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（`20261224-01` 改用 `serve_algo` `v4.1_universal_serve_v41_4corner_fhbh`：V4.1 單雙打通用防骨牌發球偵測 + V4.1 四角落通用物理正反手分類；109 回合：G1 26 / G2 20 / G3 19 / G4 24 / G5 20。資源參數 `?v=20261225c`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261225c`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 後續備忘（V4.2）：若未來球員發球後恢復極快、動作極緊湊，固定 `+0.35s` 發球後視窗仍可能吃到第三板回擊；V4.2 可改為動態接觸結束截斷，優先使用球軌跡第一次落點 `t_bounce_1`，缺值時再退回持拍手腕峰值速度的減速／反向幀。
 - 撰寫日期：2026-12-24（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
@@ -39,6 +40,7 @@
 | `data/<比賽代碼>-trajectories.json` | 單場球軌跡資料（目前 `20261217-10-trajectories.json`、`20261222-10-trajectories.json`、`20261224-01-trajectories.json`） |
 | `data/<比賽代碼>-skeletons.json` | 單場骨架疊層資料（目前 `20261217-10-skeletons.json`、`20261222-10-skeletons.json`、`20261224-01-skeletons.json`） |
 | `scripts/detect_serves_v4.py` | V4.1 單雙打通用發球偵測 CLI（產生回合分析 JSON） |
+| `scripts/classify_fhbh_v4.py` | V4.1 四角落通用物理正反手分類 CLI |
 | `scripts/track_ball_trajectories.py` | 通用軌跡擷取 CLI（產生軌跡 JSON） |
 | `favicon.svg`、`.nojekyll`、`README.md` | 圖示、停用 Jekyll、說明文件 |
 
@@ -564,6 +566,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 頁首：白底、下框線、`padding: 16px 0 18px`；eyebrow 12px 綠色大寫間距；`h1` 字級 `clamp(1.25rem, 4vw, 1.7rem)`。
 - 比賽資訊列格式：`雙打或單打 · N 局 · N 回合 · 片長 · A隊 VS B隊 · 演算法名稱`，以「 · 」分隔。`match_type === "doubles"` 顯示「雙打」，`match_type === "singles"` 顯示「單打」。
 - 演算法名稱對照：
+  - `v4.1_universal_serve_v41_4corner_fhbh` → 「V4.1 單雙打通用防骨牌發球偵測 + V4.1 四角落通用物理正反手分類」
   - `v4.1_universal_serve_v4_physics_fhbh` → 「V4.1 單雙打通用防骨牌發球偵測 + V4 手臂與轉腰物理正反手分類」
   - `v4_ball_verified_deuce_v4_physics_fhbh` → 「V4 球軌跡驗證＋單局 Deuce 轉折點偵測 + V4 手臂與轉腰物理正反手分類」
   - `v4_ball_verified_deuce_v3_universal_fhbh` → 「V4 球軌跡驗證＋單局 Deuce 轉折點偵測 + V3 通用正反手生物力學分類」
@@ -604,7 +607,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261225b`、`trajectory.js?v=20261225b`、`app.js?v=20261225b`。
+- `styles.css?v=20261225c`、`trajectory.js?v=20261225c`、`app.js?v=20261225c`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
