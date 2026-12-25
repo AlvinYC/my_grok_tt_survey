@@ -758,7 +758,7 @@
     const u = (t - a[0]) / gap;
     const people = [];
     const names = skeletonPlayerNames();
-    const count = Math.max(4, names.length);
+    const count = names.length || 4;
     for (let p = 0; p < count; p += 1) {
       const pa = personByPlayerIndex(a[1], p);
       const pb = personByPlayerIndex(b[1], p);
@@ -1138,7 +1138,7 @@
     }
     const names = skeletonPlayerNames();
     const all = [];
-    for (let i = 0; i < Math.max(names.length, 4); i += 1) all.push(i);
+    for (let i = 0; i < (names.length || 4); i += 1) all.push(i);
     return setSelectedSkeletonPlayers(all).length > 0;
   }
 
