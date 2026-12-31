@@ -832,11 +832,26 @@ h2 {
 }
 
 .clip-item .clip-preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.clip-item .clip-preview-text,
+.clip-item .clip-speaker-tag {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--muted);
-  font-size: 13px;
+}
+
+.clip-item .clip-speaker-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #0f7a5a;
 }
 
 .clip-flags {

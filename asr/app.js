@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20261231h";
+  var CACHE_V = "20261231i";
   var STORAGE_PREFIX = "asr_label_v4:";
   var STORAGE_PREFIX_V3 = "asr_label_v3:";
   var STORAGE_PREFIX_V2 = "asr_label_v2:";
@@ -917,10 +917,12 @@
           speakers.push(seg.speaker);
         }
       });
-      var speakerSummary = speakers.length ? " · " + speakers.join("／") : "";
+      var speakerHtml = speakers.length
+        ? '<span class="wave-speaker-tag clip-speaker-tag">' + speakers.join("／").replace(/</g, "&lt;") + "</span>"
+        : "";
       row.innerHTML =
         '<span class="clip-time">' + clip.start_mmss + "</span>" +
-        '<span class="clip-preview">' + preview + speakerSummary.replace(/</g, "&lt;") + "</span>" +
+        '<span class="clip-preview"><span class="clip-preview-text">' + preview + "</span>" + speakerHtml + "</span>" +
         countHtml +
         '<button type="button" class="clip-play" aria-label="' + (playing ? "暫停" : "播放") + '">' +
         (playing ? "暫停" : "播放") + "</button>";

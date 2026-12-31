@@ -687,7 +687,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 - 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
 - 進入點：首頁頁尾 `p.footer-asr` 內的純文字連結 `<a href="./asr/">語音辨識標記</a>`（見第 10 節）。本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
-- 資源：`asr/styles.css?v=20261231h`、`asr/player.js?v=20261231h`、`asr/waveform.js?v=20261231h`、`asr/app.js?v=20261231h`；解鎖後才以 `fetch("./data/clips.json?v=20261231h", { cache: "no-store" })` 與 `fetch("./data/speakers.json?v=20261231h", { cache: "no-store" })` 讀取片段清單與說話者名單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231h`。
+- 資源：`asr/styles.css?v=20261231i`、`asr/player.js?v=20261231i`、`asr/waveform.js?v=20261231i`、`asr/app.js?v=20261231i`；解鎖後才以 `fetch("./data/clips.json?v=20261231i", { cache: "no-store" })` 與 `fetch("./data/speakers.json?v=20261231i", { cache: "no-store" })` 讀取片段清單與說話者名單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231i`。
 - `clips.json` 目前為 `schema_version: 2`。每則可有 `segments: [{ id, start, end, source, draft_text, avg_logprob, no_speech_prob, in_dataset, dataset_text, dataset_speaker }]`，`start`／`end` 是相對該則音檔起點的秒數。`in_dataset: true` 表示該音框已在訓練資料集；目前資料尚未設定此欄。`asr/data/speakers.json` 提供 47 人名單、別名、各影片球員，以及特殊值「未知」「多人」。`20261229-05` 的球員為 Jeff、Alvin、秋瑋、Cano。
 - 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目（含該片 `youtube_id`），並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。目前 `20261229-05` 的 `youtube_id` 為 `PMRB9eDLV44`。
 
@@ -716,7 +716,7 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 ### 14.2 標註操作
 
 - 本頁目標是標出關鍵語音（例如人名「阿強」、精彩喊聲），不是全文轉寫。每個音框只有三種狀態：忽略（預設，波形上方無圖示）、已在資料集（`clips.json` 的 `in_dataset: true`，波形上方綠色資料庫圖示）、待加入（使用者按「確認加入資料集」且文字非空白，波形上方藍色＋圖示）。已在資料集的音框若改文字、範圍或說話者，會變成待加入（匯出 `action: update`）。「移出資料集」會在波形上方顯示刪除線標記，直到匯出。
-- 清單每一列顯示已在資料集與待加入的音框數量圖示；沒有這類音框時不顯示。若該則已標說話者，預覽文字後會加上精簡名字。列尾是播放／暫停鈕，同一時間只播一段音檔；若播的是目前這則，會與編輯區播放狀態同步。
+- 清單每一列顯示已在資料集與待加入的音框數量圖示；沒有這類音框時不顯示。預覽分兩行：第一行是標註文字，第二行以與波形相同的小名牌樣式顯示說話者。列尾是播放／暫停鈕，同一時間只播一段音檔；若播的是目前這則，會與編輯區播放狀態同步。
 - 波形上的 ASR 音框畫成黃色區塊，手動音框畫成藍色區塊。音框文字顯示在波形下方對齊該框，說話者以小名牌顯示在文字下方，過窄時截斷，點一下或 hover 可看全文。拖曳空白處產生待新增區間，按「新增音框」才寫入手動音框，id 使用下一個尚未使用的 `<clip>_mNN`。ASR 與手動音框都可拖邊緣調整；「刪除音框」刪除目前選取的音框。波形上方有圖例：無圖示＝忽略；資料庫＝已在資料集；＋＝待加入；刪除線＝待移出。
 - 波形下方每個音框各有一個標註卡：唯讀 ASR 原稿、「帶入原稿」、可編輯文字、說話者選擇、「確認加入資料集」、「改回忽略」，以及已在資料集時的「移出資料集」。說話者選擇先顯示本片球員快捷鈕，再開啟可搜尋的全部名單；別名會對到正式名字，也可選「未知」「多人」，或新增名單沒有的名字。上次使用的說話者可一鍵沿用。待加入音框可以不填說話者。點波形音框會聚焦對應卡片，點卡片也會選取該音框。
 - schema v1 的整則 `text` 不會丟棄，會顯示在「舊版整則標註」，可用「移到目前音框」寫入目前音框。例如 `20261229-05_0025` 的「阿強好球」目前沒有 ASR 音框，仍會顯示這段舊文字。
