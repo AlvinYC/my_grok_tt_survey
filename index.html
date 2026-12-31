@@ -6,7 +6,7 @@
   <meta name="description" content="桌球單場深度分析：依局數、發球與接發球篩選回合，並同步播放 YouTube 影片。" />
   <title>桌球單場深度分析</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261231a" />
+  <link rel="stylesheet" href="./styles.css?v=20261231b" />
 </head>
 <body>
   <header class="site-header">
@@ -16,13 +16,10 @@
         <h1 id="page-title">載入比賽資料中…</h1>
         <p class="meta-line" id="match-meta">正在讀取比賽清單</p>
       </div>
-      <div class="header-actions">
-        <a class="btn header-entry" href="./asr/">語音辨識標記</a>
-        <label class="match-picker">
-          <span>選擇比賽</span>
-          <select id="match-select" aria-label="選擇比賽"></select>
-        </label>
-      </div>
+      <label class="match-picker">
+        <span>選擇比賽</span>
+        <select id="match-select" aria-label="選擇比賽"></select>
+      </label>
     </div>
   </header>
 
@@ -219,10 +216,11 @@
   <footer class="site-footer">
     <div class="wrap">
       <p id="footer-note">資料來源為電腦視覺、骨架與語音辨識交叉分析結果。球員名稱僅顯示 Alvin、Howard、Bruce、Ike。</p>
+      <p class="footer-asr"><a href="./asr/">語音辨識標記</a></p>
     </div>
   </footer>
 
-  <script src="./trajectory.js?v=20261231a"></script>
-  <script src="./app.js?v=20261231a"></script>
+  <script src="./trajectory.js?v=20261231b"></script>
+  <script src="./app.js?v=20261231b"></script>
 </body>
 </html>

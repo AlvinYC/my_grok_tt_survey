@@ -49,26 +49,6 @@ body { min-height: 100vh; }
   gap: 14px;
 }
 
-.header-actions {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-
-.header-entry {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  text-align: center;
-  text-decoration: none;
-}
-
-.header-entry:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .eyebrow {
   margin: 0 0 4px;
   color: var(--accent);
@@ -1054,6 +1034,21 @@ tr.selected { background: #eef6ff; }
   padding: 8px 0 28px;
   color: var(--muted);
   font-size: 13px;
+}
+
+.footer-asr {
+  margin: 6px 0 0;
+}
+
+.footer-asr a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footer-asr a:hover,
+.footer-asr a:focus-visible {
+  color: var(--accent);
 }
 
 .visually-hidden {
