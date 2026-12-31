@@ -1,10 +1,10 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（`20261224-01` 改用 `serve_algo` `v4.1_universal_serve_v41_4corner_fhbh`：V4.1 單雙打通用防骨牌發球偵測 + V4.1 四角落通用物理正反手分類；109 回合：G1 26 / G2 20 / G3 19 / G4 24 / G5 20。資源參數 `?v=20261225c`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261225c`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（頁尾新增「語音辨識標記」文字連結，連到相對路徑 `./asr/`。分析資料仍為 `20261224-01` 的 `serve_algo` `v4.1_universal_serve_v41_4corner_fhbh`：V4.1 單雙打通用防骨牌發球偵測 + V4.1 四角落通用物理正反手分類；109 回合：G1 26 / G2 20 / G3 19 / G4 24 / G5 20。資源參數 `?v=20261231b`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261231b`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
 - 後續備忘（V4.2）：若未來球員發球後恢復極快、動作極緊湊，固定 `+0.35s` 發球後視窗仍可能吃到第三板回擊；V4.2 可改為動態接觸結束截斷，優先使用球軌跡第一次落點 `t_bounce_1`，缺值時再退回持拍手腕峰值速度的減速／反向幀。
-- 撰寫日期：2026-12-24（台北時間）
+- 撰寫日期：2026-12-31（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
 ---
@@ -31,8 +31,9 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `index.html` | 頁面結構（零建置靜態頁） |
+| `index.html` | 頁面結構（零建置靜態頁）。頁尾「語音辨識標記」連到 `./asr/` |
 | `styles.css` | 全部樣式與 RWD |
+| `asr/` | 語音辨識標記頁預定位置（相對路徑 `./asr/`，線上 `https://alvinyc.github.io/my_grok_tt_survey/asr/`）。首頁入口已接上；此子資料夾由後續變更建立與維護，尚未放入時該路徑會 404 |
 | `app.js` | 資料載入、篩選、YouTube 播放器、計分板、時間軸、統計、列表、校正 |
 | `trajectory.js` | 球軌跡與骨架透明 canvas 疊層，對外暴露 `window.TTTrajectory` |
 | `data/matches.json` | 比賽清單（目前 3 場：`20261217-10`、`20261222-10`、`20261224-01`） |
@@ -72,7 +73,7 @@
 5. **發球統計摘要** `section.card`：各球員統計卡＋「各局摘要」卡片。
 6. **回合列表** `section.card`：表格。
 7. **比分校正（選用）** `details.card.calib-drawer`：預設收合。
-8. **頁尾** `footer.site-footer`。
+8. **頁尾** `footer.site-footer`：資料來源說明 `#footer-note`，其下另有「語音辨識標記」文字連結 `p.footer-asr > a[href="./asr/"]`。
 
 ### 2.3 RWD 斷點
 
@@ -81,7 +82,7 @@
 | 斷點 | 影響 |
 |---|---|
 | `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；骨架多選外層 `.skeleton-wrap`、軌跡寬度按鈕外層 `.traj-width-wrap` 與另外兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能顯示「顯示骨架」「球軌跡 0.30」「隱藏落球點」「隱藏計分板」（必要時換行，且「顯示骨架」緊接在軌跡寬度控制左側）；骨架與軌跡上拉面板寬 `min(196px, calc(100vw - 24px))`，向上展開且不造成橫向捲動；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`；時間軸球數 `.timeline-rally-num` 字級 9px；回合時間軸標題列改為「回合時間軸」與右側「回合條 0.4×」同一列，圖例換到下一列，速度上拉面板寬 `min(228px, calc(100vw - 24px))` 且不造成橫向捲動。 |
-| 基礎（< 760px） | 頁首單欄；`.filter-grid` 2 欄；統計卡與各局卡單欄；`.player-shell` 內距 12px。 |
+| 基礎（< 760px） | 頁首單欄；`.filter-grid` 2 欄；統計卡與各局卡單欄；`.player-shell` 內距 12px。頁尾「語音辨識標記」維持 13px 文字連結。 |
 | `min-width: 760px`（平板以上） | `.header-inner` 兩欄 `1fr minmax(300px, 420px)`（`align-items: end`）；`.filter-grid` 4 欄；`.stats-players` 2 欄；`.game-cards` 5 欄；`.player-shell` 內距 16px。 |
 | `min-width: 980px`（桌機） | `.stats-players` 4 欄。 |
 
@@ -573,7 +574,8 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
   - `v3_pure_vision_serve_v3_universal_fhbh` → 「V3 純視覺發球點偵測 + V3 通用正反手生物力學分類」
   - `v3_pure_vision_serve_v2_skeleton_fhbh` → 「V3 純視覺發球點偵測 + V2 骨架正反手分類」
   - `v2_pure_skeleton` → 「V2 純骨架發球分析」
-- 頁尾 `#footer-note`：「資料來源為電腦視覺、骨架與語音辨識交叉分析結果。球員名稱僅顯示 {目前比賽球員，以頓號分隔}。」例如 `20261217-10` 為「Alvin、Howard、Bruce、Ike」，`20261222-10` 為「Bruce、Vincent、Alvin、Eric」，`20261224-01` 為「Alvin、Ike」。
+- 頁尾 `#footer-note`：「資料來源為電腦視覺、骨架與語音辨識交叉分析結果。球員名稱僅顯示 {目前比賽球員，以頓號分隔}。」例如 `20261217-10` 為「Alvin、Howard、Bruce、Ike」，`20261222-10` 為「Bruce、Vincent、Alvin、Eric」，`20261224-01` 為「Alvin、Ike」。`app.js` 只改寫 `#footer-note` 的文字，不碰下方連結。
+- 頁尾「語音辨識標記」：`p.footer-asr` 內的純文字連結 `<a href="./asr/">語音辨識標記</a>`。`.site-footer` 為 `padding: 8px 0 28px`、字色 `--muted`、字級 13px；`.footer-asr` 為 `margin: 6px 0 0`。連結維持 `--muted`、底線、`text-underline-offset: 2px`；hover 與 `:focus-visible` 改為 `--accent`。手機與桌機同一樣式，不另做按鈕或獨立斷點。
 - 載入失敗：在 `main` 前插入 `.error-banner`（背景 `#fdecea`、字色 `--danger`）。
 
 ---
@@ -607,7 +609,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261225c`、`trajectory.js?v=20261225c`、`app.js?v=20261225c`。
+- `styles.css?v=20261231b`、`trajectory.js?v=20261231b`、`app.js?v=20261231b`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 
