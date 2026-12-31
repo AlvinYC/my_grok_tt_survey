@@ -6,7 +6,7 @@
   <meta name="description" content="桌球影片語音辨識標註：逐段聽寫、確認狀態，並匯出 JSON。" />
   <title>語音辨識標註</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261231e" />
+  <link rel="stylesheet" href="./styles.css?v=20261231f" />
 </head>
 <body>
   <header class="site-header">
@@ -45,7 +45,7 @@
     <aside class="clip-pane" aria-labelledby="clip-list-heading">
       <div class="pane-head">
         <h2 id="clip-list-heading">片段清單</h2>
-        <p class="count-line" id="progress-summary">草稿 0 · 已確認 0 · 聽不清 0 · 無人聲 0</p>
+        <p class="count-line" id="progress-summary">待加入 0 · 已在資料集 0</p>
       </div>
       <div class="progress-grid" id="progress-grid" aria-live="polite"></div>
       <div class="filter-row" id="status-filters" role="group" aria-label="依狀態篩選"></div>
@@ -103,8 +103,10 @@
       <div class="audio-card">
         <audio id="clip-audio" preload="auto" playsinline></audio>
         <div class="wave-wrap">
+          <div class="wave-icons" id="wave-icons" aria-hidden="true"></div>
           <canvas id="wave-canvas" class="wave-canvas" aria-label="片段音檔波形"></canvas>
           <div class="wave-labels" id="wave-labels"></div>
+          <p class="wave-legend">圖示：無圖示＝忽略；資料庫＝已在資料集；＋＝待加入；刪除線＝待移出</p>
           <div class="wave-meta">
             <p id="wave-time">0.0s / 0.0s</p>
             <p id="wave-selection">未選取音框</p>
@@ -138,11 +140,6 @@
 
       <div class="segment-editors" id="segment-editors" aria-label="音框標註"></div>
 
-      <fieldset class="status-fieldset">
-        <legend>整則狀態</legend>
-        <div class="status-grid" id="status-grid" role="radiogroup" aria-label="整則狀態"></div>
-      </fieldset>
-
       <div class="optional-grid">
         <label class="field">
           <span>說話者（選填）</span>
@@ -174,8 +171,8 @@
   </div>
 
   <audio id="list-audio" preload="none" playsinline hidden></audio>
-  <script src="./player.js?v=20261231e"></script>
-  <script src="./waveform.js?v=20261231e"></script>
-  <script src="./app.js?v=20261231e"></script>
+  <script src="./player.js?v=20261231f"></script>
+  <script src="./waveform.js?v=20261231f"></script>
+  <script src="./app.js?v=20261231f"></script>
 </body>
 </html>

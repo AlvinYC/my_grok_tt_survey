@@ -434,6 +434,58 @@ h2 {
 
 .wave-wrap { margin-bottom: 10px; }
 
+.wave-icons {
+  position: relative;
+  height: 22px;
+}
+
+.wave-icon {
+  position: absolute;
+  top: 1px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  color: #fff;
+}
+
+.wave-icon.in_dataset { background: #0f7a5a; }
+.wave-icon.ready { background: #1d6fe8; }
+.wave-icon.remove {
+  background: #b42318;
+  text-decoration: line-through;
+}
+
+.wave-legend {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.clip-counts {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.clip-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  color: #fff;
+  line-height: 18px;
+  text-align: center;
+}
+
+.clip-count.in_dataset { background: #0f7a5a; }
+.clip-count.ready { background: #1d6fe8; }
+
 .wave-canvas {
   display: block;
   width: 100%;
@@ -499,9 +551,10 @@ h2 {
 }
 
 .segment-status {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
+  align-items: center;
   margin-top: 8px;
 }
 

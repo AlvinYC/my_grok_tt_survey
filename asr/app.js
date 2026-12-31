@@ -1,26 +1,19 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20261231e";
-  var STORAGE_PREFIX = "asr_label_v2:";
+  var CACHE_V = "20261231f";
+  var STORAGE_PREFIX = "asr_label_v3:";
+  var STORAGE_PREFIX_V2 = "asr_label_v2:";
   var STORAGE_PREFIX_V1 = "asr_label_v1:";
   var PREFS_KEY = "asr_label_prefs_v1";
   var UNLOCK_KEY = "asr_label_unlocked_v1";
   var YT_PANEL_KEY = "asr_yt_panel_expanded_v1";
   var PASSWORD_HASH = "5cd38f85f66bc64702320d8cb9cb702914e210fc4756e158660976cc9df664c0";
-  var STATUSES = [
-    { id: "draft", label: "草稿" },
-    { id: "done", label: "完成" },
-    { id: "unclear", label: "聽不清" },
-    { id: "no_speech", label: "無人聲" }
+  var FILTERS = [
+    { id: "all", label: "全部" },
+    { id: "ready", label: "有待加入" },
+    { id: "in_dataset", label: "已在資料集" }
   ];
-  var SEGMENT_STATUSES = [
-    { id: "draft", label: "草稿" },
-    { id: "confirmed", label: "確認" },
-    { id: "unclear", label: "聽不清" },
-    { id: "discard", label: "捨棄" }
-  ];
-  var FILTERS = [{ id: "all", label: "全部" }].concat(STATUSES, [{ id: "edited", label: "已編輯" }]);
 
   var els = {
     meta: document.getElementById("page-meta"),
@@ -63,6 +56,7 @@
     waveTime: document.getElementById("wave-time"),
     waveSelection: document.getElementById("wave-selection"),
     waveLabels: document.getElementById("wave-labels"),
+    waveIcons: document.getElementById("wave-icons"),
     addSegmentBtn: document.getElementById("btn-add-segment"),
     deleteSegmentBtn: document.getElementById("btn-delete-segment"),
     clearSelectionBtn: document.getElementById("btn-clear-selection"),
@@ -76,7 +70,6 @@
     replayBtn: document.getElementById("btn-replay"),
     loopBtn: document.getElementById("btn-loop"),
     audioStatus: document.getElementById("audio-status"),
-    statusGrid: document.getElementById("status-grid"),
     speaker: document.getElementById("field-speaker"),
     notes: document.getElementById("field-notes"),
     validation: document.getElementById("validation-hint"),
@@ -112,6 +105,10 @@
 
   function storageKeyV1(videoCode, clipId) {
     return STORAGE_PREFIX_V1 + videoCode + ":" + clipId;
+  }
+
+  function storageKeyV2(videoCode, clipId) {
+    return STORAGE_PREFIX_V2 + videoCode + ":" + clipId;
   }
 
   function readJson(key) {
@@ -157,16 +154,46 @@
 
   function defaultSegments(clip) {
     return (clip.segments || []).map(function (seg) {
+      var inDataset = seg.in_dataset === true;
+      var datasetText = seg.dataset_text == null ? (seg.draft_text || "") : String(seg.dataset_text);
       return {
         id: seg.id,
         source: seg.source || "asr",
         start: Number(seg.start) || 0,
         end: Number(seg.end) || 0,
         draft_text: seg.draft_text == null ? "" : String(seg.draft_text),
-        text: seg.draft_text == null ? "" : String(seg.draft_text),
-        status: "draft"
+        text: inDataset ? datasetText : (seg.draft_text == null ? "" : String(seg.draft_text)),
+        state: inDataset ? "in_dataset" : "ignore",
+        action: "",
+        dataset_text: inDataset ? datasetText : "",
+        origin_start: Number(seg.start) || 0,
+        origin_end: Number(seg.end) || 0,
+        was_in_dataset: inDataset
       };
     });
+  }
+
+  function normalizeSegment(seg) {
+    var stateName = seg.state;
+    if (!stateName) {
+      if (seg.status === "confirmed") stateName = "ready";
+      else if (seg.in_dataset) stateName = "in_dataset";
+      else stateName = "ignore";
+    }
+    return {
+      id: seg.id,
+      source: seg.source || "asr",
+      start: Number(seg.start) || 0,
+      end: Number(seg.end) || 0,
+      draft_text: seg.draft_text == null ? "" : String(seg.draft_text),
+      text: seg.text == null ? "" : String(seg.text),
+      state: stateName,
+      action: seg.action || "",
+      dataset_text: seg.dataset_text == null ? "" : String(seg.dataset_text),
+      origin_start: seg.origin_start == null ? Number(seg.start) || 0 : Number(seg.origin_start),
+      origin_end: seg.origin_end == null ? Number(seg.end) || 0 : Number(seg.origin_end),
+      was_in_dataset: !!seg.was_in_dataset || stateName === "in_dataset" || seg.action === "remove"
+    };
   }
 
   function migrateV1(clip, saved) {
@@ -201,13 +228,13 @@
       speaker: saved.speaker == null ? base.speaker : String(saved.speaker),
       notes: saved.notes == null ? base.notes : String(saved.notes),
       legacy_text: saved.legacy_text == null ? base.legacy_text : String(saved.legacy_text),
-      segments: Array.isArray(saved.segments) ? saved.segments : base.segments
+      segments: Array.isArray(saved.segments) ? saved.segments.map(normalizeSegment) : base.segments
     };
   }
 
   function segmentSignature(segments) {
     return JSON.stringify((segments || []).map(function (seg) {
-      return [seg.id, seg.source, seg.start, seg.end, seg.text, seg.status];
+      return [seg.id, seg.source, seg.start, seg.end, seg.text, seg.state, seg.action || ""];
     }));
   }
 
@@ -251,9 +278,24 @@
         state.labels[key] = saved;
         return;
       }
+      var v2 = readJson(storageKeyV2(clip.video_code, clip.id));
+      if (v2) {
+        var migratedV2 = {
+          status: v2.status,
+          speaker: v2.speaker,
+          notes: v2.notes,
+          legacy_text: v2.legacy_text,
+          segments: (v2.segments || []).map(normalizeSegment),
+          migrated_from: "v2"
+        };
+        state.labels[key] = migratedV2;
+        writeJson(key, migratedV2);
+        return;
+      }
       var legacy = readJson(storageKeyV1(clip.video_code, clip.id));
       if (legacy) {
         var migrated = migrateV1(clip, legacy);
+        migrated.segments = (migrated.segments || []).map(normalizeSegment);
         state.labels[key] = migrated;
         writeJson(key, migrated);
       }
@@ -262,7 +304,7 @@
 
   function previewText(clip, label) {
     var parts = (label.segments || []).filter(function (seg) {
-      return seg.status !== "discard" && (seg.text || "").trim();
+      return (seg.state === "in_dataset" || seg.state === "ready") && seg.action !== "remove" && (seg.text || "").trim();
     }).map(function (seg) { return seg.text.trim(); });
     if (parts.length) return parts.join(" ");
     return (label.legacy_text || clip.draft_text || "").trim() || "（無文字）";
@@ -289,8 +331,11 @@
     return clipsForVideo().filter(function (clip) {
       var label = currentLabel(clip);
       if (state.filter === "all") return true;
-      if (state.filter === "edited") return isEdited(clip, label);
-      return label.status === state.filter;
+      return (label.segments || []).some(function (seg) {
+        if (state.filter === "ready") return seg.state === "ready" && seg.action !== "remove";
+        if (state.filter === "in_dataset") return seg.state === "in_dataset" || seg.action === "remove";
+        return false;
+      });
     });
   }
 
@@ -298,18 +343,23 @@
     return originalClip(state.clipId) || filteredClips()[0] || clipsForVideo()[0] || null;
   }
 
-  function statusLabel(id) {
-    var found = STATUSES.find(function (item) { return item.id === id; });
-    return found ? found.label : id;
+  function segmentCounts(label) {
+    var result = { in_dataset: 0, ready: 0, remove: 0 };
+    (label.segments || []).forEach(function (seg) {
+      if (seg.action === "remove") result.remove += 1;
+      else if (seg.state === "ready") result.ready += 1;
+      else if (seg.state === "in_dataset") result.in_dataset += 1;
+    });
+    return result;
   }
 
   function counts() {
-    var result = { draft: 0, done: 0, unclear: 0, no_speech: 0, edited: 0, total: 0 };
+    var result = { ready: 0, in_dataset: 0, total: 0 };
     clipsForVideo().forEach(function (clip) {
-      var label = currentLabel(clip);
+      var c = segmentCounts(currentLabel(clip));
       result.total += 1;
-      if (result[label.status] != null) result[label.status] += 1;
-      if (isEdited(clip, label)) result.edited += 1;
+      result.ready += c.ready;
+      result.in_dataset += c.in_dataset;
     });
     return result;
   }
@@ -317,13 +367,11 @@
   function clipIssues(clip, label) {
     var current = label || currentLabel(clip);
     var issues = [];
-    var kept = (current.segments || []).filter(function (seg) { return seg.status !== "discard"; });
-    if (current.status === "no_speech" && kept.some(function (seg) { return (seg.text || "").trim(); })) {
-      issues.push("整則為「無人聲」時，保留音框的文字必須留空。");
-    }
-    if (current.status === "done" && kept.some(function (seg) { return seg.status === "confirmed" && !(seg.text || "").trim(); })) {
-      issues.push("整則為「完成」時，已確認音框的文字不可空白。");
-    }
+    (current.segments || []).forEach(function (seg) {
+      if (seg.state === "ready" && !(seg.text || "").trim()) {
+        issues.push(seg.id + " 待加入資料集，但文字是空的。");
+      }
+    });
     return issues;
   }
 
@@ -389,10 +437,12 @@
   function renderProgress() {
     var c = counts();
     els.progressSummary.textContent =
-      "草稿 " + c.draft + " · 完成 " + c.done + " · 聽不清 " + c.unclear +
-      " · 無人聲 " + c.no_speech + " · 已編輯 " + c.edited + " / " + c.total;
+      "待加入 " + c.ready + " · 已在資料集 " + c.in_dataset + " / " + c.total + " 則";
     els.progressGrid.innerHTML = "";
-    STATUSES.concat([{ id: "edited", label: "已編輯" }]).forEach(function (item) {
+    [
+      { id: "ready", label: "待加入音框" },
+      { id: "in_dataset", label: "已在資料集" }
+    ].forEach(function (item) {
       var card = document.createElement("div");
       card.className = "progress-card";
       card.innerHTML = "<strong>" + c[item.id] + "</strong><span>" + item.label + "</span>";
@@ -457,11 +507,13 @@
     els.legacyText.textContent = text || "—";
   }
 
-  function maybeMarkDone(label) {
-    if (label.status === "no_speech") return;
-    var segs = label.segments || [];
-    if (segs.length && segs.every(function (seg) { return seg.status && seg.status !== "draft"; })) {
-      label.status = "done";
+  function markReadyIfDatasetChanged(seg) {
+    if (seg.state !== "in_dataset" && seg.action !== "remove") return;
+    var textChanged = (seg.text || "") !== (seg.dataset_text || "");
+    var rangeChanged = seg.start !== seg.origin_start || seg.end !== seg.origin_end;
+    if (textChanged || rangeChanged) {
+      seg.state = "ready";
+      seg.action = "";
     }
   }
 
@@ -493,6 +545,7 @@
         var target = current.segments.find(function (item) { return item.id === seg.id; });
         if (!target) return;
         target.text = area.value;
+        markReadyIfDatasetChanged(target);
         persistClip(clip, current);
         if (window.AsrWaveform) window.AsrWaveform.setSegments(current.segments);
         els.saveLine.textContent = "已自動儲存 " + new Date().toLocaleTimeString("zh-TW", { hour12: false });
@@ -502,23 +555,72 @@
         area.dispatchEvent(new Event("input"));
       });
       var statusRow = card.querySelector(".segment-status");
-      SEGMENT_STATUSES.forEach(function (item) {
+      var stateText = document.createElement("p");
+      stateText.className = "save-line";
+      stateText.textContent = seg.action === "remove" ? "待移出資料集" : (seg.state === "ready" ? "待加入資料集" : (seg.state === "in_dataset" ? "已在資料集" : "忽略"));
+      statusRow.appendChild(stateText);
+      function addAction(labelText, handler) {
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "status-btn" + (seg.status === item.id ? " is-active" : "");
-        btn.dataset.status = item.id;
-        btn.textContent = item.label;
-        btn.addEventListener("click", function () {
+        btn.className = "btn btn-ghost btn-small";
+        btn.textContent = labelText;
+        btn.addEventListener("click", function (event) {
+          event.stopPropagation();
+          handler();
+        });
+        statusRow.appendChild(btn);
+      }
+      if (seg.state !== "ready" || seg.action === "remove") {
+        addAction("確認加入資料集", function () {
           var current = currentLabel(clip);
           var target = current.segments.find(function (entry) { return entry.id === seg.id; });
           if (!target) return;
-          target.status = item.id;
-          maybeMarkDone(current);
+          if (!(target.text || "").trim()) {
+            els.validation.hidden = false;
+            els.validation.textContent = "確認加入資料集前，音框文字不可空白。";
+            return;
+          }
+          target.state = "ready";
+          target.action = "";
           persistClip(clip, current);
           render();
         });
-        statusRow.appendChild(btn);
-      });
+      }
+      if (seg.state === "ready") {
+        addAction("改回忽略", function () {
+          var current = currentLabel(clip);
+          var target = current.segments.find(function (entry) { return entry.id === seg.id; });
+          if (!target) return;
+          if (target.was_in_dataset) {
+            target.state = "in_dataset";
+            target.action = "";
+            target.text = target.dataset_text || target.text;
+            target.start = target.origin_start;
+            target.end = target.origin_end;
+          } else {
+            target.state = "ignore";
+            target.action = "";
+          }
+          persistClip(clip, current);
+          render();
+        });
+      }
+      if (seg.state === "in_dataset" || seg.action === "remove") {
+        addAction(seg.action === "remove" ? "取消移出" : "移出資料集", function () {
+          var current = currentLabel(clip);
+          var target = current.segments.find(function (entry) { return entry.id === seg.id; });
+          if (!target) return;
+          if (target.action === "remove") {
+            target.action = "";
+            target.state = "in_dataset";
+          } else {
+            target.action = "remove";
+            target.state = "in_dataset";
+          }
+          persistClip(clip, current);
+          render();
+        });
+      }
       card.addEventListener("click", function () { focusSegment(seg.id, false); });
       els.segmentEditors.appendChild(card);
     });
@@ -553,7 +655,7 @@
     list.forEach(function (clip, i) {
       var option = document.createElement("option");
       option.value = clip.id;
-      option.textContent = (i + 1) + ". " + clip.start_mmss + " · " + statusLabel(currentLabel(clip).status);
+      option.textContent = (i + 1) + ". " + clip.start_mmss;
       els.clipJump.appendChild(option);
     });
     if (state.clipId) els.clipJump.value = state.clipId;
@@ -562,15 +664,20 @@
     list.forEach(function (clip) {
       var label = currentLabel(clip);
       var row = document.createElement("div");
-      row.className = "clip-item status-" + label.status + (clip.id === state.clipId ? " is-active" : "");
+      row.className = "clip-item" + (clip.id === state.clipId ? " is-active" : "");
       row.setAttribute("role", "option");
       row.setAttribute("aria-selected", clip.id === state.clipId ? "true" : "false");
       var preview = previewText(clip, label).replace(/</g, "&lt;");
       var playing = isClipPlaying(clip.id);
+      var countsForClip = segmentCounts(label);
+      var countHtml = '<span class="clip-counts">';
+      if (countsForClip.in_dataset) countHtml += '<span class="clip-count in_dataset" title="已在資料集">▣' + countsForClip.in_dataset + "</span>";
+      if (countsForClip.ready) countHtml += '<span class="clip-count ready" title="待加入">+' + countsForClip.ready + "</span>";
+      countHtml += "</span>";
       row.innerHTML =
         '<span class="clip-time">' + clip.start_mmss + "</span>" +
         '<span class="clip-preview">' + preview + "</span>" +
-        (isEdited(clip, label) ? '<span class="edited-dot">已編輯</span>' : "<span></span>") +
+        countHtml +
         '<button type="button" class="clip-play" aria-label="' + (playing ? "暫停" : "播放") + '">' +
         (playing ? "暫停" : "播放") + "</button>";
       row.addEventListener("click", function (event) {
@@ -582,23 +689,6 @@
         toggleListPlay(clip);
       });
       els.clipList.appendChild(row);
-    });
-  }
-
-  function renderStatusButtons(active) {
-    els.statusGrid.innerHTML = "";
-    STATUSES.forEach(function (item) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "status-btn" + (active === item.id ? " is-active" : "");
-      btn.dataset.status = item.id;
-      btn.setAttribute("role", "radio");
-      btn.setAttribute("aria-checked", active === item.id ? "true" : "false");
-      btn.textContent = item.label;
-      btn.addEventListener("click", function () {
-        updateCurrent({ status: item.id });
-      });
-      els.statusGrid.appendChild(btn);
     });
   }
 
@@ -615,12 +705,11 @@
     els.clipMeta.innerHTML =
       '<span class="meta-chip">開始 ' + clip.start_mmss + "</span>" +
       '<span class="meta-chip">長度 ' + duration.toFixed(1) + " 秒</span>" +
-      '<span class="meta-chip">' + statusLabel(label.status) + "</span>";
+      '<span class="meta-chip">音框 ' + (label.segments || []).length + "</span>";
     if (els.speaker.value !== label.speaker) els.speaker.value = label.speaker;
     if (els.notes.value !== label.notes) els.notes.value = label.notes;
     renderLegacy(clip, label);
     renderSegmentEditors(clip, label);
-    renderStatusButtons(label.status);
     syncWaveSegments(label);
     var issues = clipIssues(clip, label);
     els.validation.hidden = issues.length === 0;
@@ -977,36 +1066,58 @@
     }
   }
 
+  function exportAction(seg) {
+    if (seg.action === "remove") return "remove";
+    if (seg.state === "ready") return seg.was_in_dataset ? "update" : "add";
+    return "keep";
+  }
+
   function buildExportPayload() {
     var now = new Date();
-    return {
-      schema_version: 2,
-      exported_at: isoWithOffset(now),
-      clips: clipsForVideo().map(function (clip) {
-        var label = currentLabel(clip);
+    var clips = [];
+    clipsForVideo().forEach(function (clip) {
+      var label = currentLabel(clip);
+      var segments = (label.segments || []).filter(function (seg) {
+        return seg.action === "remove" || seg.state === "in_dataset" || seg.state === "ready";
+      }).map(function (seg) {
         return {
+          id: seg.id,
+          source: seg.source,
+          start: seg.start,
+          end: seg.end,
+          abs_start: (clip.start_sec || 0) + seg.start,
+          abs_end: (clip.start_sec || 0) + seg.end,
+          draft_text: seg.draft_text || "",
+          text: seg.text || "",
+          state: seg.action === "remove" ? "in_dataset" : seg.state,
+          action: exportAction(seg)
+        };
+      });
+      if (segments.length) {
+        clips.push({
           id: clip.id,
           video_code: clip.video_code,
-          status: label.status,
-          notes: label.notes,
-          legacy_text: label.legacy_text,
-          edited: isEdited(clip, label),
-          segments: (label.segments || []).map(function (seg) {
-            return {
-              id: seg.id,
-              source: seg.source,
-              start: seg.start,
-              end: seg.end,
-              abs_start: (clip.start_sec || 0) + seg.start,
-              abs_end: (clip.start_sec || 0) + seg.end,
-              draft_text: seg.draft_text || "",
-              text: seg.text || "",
-              status: seg.status || "draft"
-            };
-          })
-        };
-      })
+          segments: segments
+        });
+      }
+    });
+    return {
+      schema_version: 3,
+      exported_at: isoWithOffset(now),
+      clips: clips
     };
+  }
+
+  function exportSummary(payload) {
+    var countsOut = { keep: 0, add: 0, update: 0, remove: 0 };
+    payload.clips.forEach(function (clip) {
+      clip.segments.forEach(function (seg) {
+        if (countsOut[seg.action] != null) countsOut[seg.action] += 1;
+      });
+    });
+    return "將匯出 " + payload.clips.length + " 則、" +
+      (countsOut.keep + countsOut.add + countsOut.update + countsOut.remove) + " 個音框：保留 " +
+      countsOut.keep + "、新增 " + countsOut.add + "、更新 " + countsOut.update + "、移出 " + countsOut.remove + "。";
   }
 
   function exportIssues() {
@@ -1100,13 +1211,18 @@
     var jsonText = JSON.stringify(payload, null, 2);
     var filename = "asr_labels_" + state.videoCode + "_" + stampForFilename(new Date()) + ".json";
 
+    els.modal.hidden = false;
+    els.modalBody.innerHTML = "<p>" + exportSummary(payload) + "</p>";
     if (!issues.length) {
-      shareOrDownload(filename, jsonText);
+      els.modalActions.innerHTML = "";
+      addModalButton("下載", "btn-primary", function () {
+        closeModal();
+        shareOrDownload(filename, jsonText);
+      });
+      addModalButton("取消", "btn-ghost", closeModal);
       return;
     }
-
-    els.modal.hidden = false;
-    els.modalBody.innerHTML = "<p>匯出前發現 " + issues.length + " 筆需要確認的標註：</p>";
+    els.modalBody.innerHTML += "<p>匯出前發現 " + issues.length + " 筆需要確認的標註：</p>";
     var list = document.createElement("ul");
     list.className = "issue-list";
     issues.forEach(function (issue) {
@@ -1185,7 +1301,12 @@
         end: pending.end,
         draft_text: "",
         text: "",
-        status: "draft"
+        state: "ignore",
+        action: "",
+        dataset_text: "",
+        origin_start: pending.start,
+        origin_end: pending.end,
+        was_in_dataset: false
       });
       persistClip(clip, label);
       state.activeSegmentId = id;
@@ -1208,6 +1329,7 @@
       var seg = label.segments.find(function (item) { return item.id === state.activeSegmentId; });
       if (!seg) return;
       seg.text = label.legacy_text || "";
+      markReadyIfDatasetChanged(seg);
       persistClip(clip, label);
       render();
     });
@@ -1390,6 +1512,7 @@
       window.AsrWaveform.mount({
         canvas: els.waveCanvas,
         labelsEl: els.waveLabels,
+        iconsEl: els.waveIcons,
         audio: els.audio,
         onChange: function (range) {
           syncLoopMode();
@@ -1408,6 +1531,7 @@
           if (!seg) return;
           seg.start = start;
           seg.end = end;
+          markReadyIfDatasetChanged(seg);
           if (done) persistClip(clip, label);
           cueBoxOnVideo(start);
           updateWaveUi();

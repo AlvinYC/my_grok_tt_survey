@@ -3,6 +3,7 @@
 
   var canvas = null;
   var labelsEl = null;
+  var iconsEl = null;
   var ctx = null;
   var audio = null;
   var peaks = [];
@@ -125,6 +126,7 @@
       label.style.left = x1 + "px";
       label.style.width = width + "px";
       label.textContent = item.text || item.draft_text || "（空白）";
+      if (item.action === "remove") label.style.textDecoration = "line-through";
       label.title = item.text || item.draft_text || "";
       label.addEventListener("click", function (event) {
         event.stopPropagation();
@@ -201,6 +203,24 @@
       ctx.fillText(String(Math.round(t * 10) / 10), Math.min(width - 18, tx + 2), height - 2);
     }
     renderLabels();
+    renderIcons();
+  }
+
+  function renderIcons() {
+    if (!iconsEl) return;
+    iconsEl.innerHTML = "";
+    segments.forEach(function (item) {
+      var kind = item.action === "remove" ? "remove" : item.state;
+      if (kind !== "in_dataset" && kind !== "ready" && kind !== "remove") return;
+      var x1 = timeToX(item.start);
+      var x2 = timeToX(item.end);
+      var icon = document.createElement("span");
+      icon.className = "wave-icon " + kind;
+      icon.style.left = Math.max(0, (x1 + x2) / 2 - 9) + "px";
+      icon.textContent = kind === "in_dataset" ? "▣" : (kind === "ready" ? "+" : "−");
+      icon.title = kind === "in_dataset" ? "已在資料集" : (kind === "ready" ? "待加入" : "待移出");
+      iconsEl.appendChild(icon);
+    });
   }
 
   function tick() {
@@ -233,7 +253,9 @@
         end: Number(item.end) || 0,
         source: item.source || "asr",
         text: item.text || "",
-        draft_text: item.draft_text || ""
+        draft_text: item.draft_text || "",
+        state: item.state || "ignore",
+        action: item.action || ""
       };
     });
     if (activeId && !findSegment(activeId)) activeId = "";
@@ -346,6 +368,7 @@
   function mount(options) {
     canvas = options.canvas;
     labelsEl = options.labelsEl || null;
+    iconsEl = options.iconsEl || null;
     audio = options.audio;
     onChange = options.onChange || null;
     onSelect = options.onSelect || null;
@@ -372,6 +395,7 @@
     getActiveId: function () { return activeId; },
     getSelection: activeRange,
     getPending: function () { return pending ? { start: pending.start, end: pending.end } : null; },
+    setSelection: setSelection,
     clearSelection: clearSelection,
     getDuration: function () { return duration; },
     formatSec: formatSec
