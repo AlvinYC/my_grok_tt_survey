@@ -125,9 +125,20 @@
       label.className = "wave-seg-label" + (item.id === activeId ? " is-active" : "") + (item.source === "manual" ? " is-manual" : "");
       label.style.left = x1 + "px";
       label.style.width = width + "px";
-      label.textContent = item.text || item.draft_text || "（空白）";
+      var text = item.text || item.draft_text || "（空白）";
+      label.textContent = "";
+      var textSpan = document.createElement("span");
+      textSpan.className = "wave-seg-text";
+      textSpan.textContent = text;
+      label.appendChild(textSpan);
+      if (item.speaker) {
+        var tag = document.createElement("span");
+        tag.className = "wave-speaker-tag";
+        tag.textContent = item.speaker;
+        label.appendChild(tag);
+      }
       if (item.action === "remove") label.style.textDecoration = "line-through";
-      label.title = item.text || item.draft_text || "";
+      label.title = text + (item.speaker ? " · " + item.speaker : "");
       label.addEventListener("click", function (event) {
         event.stopPropagation();
         setActive(item.id);
@@ -255,7 +266,8 @@
         text: item.text || "",
         draft_text: item.draft_text || "",
         state: item.state || "ignore",
-        action: item.action || ""
+        action: item.action || "",
+        speaker: item.speaker || ""
       };
     });
     if (activeId && !findSegment(activeId)) activeId = "";

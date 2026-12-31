@@ -19,21 +19,21 @@ asr/dataset/
   releases/ds-vNNN.json
 ```
 
-每一則片段各自保存、只追加不覆寫。`r001`、`r002`… 依序增加。一份修訂保存該則**目前完整**的資料集音框（只有 `in_dataset` 音框），欄位為 `id`、`source`、相對 `start`／`end`、`abs_start`／`abs_end`、`text`、`draft_text`，以及修訂號、上一版、批次 id、`imported_at`、來源匯出檔名。移出音框會寫入一份不含該框的新修訂；空清單表示這則不再提供訓練資料。
+每一則片段各自保存、只追加不覆寫。`r001`、`r002`… 依序增加。一份修訂保存該則**目前完整**的資料集音框（只有 `in_dataset` 音框），欄位為 `id`、`source`、相對 `start`／`end`、`abs_start`／`abs_end`、`text`、`draft_text`、`speaker`，以及修訂號、上一版、批次 id、`imported_at`、來源匯出檔名。移出音框會寫入一份不含該框的新修訂；空清單表示這則不再提供訓練資料。
 
 每一次成功匯入標註頁匯出檔，就是一個批次 `b-YYYYMMDD-HHMM`，記錄在 `batches.json`，並列出哪些片段寫了新修訂。同一份匯出再匯入一次不會新增修訂。
 
-`releases/ds-vNNN.json` 記錄該次建置用了每一則的哪一版修訂、數量、總秒數與建立時間，方便重現。切出來的 wav 不進儲存庫。
+`releases/ds-vNNN.json` 記錄該次建置用了每一則的哪一版修訂、數量、各說話者數量、總秒數與建立時間，方便重現。`metadata.jsonl` 每一列含 `speaker`。切出來的 wav 不進儲存庫。
 
 ## 標註頁匯出
 
-頁面匯出 `schema_version: 3`，只包含這次有變更的片段（`add`／`update`／`remove`）。每一則附上變更後完整的資料集音框清單；移出的音框仍列出且 `action` 為 `remove`，方便匯入器寫出完整修訂。沒有變更的 `keep` 音框不會單獨讓整則被匯出。
+頁面匯出 `schema_version: 4`，只包含這次有變更的片段（`add`／`update`／`remove`）。每一則附上變更後完整的資料集音框清單，每個音框可有 `speaker`；頂層 `new_speakers` 列出新名字。移出的音框仍列出且 `action` 為 `remove`，方便匯入器寫出完整修訂。沒有變更的 `keep` 音框不會單獨讓整則被匯出。匯入器仍接受舊的 schema v3 匯出檔，此時 `speaker` 視為空白。
 
 ## 工具
 
 在儲存庫根目錄執行。工具只用 Python 3 標準庫；建置音檔時需要 `ffmpeg`／`ffprobe`。
 
-匯入匯出檔，寫入下一版修訂，並依最新修訂更新 `asr/data/clips.json` 的 `in_dataset` 與 `dataset_text`：
+匯入匯出檔，寫入下一版修訂，並依最新修訂更新 `asr/data/clips.json` 的 `in_dataset`、`dataset_text` 與 `dataset_speaker`：
 
 ```
 python3 asr/tools/import_export.py path/to/asr_labels_20261229-05_YYYYMMDD-HHMM.json

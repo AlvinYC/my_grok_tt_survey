@@ -28,7 +28,7 @@ from dataset_lib import (
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Import an ASR page export (schema v3).")
+    parser = argparse.ArgumentParser(description="Import an ASR page export (schema v3 or v4).")
     parser.add_argument("export_json", help="Path to asr_labels_*.json")
     parser.add_argument("--asr-root", default=str(ASR_ROOT), help="Path to the asr/ folder")
     return parser.parse_args()
@@ -36,8 +36,8 @@ def parse_args():
 
 def import_export(export_path: Path, asr_root: Path) -> dict:
     export_doc = load_json(export_path)
-    if int(export_doc.get("schema_version") or 0) != 3:
-        raise ValueError("export schema_version must be 3")
+    if int(export_doc.get("schema_version") or 0) not in {3, 4}:
+        raise ValueError("export schema_version must be 3 or 4")
 
     clips_path = asr_root / "data" / "clips.json"
     dataset_root = asr_root / "dataset"
@@ -134,7 +134,7 @@ def main() -> int:
         print(f"  {item['clip_id']} -> r{item['revision']:03d}（{item['boxes']} 個資料集音框）")
     if result["skipped"]:
         print("略過：" + ", ".join(result["skipped"]))
-    print("已依最新修訂更新 asr/data/clips.json 的 in_dataset / dataset_text。")
+    print("已依最新修訂更新 asr/data/clips.json 的 in_dataset / dataset_text / dataset_speaker。")
     return 0
 
 
