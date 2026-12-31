@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20261231f";
+  var CACHE_V = "20261231g";
   var STORAGE_PREFIX = "asr_label_v3:";
   var STORAGE_PREFIX_V2 = "asr_label_v2:";
   var STORAGE_PREFIX_V1 = "asr_label_v1:";
@@ -150,6 +150,18 @@
     return (state.dataset.clips || []).find(function (clip) {
       return clip.id === clipId;
     });
+  }
+
+  function nextManualId(clip, segments) {
+    var max = 0;
+    var pattern = new RegExp("^" + clip.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "_m(\\d+)$");
+    function consider(id) {
+      var match = pattern.exec(id || "");
+      if (match) max = Math.max(max, Number(match[1]));
+    }
+    (clip.segments || []).forEach(function (seg) { consider(seg.id); });
+    (segments || []).forEach(function (seg) { consider(seg.id); });
+    return clip.id + "_m" + String(max + 1).padStart(2, "0");
   }
 
   function defaultSegments(clip) {
@@ -1072,11 +1084,19 @@
     return "keep";
   }
 
+  function clipHasExportChanges(label) {
+    return (label.segments || []).some(function (seg) {
+      var action = exportAction(seg);
+      return action === "add" || action === "update" || action === "remove";
+    });
+  }
+
   function buildExportPayload() {
     var now = new Date();
     var clips = [];
     clipsForVideo().forEach(function (clip) {
       var label = currentLabel(clip);
+      if (!clipHasExportChanges(label)) return;
       var segments = (label.segments || []).filter(function (seg) {
         return seg.action === "remove" || seg.state === "in_dataset" || seg.state === "ready";
       }).map(function (seg) {
@@ -1093,13 +1113,11 @@
           action: exportAction(seg)
         };
       });
-      if (segments.length) {
-        clips.push({
-          id: clip.id,
-          video_code: clip.video_code,
-          segments: segments
-        });
-      }
+      clips.push({
+        id: clip.id,
+        video_code: clip.video_code,
+        segments: segments
+      });
     });
     return {
       schema_version: 3,
@@ -1115,9 +1133,10 @@
         if (countsOut[seg.action] != null) countsOut[seg.action] += 1;
       });
     });
-    return "將匯出 " + payload.clips.length + " 則、" +
-      (countsOut.keep + countsOut.add + countsOut.update + countsOut.remove) + " 個音框：保留 " +
-      countsOut.keep + "、新增 " + countsOut.add + "、更新 " + countsOut.update + "、移出 " + countsOut.remove + "。";
+    var intended = countsOut.keep + countsOut.add + countsOut.update;
+    return "將匯出 " + payload.clips.length + " 則有變更的片段：新增 " +
+      countsOut.add + "、更新 " + countsOut.update + "、移出 " + countsOut.remove +
+      "。變更後這些片段共有 " + intended + " 個資料集音框。";
   }
 
   function exportIssues() {
@@ -1293,7 +1312,7 @@
       var pending = window.AsrWaveform && window.AsrWaveform.getPending();
       if (!clip || !pending) return;
       var label = currentLabel(clip);
-      var id = clip.id + "_m" + String(Date.now()).slice(-6);
+      var id = nextManualId(clip, label.segments);
       label.segments.push({
         id: id,
         source: "manual",

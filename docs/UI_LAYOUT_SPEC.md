@@ -687,7 +687,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 - 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
 - 進入點：首頁頁尾 `p.footer-asr` 內的純文字連結 `<a href="./asr/">語音辨識標記</a>`（見第 10 節）。本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
-- 資源：`asr/styles.css?v=20261231f`、`asr/player.js?v=20261231f`、`asr/waveform.js?v=20261231f`、`asr/app.js?v=20261231f`；解鎖後才以 `fetch("./data/clips.json?v=20261231f", { cache: "no-store" })` 讀取片段清單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231f`。
+- 資源：`asr/styles.css?v=20261231g`、`asr/player.js?v=20261231g`、`asr/waveform.js?v=20261231g`、`asr/app.js?v=20261231g`；解鎖後才以 `fetch("./data/clips.json?v=20261231g", { cache: "no-store" })` 讀取片段清單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231g`。
 - `clips.json` 目前為 `schema_version: 2`。每則可有 `segments: [{ id, start, end, source, draft_text, avg_logprob, no_speech_prob, in_dataset, dataset_text }]`，`start`／`end` 是相對該則音檔起點的秒數。`in_dataset: true` 表示該音框已在訓練資料集；目前資料尚未設定此欄。
 - 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目（含該片 `youtube_id`），並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。目前 `20261229-05` 的 `youtube_id` 為 `PMRB9eDLV44`。
 
@@ -717,7 +717,7 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 
 - 本頁目標是標出關鍵語音（例如人名「阿強」、精彩喊聲），不是全文轉寫。每個音框只有三種狀態：忽略（預設，波形上方無圖示）、已在資料集（`clips.json` 的 `in_dataset: true`，波形上方綠色資料庫圖示）、待加入（使用者按「確認加入資料集」且文字非空白，波形上方藍色＋圖示）。已在資料集的音框若改文字或範圍，會變成待加入（匯出 `action: update`）。「移出資料集」會在波形上方顯示刪除線標記，直到匯出。
 - 清單每一列顯示已在資料集與待加入的音框數量圖示；沒有這類音框時不顯示。列尾是播放／暫停鈕，同一時間只播一段音檔；若播的是目前這則，會與編輯區播放狀態同步。
-- 波形上的 ASR 音框畫成黃色區塊，手動音框畫成藍色區塊。音框文字顯示在波形下方對齊該框，過窄時截斷，點一下或 hover 可看全文。拖曳空白處產生待新增區間，按「新增音框」才寫入手動音框。ASR 與手動音框都可拖邊緣調整；「刪除音框」刪除目前選取的音框。波形上方有圖例：無圖示＝忽略；資料庫＝已在資料集；＋＝待加入；刪除線＝待移出。
+- 波形上的 ASR 音框畫成黃色區塊，手動音框畫成藍色區塊。音框文字顯示在波形下方對齊該框，過窄時截斷，點一下或 hover 可看全文。拖曳空白處產生待新增區間，按「新增音框」才寫入手動音框，id 使用下一個尚未使用的 `<clip>_mNN`。ASR 與手動音框都可拖邊緣調整；「刪除音框」刪除目前選取的音框。波形上方有圖例：無圖示＝忽略；資料庫＝已在資料集；＋＝待加入；刪除線＝待移出。
 - 波形下方每個音框各有一個標註卡：唯讀 ASR 原稿、「帶入原稿」、可編輯文字、「確認加入資料集」、「改回忽略」，以及已在資料集時的「移出資料集」。點波形音框會聚焦對應卡片，點卡片也會選取該音框。
 - schema v1 的整則 `text` 不會丟棄，會顯示在「舊版整則標註」，可用「移到目前音框」寫入目前音框。例如 `20261229-05_0025` 的「阿強好球」目前沒有 ASR 音框，仍會顯示這段舊文字。
 - 選填說話者與備註仍在整則層級。
@@ -731,7 +731,7 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 
 - 按鈕 `#btn-export` 文字「匯出」。
 - 檔名 `asr_labels_<video_code>_<YYYYMMDD-HHMM>.json`。
-- 內容：`{ schema_version: 3, exported_at, clips: [{ id, video_code, segments: [{ id, source, start, end, abs_start, abs_end, draft_text, text, state, action }] }] }`。只匯出已在資料集、待加入，以及標記移出的音框；沒有這類音框的片段省略。`state` 為 `in_dataset` 或 `ready`；`action` 為 `keep`（已在資料集且未改）、`add`（新加入）、`update`（已在資料集但文字或範圍已改）、`remove`（移出）。`start`／`end` 相對該則音檔；`abs_start`／`abs_end` 是原影片秒數，等於 `clip.start_sec + start/end`。`exported_at` 為含時區偏移的 ISO 時間。
+- 內容：`{ schema_version: 3, exported_at, clips: [{ id, video_code, segments: [{ id, source, start, end, abs_start, abs_end, draft_text, text, state, action }] }] }`。只匯出這次有變更的片段（至少一個 `add`／`update`／`remove`）。每一則附上變更後完整的資料集音框：未改的 `keep`、新加入或更新後的音框，以及 `action: remove` 的移出音框。沒有變更的片段省略，即使它仍有 `keep` 音框。`state` 為 `in_dataset` 或 `ready`。`start`／`end` 相對該則音檔；`abs_start`／`abs_end` 是原影片秒數，等於 `clip.start_sec + start/end`。`exported_at` 為含時區偏移的 ISO 時間。匯出前摘要顯示有變更的則數，以及新增／更新／移出數量。資料集修訂與建置見 `asr/dataset/README.md`。
 - 下載流程：以 Blob 建立檔案。iPhone／iPad（含 iPadOS 桌面 UA）優先使用 Web Share API 分享 `File`；其餘瀏覽器使用 `<a download>`。若仍無法下載，改顯示 JSON 供複製。
 
 ### 14.4 鍵盤快捷鍵
