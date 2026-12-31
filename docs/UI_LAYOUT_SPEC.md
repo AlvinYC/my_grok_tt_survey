@@ -687,7 +687,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 - 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
 - 進入點：首頁頁尾 `p.footer-asr` 內的純文字連結 `<a href="./asr/">語音辨識標記</a>`（見第 10 節）。本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
-- 資源：`asr/styles.css?v=20261231c`、`asr/player.js?v=20261231c`、`asr/app.js?v=20261231c`；解鎖後才以 `fetch("./data/clips.json?v=20261231c", { cache: "no-store" })` 讀取片段清單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231c`。
+- 資源：`asr/styles.css?v=20261231d`、`asr/player.js?v=20261231d`、`asr/waveform.js?v=20261231d`、`asr/app.js?v=20261231d`；解鎖後才以 `fetch("./data/clips.json?v=20261231d", { cache: "no-store" })` 讀取片段清單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231d`。
 - 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目（含該片 `youtube_id`），並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。目前 `20261229-05` 的 `youtube_id` 為 `PMRB9eDLV44`。
 
 ### 14.0 密碼閘門
@@ -715,8 +715,8 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 ### 14.2 標註操作
 
 - 每則顯示開始時間 `start_mmss`、唯讀 `draft_text`、可編輯 `text`、四種狀態（草稿／已確認／聽不清／無人聲）、選填說話者與備註。
-- 播放／重播、循環、速度 `1×`／`0.75×`／`0.5×`。
-- YouTube 區塊 `#yt-card` 預設收合。標題列 `#btn-yt-toggle` 顯示「影片」、本則 `start_mmss`–結束時間，以及「展開／收合」。展開／收合寫入 `sessionStorage` 鍵 `asr_yt_panel_expanded_v1`。第一次展開才由 `asr/player.js` 載入 YouTube IFrame Player API 並建立 iframe；之後收合只隱藏 `#yt-panel` 並暫停影片，播放器保持存活。片段 `start_sec`／`end_sec` 等於 YouTube 時間。「影片播放」或快捷鍵 `V` 會先展開面板，再跳到 `max(0, start_sec - 預捲秒數)` 並播放；預捲預設 3 秒，可用 `#preroll-sec` 調整（0–15）。「倒退 5 秒」「快轉 5 秒」移動播放頭。顯示目前影片時間；播放頭落在本則 `[start_sec, end_sec)` 時 `.yt-card` 加上 `.is-in-clip`。切換片段只 cue 到該則預捲位置，不自動播放。播放片段音檔會暫停影片，播放影片會暫停音檔。影片播到其他片段時顯示該則並可用「跳到此則」切換編輯器。播放器下方提供 `#yt-open-link`，連到 `https://www.youtube.com/watch?v=<youtube_id>&t=<秒>s`，方便在 YouTube 對照目前位置。
+- 播放／重播、循環、速度 `1×`／`0.75×`／`0.5×`。主要播放介面是 `#wave-canvas` 波形：`asr/waveform.js` 用 Web Audio API 解碼目前 mp3 並在前端計算峰值，畫布高 120px、全寬，下方時間尺以秒標示。播放時以 `requestAnimationFrame` 移動紅色播放頭，並顯示目前秒數。點一下波形可跳轉；拖曳（Mac 滑鼠、iPhone／iPad 觸控）選取區間，選取區以綠色標示並顯示起迄秒數，可再拖邊緣調整。`#btn-clear-selection` 或 `Esc` 清除選取。有選取時「播放」只播該區間，到終點停止；循環開啟則重播該區間。無選取時播放整段。波形 `touch-action: none`，選取時不捲動頁面。
+- YouTube 區塊 `#yt-card` 預設收合。標題列 `#btn-yt-toggle` 顯示「影片」、本則 `start_mmss`–結束時間，以及「展開／收合」。展開／收合寫入 `sessionStorage` 鍵 `asr_yt_panel_expanded_v1`。第一次展開才由 `asr/player.js` 載入 YouTube IFrame Player API 並建立 iframe；之後收合只隱藏 `#yt-panel` 並暫停影片，播放器保持存活。片段 `start_sec`／`end_sec` 等於 YouTube 時間。「影片播放」或快捷鍵 `V` 會先展開面板，再跳到預捲位置並播放。無選取時預捲起點為 `max(0, start_sec - 預捲秒數)`；有波形選取時改為 `max(0, start_sec + 選取起點 - 預捲秒數)`。預捲預設 3 秒，可用 `#preroll-sec` 調整（0–15）。「倒退 5 秒」「快轉 5 秒」移動播放頭。顯示目前影片時間；播放頭落在本則 `[start_sec, end_sec)` 時 `.yt-card` 加上 `.is-in-clip`。切換片段只 cue 到該則預捲位置，不自動播放。播放片段音檔會暫停影片，播放影片會暫停音檔。影片播到其他片段時顯示該則並可用「跳到此則」切換編輯器。播放器下方提供 `#yt-open-link`，連到 `https://www.youtube.com/watch?v=<youtube_id>&t=<秒>s`，方便在 YouTube 對照目前位置。
 - 可依狀態或「已編輯」篩選；進度卡顯示各狀態則數與已編輯則數。
 - 編輯寫入 `localStorage`，鍵名 `asr_label_v1:<video_code>:<clip_id>`。與 `clips.json` 原始值不同的片段標示「已編輯」。
 - 「無人聲」但文字非空、或「已確認」但文字空白時，編輯區顯示提示；按「匯出」會先列出問題，可前往修正或仍要匯出。
@@ -730,4 +730,4 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 
 ### 14.4 鍵盤快捷鍵
 
-在雙欄版面顯示提示。未在輸入框時：空白鍵播放／暫停片段音檔；`V` 展開影片面板並從預捲位置播放；`J`／左／上為上一則；`K`／右／下為下一則。任何時候 `⌘/Ctrl+Enter` 儲存並下一則。`Escape` 關閉匯出對話框。YouTube iframe 設 `tabindex="-1"`，避免搶走這些快捷鍵。
+在雙欄版面顯示提示。未在輸入框時：空白鍵播放／暫停片段音檔（有選取時只播該區間）；`Esc` 清除波形選取；`V` 展開影片面板並從預捲位置播放；`J`／左／上為上一則；`K`／右／下為下一則。任何時候 `⌘/Ctrl+Enter` 儲存並下一則。若匯出對話框開啟，`Escape` 先關閉對話框。YouTube iframe 設 `tabindex="-1"`，避免搶走這些快捷鍵。

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20261231c";
+  var CACHE_V = "20261231d";
   var STORAGE_PREFIX = "asr_label_v1:";
   var PREFS_KEY = "asr_label_prefs_v1";
   var UNLOCK_KEY = "asr_label_unlocked_v1";
@@ -52,6 +52,10 @@
     jumpPlayheadBtn: document.getElementById("btn-jump-playhead"),
     ytStatus: document.getElementById("yt-status"),
     ytOpenLink: document.getElementById("yt-open-link"),
+    waveCanvas: document.getElementById("wave-canvas"),
+    waveTime: document.getElementById("wave-time"),
+    waveSelection: document.getElementById("wave-selection"),
+    clearSelectionBtn: document.getElementById("btn-clear-selection"),
     audio: document.getElementById("clip-audio"),
     playBtn: document.getElementById("btn-play"),
     replayBtn: document.getElementById("btn-replay"),
@@ -420,10 +424,65 @@
     els.audio.pause();
     els.audio.setAttribute("data-clip-id", clip.id);
     els.audio.src = src;
-    els.audio.loop = state.loop;
+    els.audio.loop = state.loop && !(window.AsrWaveform && window.AsrWaveform.getSelection());
     els.audio.playbackRate = state.rate;
     els.playBtn.textContent = "播放";
     els.audioStatus.textContent = "已載入 " + clip.start_mmss + " 的音檔";
+    loadWaveform(src);
+  }
+
+  function currentSelection() {
+    return window.AsrWaveform ? window.AsrWaveform.getSelection() : null;
+  }
+
+  function seekAudio(sec) {
+    var target = Math.max(0, sec || 0);
+    try {
+      els.audio.currentTime = target;
+    } catch (err) {
+      /* Some browsers reject seeks before the media is fully seekable. */
+    }
+  }
+
+  function syncLoopMode() {
+    els.audio.loop = state.loop && !currentSelection();
+  }
+
+  function updateWaveUi() {
+    if (!els.waveTime) return;
+    var duration = els.audio.duration && isFinite(els.audio.duration) ? els.audio.duration : (window.AsrWaveform ? window.AsrWaveform.getDuration() : 0);
+    var now = els.audio.currentTime || 0;
+    els.waveTime.textContent = (window.AsrWaveform ? window.AsrWaveform.formatSec(now) : now.toFixed(1) + "s") +
+      " / " + (window.AsrWaveform ? window.AsrWaveform.formatSec(duration) : duration.toFixed(1) + "s");
+    var sel = currentSelection();
+    if (sel) {
+      els.waveSelection.textContent = "選取 " + window.AsrWaveform.formatSec(sel.start) + "–" + window.AsrWaveform.formatSec(sel.end);
+      els.clearSelectionBtn.hidden = false;
+    } else {
+      els.waveSelection.textContent = "未選取區間";
+      els.clearSelectionBtn.hidden = true;
+    }
+  }
+
+  function loadWaveform(src) {
+    if (!window.AsrWaveform) return;
+    window.AsrWaveform.load(src).then(updateWaveUi).catch(function () {
+      els.waveSelection.textContent = "波形載入失敗";
+    });
+  }
+
+  function enforceRegion() {
+    var sel = currentSelection();
+    if (!sel || els.audio.paused) return;
+    if (els.audio.currentTime >= sel.end - 0.02) {
+      if (state.loop) {
+        seekAudio(sel.start);
+      } else {
+        els.audio.pause();
+        seekAudio(sel.end);
+      }
+    }
+    updateWaveUi();
   }
 
   function currentVideoMeta() {
@@ -508,7 +567,8 @@
     if (!clip) return;
     els.audio.pause();
     setYtPanelExpanded(true);
-    var start = prerollStart(clip);
+    var sel = currentSelection();
+    var start = sel ? Math.max(0, (clip.start_sec || 0) + sel.start - state.preroll) : prerollStart(clip);
     function startPlay() {
       if (!window.AsrYtPlayer || !window.AsrYtPlayer.isReady()) return false;
       window.AsrYtPlayer.playFrom(start);
@@ -651,10 +711,20 @@
     if (!els.audio.src) return;
     if (els.audio.paused) {
       pauseVideo();
+      var sel = currentSelection();
+      if (sel && (els.audio.currentTime < sel.start || els.audio.currentTime >= sel.end - 0.02)) {
+        seekAudio(sel.start);
+      }
       els.audio.playbackRate = state.rate;
+      syncLoopMode();
       var playPromise = els.audio.play();
-      if (playPromise && playPromise.catch) {
-        playPromise.catch(function () {
+      if (playPromise && playPromise.then) {
+        playPromise.then(function () {
+          var active = currentSelection();
+          if (active && (els.audio.currentTime < active.start || els.audio.currentTime >= active.end - 0.02)) {
+            seekAudio(active.start);
+          }
+        }).catch(function () {
           els.audioStatus.textContent = "無法播放，請再按一次播放。";
         });
       }
@@ -665,7 +735,9 @@
 
   function replay() {
     pauseVideo();
-    els.audio.currentTime = 0;
+    var sel = currentSelection();
+    seekAudio(sel ? sel.start : 0);
+    syncLoopMode();
     els.audio.playbackRate = state.rate;
     var playPromise = els.audio.play();
     if (playPromise && playPromise.catch) {
@@ -840,7 +912,7 @@
     });
     els.loopBtn.addEventListener("click", function () {
       state.loop = !state.loop;
-      els.audio.loop = state.loop;
+      syncLoopMode();
       savePrefs();
       renderEditor();
     });
@@ -877,10 +949,17 @@
       state.clipId = (clipsForVideo()[0] && clipsForVideo()[0].id) || "";
       render();
     });
+    els.clearSelectionBtn.addEventListener("click", function () {
+      if (window.AsrWaveform) window.AsrWaveform.clearSelection();
+      syncLoopMode();
+      updateWaveUi();
+    });
     els.audio.addEventListener("play", function () {
       els.playBtn.textContent = "暫停";
       els.audioStatus.textContent = "播放中 · " + state.rate + "×" + (state.loop ? " · 循環" : "");
+      if (window.AsrWaveform) window.AsrWaveform.startTicker();
     });
+    els.audio.addEventListener("timeupdate", enforceRegion);
     els.audio.addEventListener("pause", function () {
       els.playBtn.textContent = "播放";
       if (!els.audio.ended) els.audioStatus.textContent = "已暫停";
@@ -895,6 +974,12 @@
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && !els.modal.hidden) {
         closeModal();
+        return;
+      }
+      if (event.key === "Escape" && currentSelection()) {
+        window.AsrWaveform.clearSelection();
+        syncLoopMode();
+        updateWaveUi();
         return;
       }
       if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
@@ -1021,6 +1106,16 @@
     els.workspace.hidden = false;
     state.ytExpanded = readYtPanelExpanded();
     updateYtToggleLabel();
+    if (window.AsrWaveform) {
+      window.AsrWaveform.mount({
+        canvas: els.waveCanvas,
+        audio: els.audio,
+        onChange: function () {
+          syncLoopMode();
+          updateWaveUi();
+        }
+      });
+    }
     render();
   }
 

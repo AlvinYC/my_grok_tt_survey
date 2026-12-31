@@ -6,7 +6,7 @@
   <meta name="description" content="桌球影片語音辨識標註：逐段聽寫、確認狀態，並匯出 JSON。" />
   <title>語音辨識標註</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261231c" />
+  <link rel="stylesheet" href="./styles.css?v=20261231d" />
 </head>
 <body>
   <header class="site-header">
@@ -102,6 +102,14 @@
 
       <div class="audio-card">
         <audio id="clip-audio" preload="auto" playsinline></audio>
+        <div class="wave-wrap">
+          <canvas id="wave-canvas" class="wave-canvas" aria-label="片段音檔波形"></canvas>
+          <div class="wave-meta">
+            <p id="wave-time">0.0s / 0.0s</p>
+            <p id="wave-selection">未選取區間</p>
+            <button type="button" class="btn btn-ghost btn-small" id="btn-clear-selection" hidden>清除選取</button>
+          </div>
+        </div>
         <div class="audio-main">
           <button type="button" class="btn btn-primary audio-play" id="btn-play">播放</button>
           <button type="button" class="btn" id="btn-replay">重播</button>
@@ -148,7 +156,7 @@
 
       <p class="hint-line" id="validation-hint" hidden></p>
       <p class="save-line" id="save-line">編輯會自動存在此瀏覽器。</p>
-      <p class="shortcut-hint" id="shortcut-hint">快捷鍵：空白鍵播放／暫停片段音檔（未在輸入時）、V 從預捲位置播放影片、⌘/Ctrl+Enter 儲存並下一則、方向鍵或 J/K 上一則／下一則。</p>
+      <p class="shortcut-hint" id="shortcut-hint">快捷鍵：空白鍵播放／暫停片段音檔（有選取時只播該區間）、Esc 清除選取、V 從預捲位置播放影片、⌘/Ctrl+Enter 儲存並下一則、方向鍵或 J/K 上一則／下一則。</p>
 
       <div class="nav-row">
         <button type="button" class="btn" id="btn-prev">上一則</button>
@@ -165,7 +173,8 @@
     </div>
   </div>
 
-  <script src="./player.js?v=20261231c"></script>
-  <script src="./app.js?v=20261231c"></script>
+  <script src="./player.js?v=20261231d"></script>
+  <script src="./waveform.js?v=20261231d"></script>
+  <script src="./app.js?v=20261231d"></script>
 </body>
 </html>
