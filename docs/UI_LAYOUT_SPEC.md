@@ -1,10 +1,10 @@
 # 桌球單場深度分析｜版面配置與記分板規格書（UI Layout Spec）
 
 - 適用網站：https://alvinyc.github.io/my_grok_tt_survey/
-- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（`20261224-01` 改用 `serve_algo` `v4.1_universal_serve_v41_4corner_fhbh`：V4.1 單雙打通用防骨牌發球偵測 + V4.1 四角落通用物理正反手分類；109 回合：G1 26 / G2 20 / G3 19 / G4 24 / G5 20。資源參數 `?v=20261225c`）
-- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261225c`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
+- 依據版本：`AlvinYC/my_grok_tt_survey` 本次更新（頁首新增「語音辨識標記」入口按鈕，連到相對路徑 `./asr/`。分析資料仍為 `20261224-01` 的 `serve_algo` `v4.1_universal_serve_v41_4corner_fhbh`：V4.1 單雙打通用防骨牌發球偵測 + V4.1 四角落通用物理正反手分類；109 回合：G1 26 / G2 20 / G3 19 / G4 24 / G5 20。資源參數 `?v=20261231a`）
+- 線上 `index.html` 的資源版本參數與本次程式相同（`?v=20261231a`），線上 `trajectory.js` 以 `trajWidthScale`（預設 `0.30`）動態調整軌跡線寬
 - 後續備忘（V4.2）：若未來球員發球後恢復極快、動作極緊湊，固定 `+0.35s` 發球後視窗仍可能吃到第三板回擊；V4.2 可改為動態接觸結束截斷，優先使用球軌跡第一次落點 `t_bounce_1`，缺值時再退回持拍手腕峰值速度的減速／反向幀。
-- 撰寫日期：2026-12-24（台北時間）
+- 撰寫日期：2026-12-31（台北時間）
 - 原則：本文件所有數值、class、斷點、公式都直接取自目前程式原始碼；若日後修改程式，請同步更新本文件。
 
 ---
@@ -31,8 +31,9 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `index.html` | 頁面結構（零建置靜態頁） |
+| `index.html` | 頁面結構（零建置靜態頁）。頁首「語音辨識標記」連到 `./asr/` |
 | `styles.css` | 全部樣式與 RWD |
+| `asr/` | 語音辨識標記頁預定位置（相對路徑 `./asr/`，線上 `https://alvinyc.github.io/my_grok_tt_survey/asr/`）。首頁入口已接上；此子資料夾由後續變更建立與維護，尚未放入時該路徑會 404 |
 | `app.js` | 資料載入、篩選、YouTube 播放器、計分板、時間軸、統計、列表、校正 |
 | `trajectory.js` | 球軌跡與骨架透明 canvas 疊層，對外暴露 `window.TTTrajectory` |
 | `data/matches.json` | 比賽清單（目前 3 場：`20261217-10`、`20261222-10`、`20261224-01`） |
@@ -59,7 +60,7 @@
 
 ### 2.2 由上到下的區塊順序
 
-1. **頁首** `header.site-header`：左為品牌文字（eyebrow「桌球單場深度分析」、`h1#page-title` 比賽標題、`#match-meta` 比賽資訊），右為「選擇比賽」下拉選單 `#match-select`。
+1. **頁首** `header.site-header`：左為品牌文字（eyebrow「桌球單場深度分析」、`h1#page-title` 比賽標題、`#match-meta` 比賽資訊），右為 `.header-actions`（上為「語音辨識標記」連結按鈕 `a.btn.header-entry`，`href="./asr/"`；下為「選擇比賽」下拉選單 `#match-select`）。
 2. **篩選條件** `section.card.filter-card`：標題＋「符合條件：N 球」徽章、快速預設 chips、4 個下拉選單、重設按鈕。
 3. **影片區** `section.player-section` > `.player-shell`（置中，`max-width: 860px`）：
    1. `.player-frame`：YouTube 播放器 `#yt-player` ＋ 軌跡 canvas `#traj-canvas` ＋ 計分板 `aside#scoreboard`
@@ -81,8 +82,8 @@
 | 斷點 | 影響 |
 |---|---|
 | `max-width: 640px`（手機） | 記分板 `top/right: 8px`、`transform: scale(0.78)`、`max-width: calc(100% - 16px)`；記分板欄寬改 28px／32px；列內距 3px 6px、`column-gap: 5px`、`min-height: 24px`；字級：標題 10px、隊名 12px、局數 14px、比數 15px。`.player-toolbar` 改直向堆疊；骨架多選外層 `.skeleton-wrap`、軌跡寬度按鈕外層 `.traj-width-wrap` 與另外兩個開關按鈕 `flex: 1 1 0`、`min-width: 0`、內距 `6px 4px`、字級 12px、按鈕區間距 6px，讓 375–390px 寬度仍能顯示「顯示骨架」「球軌跡 0.30」「隱藏落球點」「隱藏計分板」（必要時換行，且「顯示骨架」緊接在軌跡寬度控制左側）；骨架與軌跡上拉面板寬 `min(196px, calc(100vw - 24px))`，向上展開且不造成橫向捲動；隱藏 `.game-chapters-hint` 與 `.game-chapter-range`；`.game-chapter` `min-height: 44px`；時間軸球數 `.timeline-rally-num` 字級 9px；回合時間軸標題列改為「回合時間軸」與右側「回合條 0.4×」同一列，圖例換到下一列，速度上拉面板寬 `min(228px, calc(100vw - 24px))` 且不造成橫向捲動。 |
-| 基礎（< 760px） | 頁首單欄；`.filter-grid` 2 欄；統計卡與各局卡單欄；`.player-shell` 內距 12px。 |
-| `min-width: 760px`（平板以上） | `.header-inner` 兩欄 `1fr minmax(300px, 420px)`（`align-items: end`）；`.filter-grid` 4 欄；`.stats-players` 2 欄；`.game-cards` 5 欄；`.player-shell` 內距 16px。 |
+| 基礎（< 760px） | 頁首單欄；`.header-actions` 單欄、間距 10px，「語音辨識標記」全寬排在「選擇比賽」上方；`.filter-grid` 2 欄；統計卡與各局卡單欄；`.player-shell` 內距 12px。 |
+| `min-width: 760px`（平板以上） | `.header-inner` 兩欄 `1fr minmax(300px, 420px)`（`align-items: end`）；右欄 `.header-actions` 仍為單欄，按鈕與比賽選單同寬；`.filter-grid` 4 欄；`.stats-players` 2 欄；`.game-cards` 5 欄；`.player-shell` 內距 16px。 |
 | `min-width: 980px`（桌機） | `.stats-players` 4 欄。 |
 
 注意：記分板手機規則用的是 `max-width: 640px`，與版面斷點 760px 不同；641–759px 之間記分板仍是桌機樣式。
@@ -564,6 +565,8 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 ## 10. 頁首、頁尾與錯誤提示
 
 - 頁首：白底、下框線、`padding: 16px 0 18px`；eyebrow 12px 綠色大寫間距；`h1` 字級 `clamp(1.25rem, 4vw, 1.7rem)`。
+- 頁首右側 `.header-actions`：`display: grid; gap: 10px; min-width: 0`。由上到下為入口按鈕與比賽選單。
+- 「語音辨識標記」`a.btn.header-entry`：沿用 `.btn`（最小高 44px、圓角 12px、內距 `8px 14px`、15px、粗體 650、白底、`1px` `--line-strong` 框），另加 `display: inline-flex; align-items: center; justify-content: center; width: 100%; text-align: center; text-decoration: none`。`href="./asr/"`。`:focus-visible` 為 `outline: 2px solid var(--accent); outline-offset: 2px`。hover 與其他 `.btn` 相同：`border-color: var(--accent)`。手機與桌機皆全寬，方便點擊。
 - 比賽資訊列格式：`雙打或單打 · N 局 · N 回合 · 片長 · A隊 VS B隊 · 演算法名稱`，以「 · 」分隔。`match_type === "doubles"` 顯示「雙打」，`match_type === "singles"` 顯示「單打」。
 - 演算法名稱對照：
   - `v4.1_universal_serve_v41_4corner_fhbh` → 「V4.1 單雙打通用防骨牌發球偵測 + V4.1 四角落通用物理正反手分類」
@@ -602,12 +605,12 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 - 字型：`"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`；`line-height: 1.5`。
 - `.card`：白底、1px `--line` 框、圓角 16px、陰影、內距 16px。
-- `.btn`：最小高 44px、圓角 12px、內距 `8px 14px`、15px、粗體 650。
+- `.btn`：最小高 44px、圓角 12px、內距 `8px 14px`、15px、粗體 650。頁首入口 `a.btn.header-entry` 使用同一套按鈕樣式。
 - 記分板專用色：見第 3.2 節；軌跡專用色：見第 4.4、4.5 節。
 
 ### 11.3 資源快取參數
 
-- `styles.css?v=20261225c`、`trajectory.js?v=20261225c`、`app.js?v=20261225c`。
+- `styles.css?v=20261231a`、`trajectory.js?v=20261231a`、`app.js?v=20261231a`。
 - JSON 皆以 `fetch(path, { cache: "no-store" })` 讀取。
 - 修改前端樣式或腳本時應同步更新 `?v=` 參數，避免手機瀏覽器沿用舊快取。
 

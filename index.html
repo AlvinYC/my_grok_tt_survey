@@ -6,7 +6,7 @@
   <meta name="description" content="桌球單場深度分析：依局數、發球與接發球篩選回合，並同步播放 YouTube 影片。" />
   <title>桌球單場深度分析</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261225c" />
+  <link rel="stylesheet" href="./styles.css?v=20261231a" />
 </head>
 <body>
   <header class="site-header">
@@ -16,10 +16,13 @@
         <h1 id="page-title">載入比賽資料中…</h1>
         <p class="meta-line" id="match-meta">正在讀取比賽清單</p>
       </div>
-      <label class="match-picker">
-        <span>選擇比賽</span>
-        <select id="match-select" aria-label="選擇比賽"></select>
-      </label>
+      <div class="header-actions">
+        <a class="btn header-entry" href="./asr/">語音辨識標記</a>
+        <label class="match-picker">
+          <span>選擇比賽</span>
+          <select id="match-select" aria-label="選擇比賽"></select>
+        </label>
+      </div>
     </div>
   </header>
 
@@ -219,7 +222,7 @@
     </div>
   </footer>
 
-  <script src="./trajectory.js?v=20261225c"></script>
-  <script src="./app.js?v=20261225c"></script>
+  <script src="./trajectory.js?v=20261231a"></script>
+  <script src="./app.js?v=20261231a"></script>
 </body>
 </html>
