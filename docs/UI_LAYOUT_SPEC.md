@@ -685,8 +685,18 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 - 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
 - 進入點：首頁另由其他維護者加上連到 `./asr/` 的按鈕；本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
-- 資源：`asr/styles.css?v=20261231a`、`asr/app.js?v=20261231a`；`asr/data/clips.json?v=20261231a` 以 `fetch(..., { cache: "no-store" })` 讀取。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231a`。
+- 資源：`asr/styles.css?v=20261231b`、`asr/app.js?v=20261231b`；解鎖後才以 `fetch("./data/clips.json?v=20261231b", { cache: "no-store" })` 讀取片段清單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231b`。
 - 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目，並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。
+
+### 14.0 密碼閘門
+
+- 頁面載入時先顯示 `#gate` 密碼表單，隱藏 `#header-actions` 與 `#workspace`。未解鎖前不讀取 `clips.json`，也不載入音檔。
+- 表單 `#gate-form`：標題「請輸入密碼」、密碼欄 `#gate-password`、送出鈕「進入標註」。按 Enter 或點按鈕都會送出。
+- 前端以 `crypto.subtle.digest("SHA-256")` 計算輸入的 hex，並與 `asr/app.js` 內的 SHA-256 hex 常數比對。儲存庫只保存雜湊，不保存明文。
+- 比對失敗時顯示 `#gate-error`：「密碼不正確，請再試一次。」
+- 成功後把解鎖旗標寫入 `sessionStorage`，鍵名 `asr_label_unlocked_v1`，值為 `1`。同一瀏覽階段重新整理不必再輸入。關閉分頁或瀏覽器後需重新輸入。
+- 既有標註仍使用 `localStorage` 鍵 `asr_label_v1:<video_code>:<clip_id>`，密碼閘門不會清除這些資料。
+- 閘門卡片 `.gate` 寬 `min(420px, calc(100% - 24px))`，iPhone、iPad、Mac 共用同一表單。
 
 ### 14.1 版面與斷點
 

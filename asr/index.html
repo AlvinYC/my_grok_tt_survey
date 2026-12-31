@@ -6,7 +6,7 @@
   <meta name="description" content="桌球影片語音辨識標註：逐段聽寫、確認狀態，並匯出 JSON。" />
   <title>語音辨識標註</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261231a" />
+  <link rel="stylesheet" href="./styles.css?v=20261231b" />
 </head>
 <body>
   <header class="site-header">
@@ -14,9 +14,9 @@
       <div class="brand">
         <p class="eyebrow">桌球單場深度分析</p>
         <h1>語音辨識標註</h1>
-        <p class="meta-line" id="page-meta">正在讀取片段清單…</p>
+        <p class="meta-line" id="page-meta">請先輸入密碼</p>
       </div>
-      <div class="header-actions">
+      <div class="header-actions" id="header-actions" hidden>
         <label class="video-picker" id="video-picker" hidden>
           <span>選擇影片</span>
           <select id="video-select" aria-label="選擇影片"></select>
@@ -27,6 +27,19 @@
   </header>
 
   <div class="error-banner" id="error-banner" hidden></div>
+
+  <section class="gate" id="gate" aria-labelledby="gate-heading">
+    <form class="gate-card" id="gate-form" autocomplete="off">
+      <h2 id="gate-heading">請輸入密碼</h2>
+      <p class="gate-help">輸入正確密碼後即可開始標註。同一瀏覽階段只需輸入一次。</p>
+      <label class="field">
+        <span>密碼</span>
+        <input type="password" id="gate-password" name="password" autocomplete="current-password" />
+      </label>
+      <p class="gate-error" id="gate-error" hidden>密碼不正確，請再試一次。</p>
+      <button type="submit" class="btn btn-primary" id="btn-unlock">進入標註</button>
+    </form>
+  </section>
 
   <main class="workspace" id="workspace" hidden>
     <aside class="clip-pane" aria-labelledby="clip-list-heading">
@@ -120,6 +133,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261231a"></script>
+  <script src="./app.js?v=20261231b"></script>
 </body>
 </html>

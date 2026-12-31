@@ -1,9 +1,11 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20261231a";
+  var CACHE_V = "20261231b";
   var STORAGE_PREFIX = "asr_label_v1:";
   var PREFS_KEY = "asr_label_prefs_v1";
+  var UNLOCK_KEY = "asr_label_unlocked_v1";
+  var PASSWORD_HASH = "5cd38f85f66bc64702320d8cb9cb702914e210fc4756e158660976cc9df664c0";
   var STATUSES = [
     { id: "draft", label: "草稿" },
     { id: "confirmed", label: "已確認" },
@@ -15,6 +17,11 @@
   var els = {
     meta: document.getElementById("page-meta"),
     error: document.getElementById("error-banner"),
+    gate: document.getElementById("gate"),
+    gateForm: document.getElementById("gate-form"),
+    gatePassword: document.getElementById("gate-password"),
+    gateError: document.getElementById("gate-error"),
+    headerActions: document.getElementById("header-actions"),
     workspace: document.getElementById("workspace"),
     videoPicker: document.getElementById("video-picker"),
     videoSelect: document.getElementById("video-select"),
@@ -692,7 +699,77 @@
     });
   }
 
-  async function init() {
+  function bytesToHex(buffer) {
+    return Array.prototype.map.call(new Uint8Array(buffer), function (byte) {
+      return byte.toString(16).padStart(2, "0");
+    }).join("");
+  }
+
+  async function sha256Hex(text) {
+    var data = new TextEncoder().encode(text);
+    var digest = await crypto.subtle.digest("SHA-256", data);
+    return bytesToHex(digest);
+  }
+
+  function isUnlocked() {
+    try {
+      return sessionStorage.getItem(UNLOCK_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function markUnlocked() {
+    try {
+      sessionStorage.setItem(UNLOCK_KEY, "1");
+    } catch (err) {
+      /* sessionStorage may be unavailable; the current page can still unlock. */
+    }
+  }
+
+  function showGate() {
+    els.gate.hidden = false;
+    els.headerActions.hidden = true;
+    els.workspace.hidden = true;
+    els.meta.textContent = "請先輸入密碼";
+    els.gatePassword.focus();
+  }
+
+  function hideGate() {
+    els.gate.hidden = true;
+    els.headerActions.hidden = false;
+    els.gateError.hidden = true;
+    els.gatePassword.value = "";
+  }
+
+  async function tryUnlock(event) {
+    if (event) event.preventDefault();
+    els.gateError.hidden = true;
+    if (!window.crypto || !crypto.subtle) {
+      els.gateError.hidden = false;
+      els.gateError.textContent = "此瀏覽器無法驗證密碼，請改用較新的瀏覽器並以 HTTPS 開啟。";
+      return;
+    }
+    var hash = await sha256Hex(els.gatePassword.value);
+    if (hash !== PASSWORD_HASH) {
+      els.gateError.hidden = false;
+      els.gateError.textContent = "密碼不正確，請再試一次。";
+      els.gatePassword.focus();
+      els.gatePassword.select();
+      return;
+    }
+    markUnlocked();
+    hideGate();
+    await startApp();
+  }
+
+  function bindGate() {
+    els.gateForm.addEventListener("submit", function (event) {
+      tryUnlock(event);
+    });
+  }
+
+  async function startApp() {
     loadPrefs();
     bindEvents();
     try {
@@ -725,10 +802,21 @@
     render();
   }
 
+  async function init() {
+    bindGate();
+    if (isUnlocked()) {
+      hideGate();
+      await startApp();
+      return;
+    }
+    showGate();
+  }
+
   window.__asrLabeler = {
     getState: function () { return state; },
     buildExportPayload: buildExportPayload,
-    counts: counts
+    counts: counts,
+    isUnlocked: isUnlocked
   };
 
   init();
