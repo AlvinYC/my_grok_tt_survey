@@ -1036,6 +1036,21 @@ tr.selected { background: #eef6ff; }
   font-size: 13px;
 }
 
+.footer-asr {
+  margin: 6px 0 0;
+}
+
+.footer-asr a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footer-asr a:hover,
+.footer-asr a:focus-visible {
+  color: var(--accent);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
