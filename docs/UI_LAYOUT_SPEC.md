@@ -687,12 +687,12 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 - 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
 - 進入點：首頁頁尾 `p.footer-asr` 內的純文字連結 `<a href="./asr/">語音辨識標記</a>`（見第 10 節）。本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
-- 資源：`asr/styles.css?v=20261231b`、`asr/app.js?v=20261231b`；解鎖後才以 `fetch("./data/clips.json?v=20261231b", { cache: "no-store" })` 讀取片段清單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231b`。
-- 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目，並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。
+- 資源：`asr/styles.css?v=20261231c`、`asr/player.js?v=20261231c`、`asr/app.js?v=20261231c`；解鎖後才以 `fetch("./data/clips.json?v=20261231c", { cache: "no-store" })` 讀取片段清單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231c`。
+- 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目（含該片 `youtube_id`），並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。目前 `20261229-05` 的 `youtube_id` 為 `PMRB9eDLV44`。
 
 ### 14.0 密碼閘門
 
-- 頁面載入時先顯示 `#gate` 密碼表單，隱藏 `#header-actions` 與 `#workspace`。未解鎖前不讀取 `clips.json`，也不載入音檔。
+- 頁面載入時先顯示 `#gate` 密碼表單，隱藏 `#header-actions` 與 `#workspace`。未解鎖前不讀取 `clips.json`，也不載入音檔。YouTube IFrame API 與 iframe 要等到影片面板第一次展開才載入。
 - 表單 `#gate-form`：標題「請輸入密碼」、密碼欄 `#gate-password`、送出鈕「進入標註」。按 Enter 或點按鈕都會送出。
 - 前端以 `crypto.subtle.digest("SHA-256")` 計算輸入的 hex，並與 `asr/app.js` 內的 SHA-256 hex 常數比對。儲存庫只保存雜湊，不保存明文。
 - 比對失敗時顯示 `#gate-error`：「密碼不正確，請再試一次。」
@@ -706,8 +706,8 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 
 | 斷點 | 版面 |
 |---|---|
-| 基礎（< 760px） | `.workspace` 單欄；`.clip-list` 與 `.progress-grid` 為 `display: none`；顯示 `.phone-step` 與 `.phone-jump`；`.shortcut-hint` 隱藏；`.nav-row` 以 `position: sticky; bottom: 0` 固定在編輯區底部 |
-| `min-width: 760px` | `.workspace` 寬 `min(1280px, calc(100% - 32px))`、雙欄 `minmax(260px, 320px) minmax(0, 1fr)`；左右欄 `max-height: calc(100dvh - 132px)` 可各自捲動；顯示片段清單、兩欄進度卡與快捷鍵提示；隱藏手機跳轉列 |
+| 基礎（< 760px） | `.workspace` 單欄；`.clip-list` 與 `.progress-grid` 為 `display: none`；顯示 `.phone-step` 與 `.phone-jump`；`.shortcut-hint` 隱藏；`.nav-row` 以 `position: sticky; bottom: 0` 固定在編輯區底部。YouTube 面板在編輯區頂端；收合時只顯示精簡標題列 `.yt-toggle`（含本則時間）。展開後 `.yt-frame` 寬 100%、`aspect-ratio: 16 / 9`、`playsinline` |
+| `min-width: 760px` | `.workspace` 寬 `min(1280px, calc(100% - 32px))`、雙欄 `minmax(260px, 320px) minmax(0, 1fr)`；左右欄 `max-height: calc(100dvh - 132px)` 可各自捲動；顯示片段清單、兩欄進度卡與快捷鍵提示；隱藏手機跳轉列。YouTube 面板位於右側編輯欄頂端；收合標題列保持精簡，展開後畫面同樣 16:9 |
 | `min-width: 1100px` | 雙欄改 `minmax(300px, 380px) minmax(0, 1fr)`；`.progress-grid` 改 4 欄 |
 
 觸控目標最小高度 `--tap: 44px`。輸入框字級 16px。
@@ -716,6 +716,7 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 
 - 每則顯示開始時間 `start_mmss`、唯讀 `draft_text`、可編輯 `text`、四種狀態（草稿／已確認／聽不清／無人聲）、選填說話者與備註。
 - 播放／重播、循環、速度 `1×`／`0.75×`／`0.5×`。
+- YouTube 區塊 `#yt-card` 預設收合。標題列 `#btn-yt-toggle` 顯示「影片」、本則 `start_mmss`–結束時間，以及「展開／收合」。展開／收合寫入 `sessionStorage` 鍵 `asr_yt_panel_expanded_v1`。第一次展開才由 `asr/player.js` 載入 YouTube IFrame Player API 並建立 iframe；之後收合只隱藏 `#yt-panel` 並暫停影片，播放器保持存活。片段 `start_sec`／`end_sec` 等於 YouTube 時間。「影片播放」或快捷鍵 `V` 會先展開面板，再跳到 `max(0, start_sec - 預捲秒數)` 並播放；預捲預設 3 秒，可用 `#preroll-sec` 調整（0–15）。「倒退 5 秒」「快轉 5 秒」移動播放頭。顯示目前影片時間；播放頭落在本則 `[start_sec, end_sec)` 時 `.yt-card` 加上 `.is-in-clip`。切換片段只 cue 到該則預捲位置，不自動播放。播放片段音檔會暫停影片，播放影片會暫停音檔。影片播到其他片段時顯示該則並可用「跳到此則」切換編輯器。播放器下方提供 `#yt-open-link`，連到 `https://www.youtube.com/watch?v=<youtube_id>&t=<秒>s`，方便在 YouTube 對照目前位置。
 - 可依狀態或「已編輯」篩選；進度卡顯示各狀態則數與已編輯則數。
 - 編輯寫入 `localStorage`，鍵名 `asr_label_v1:<video_code>:<clip_id>`。與 `clips.json` 原始值不同的片段標示「已編輯」。
 - 「無人聲」但文字非空、或「已確認」但文字空白時，編輯區顯示提示；按「匯出」會先列出問題，可前往修正或仍要匯出。
@@ -729,4 +730,4 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 
 ### 14.4 鍵盤快捷鍵
 
-在雙欄版面顯示提示。未在輸入框時：空白鍵播放／暫停；`J`／左／上為上一則；`K`／右／下為下一則。任何時候 `⌘/Ctrl+Enter` 儲存並下一則。`Escape` 關閉匯出對話框。
+在雙欄版面顯示提示。未在輸入框時：空白鍵播放／暫停片段音檔；`V` 展開影片面板並從預捲位置播放；`J`／左／上為上一則；`K`／右／下為下一則。任何時候 `⌘/Ctrl+Enter` 儲存並下一則。`Escape` 關閉匯出對話框。YouTube iframe 設 `tabindex="-1"`，避免搶走這些快捷鍵。

@@ -6,7 +6,7 @@
   <meta name="description" content="桌球影片語音辨識標註：逐段聽寫、確認狀態，並匯出 JSON。" />
   <title>語音辨識標註</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261231b" />
+  <link rel="stylesheet" href="./styles.css?v=20261231c" />
 </head>
 <body>
   <header class="site-header">
@@ -58,6 +58,38 @@
     </aside>
 
     <section class="editor-pane" aria-labelledby="editor-heading">
+      <div class="yt-card is-collapsed" id="yt-card">
+        <button type="button" class="yt-toggle" id="btn-yt-toggle" aria-expanded="false" aria-controls="yt-panel">
+          <span class="yt-toggle-label">影片</span>
+          <span class="yt-toggle-time" id="yt-toggle-time">本則 00:00</span>
+          <span class="yt-toggle-action" id="yt-toggle-action">展開</span>
+        </button>
+        <div class="yt-panel" id="yt-panel" hidden>
+          <div class="yt-frame" id="yt-frame">
+            <div id="yt-player"></div>
+          </div>
+          <div class="yt-toolbar">
+            <button type="button" class="btn btn-primary" id="btn-video-play">影片播放</button>
+            <button type="button" class="btn" id="btn-video-back">倒退 5 秒</button>
+            <button type="button" class="btn" id="btn-video-fwd">快轉 5 秒</button>
+          </div>
+          <div class="yt-meta">
+            <label class="preroll-field">
+              <span>預捲秒數</span>
+              <input type="number" id="preroll-sec" min="0" max="15" step="0.5" value="3" />
+            </label>
+            <p class="yt-time" id="yt-time">影片時間 00:00</p>
+          </div>
+          <p class="yt-range" id="yt-range">尚未進入本則片段</p>
+          <div class="yt-follow" id="yt-follow" hidden>
+            <p id="yt-follow-text">播放位置在其他片段</p>
+            <button type="button" class="btn btn-ghost" id="btn-jump-playhead">跳到此則</button>
+          </div>
+          <p class="yt-status" id="yt-status">展開後才會載入影片播放器</p>
+          <p class="yt-open"><a id="yt-open-link" href="https://www.youtube.com/watch?v=PMRB9eDLV44" target="_blank" rel="noopener noreferrer">在 YouTube 開啟目前位置</a></p>
+        </div>
+      </div>
+
       <div class="editor-head">
         <div>
           <h2 id="editor-heading">片段標註</h2>
@@ -116,7 +148,7 @@
 
       <p class="hint-line" id="validation-hint" hidden></p>
       <p class="save-line" id="save-line">編輯會自動存在此瀏覽器。</p>
-      <p class="shortcut-hint" id="shortcut-hint">快捷鍵：空白鍵播放／暫停（未在輸入時）、⌘/Ctrl+Enter 儲存並下一則、方向鍵或 J/K 上一則／下一則。</p>
+      <p class="shortcut-hint" id="shortcut-hint">快捷鍵：空白鍵播放／暫停片段音檔（未在輸入時）、V 從預捲位置播放影片、⌘/Ctrl+Enter 儲存並下一則、方向鍵或 J/K 上一則／下一則。</p>
 
       <div class="nav-row">
         <button type="button" class="btn" id="btn-prev">上一則</button>
@@ -133,6 +165,7 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261231b"></script>
+  <script src="./player.js?v=20261231c"></script>
+  <script src="./app.js?v=20261231c"></script>
 </body>
 </html>

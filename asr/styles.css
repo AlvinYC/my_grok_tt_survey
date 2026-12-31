@@ -305,6 +305,123 @@ h2 {
   font-size: 13px;
 }
 
+.yt-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px;
+  background: #f8fbfd;
+  margin-bottom: 12px;
+}
+
+.yt-toggle {
+  width: 100%;
+  min-height: var(--tap);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.yt-toggle-label { font-weight: 750; }
+.yt-toggle-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.yt-toggle-action {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.yt-panel { margin-top: 8px; }
+.yt-card.is-collapsed { padding: 4px 8px; }
+
+.yt-card.is-in-clip {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.yt-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0b1220;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.yt-frame iframe,
+#yt-player {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.yt-toolbar {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.yt-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 140px) minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+  margin-top: 10px;
+}
+
+.preroll-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.preroll-field input {
+  width: 100%;
+  min-height: var(--tap);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 16px;
+}
+
+.yt-time, .yt-range, .yt-status, .yt-follow p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.yt-range { margin-top: 8px; }
+.yt-status { margin-top: 6px; }
+.yt-open { margin: 6px 0 0; font-size: 13px; }
+.yt-open a { color: var(--accent); }
+
+.yt-card.is-in-clip .yt-range {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.yt-follow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
 .audio-card {
   border: 1px solid var(--line);
   border-radius: 14px;

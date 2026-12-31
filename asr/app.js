@@ -1,10 +1,11 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20261231b";
+  var CACHE_V = "20261231c";
   var STORAGE_PREFIX = "asr_label_v1:";
   var PREFS_KEY = "asr_label_prefs_v1";
   var UNLOCK_KEY = "asr_label_unlocked_v1";
+  var YT_PANEL_KEY = "asr_yt_panel_expanded_v1";
   var PASSWORD_HASH = "5cd38f85f66bc64702320d8cb9cb702914e210fc4756e158660976cc9df664c0";
   var STATUSES = [
     { id: "draft", label: "草稿" },
@@ -35,6 +36,22 @@
     clipIdLine: document.getElementById("clip-id-line"),
     editedBadge: document.getElementById("edited-badge"),
     clipMeta: document.getElementById("clip-meta"),
+    ytCard: document.getElementById("yt-card"),
+    ytToggle: document.getElementById("btn-yt-toggle"),
+    ytToggleTime: document.getElementById("yt-toggle-time"),
+    ytToggleAction: document.getElementById("yt-toggle-action"),
+    ytPanel: document.getElementById("yt-panel"),
+    videoPlayBtn: document.getElementById("btn-video-play"),
+    videoBackBtn: document.getElementById("btn-video-back"),
+    videoFwdBtn: document.getElementById("btn-video-fwd"),
+    prerollInput: document.getElementById("preroll-sec"),
+    ytTime: document.getElementById("yt-time"),
+    ytRange: document.getElementById("yt-range"),
+    ytFollow: document.getElementById("yt-follow"),
+    ytFollowText: document.getElementById("yt-follow-text"),
+    jumpPlayheadBtn: document.getElementById("btn-jump-playhead"),
+    ytStatus: document.getElementById("yt-status"),
+    ytOpenLink: document.getElementById("yt-open-link"),
     audio: document.getElementById("clip-audio"),
     playBtn: document.getElementById("btn-play"),
     replayBtn: document.getElementById("btn-replay"),
@@ -62,7 +79,13 @@
     clipId: "",
     loop: false,
     rate: 1,
-    labels: {}
+    preroll: 3,
+    labels: {},
+    ytMountedId: "",
+    ytMountingId: "",
+    lastCuedClipId: "",
+    playheadClipId: "",
+    ytExpanded: false
   };
 
   function storageKey(videoCode, clipId) {
@@ -89,6 +112,8 @@
     state.filter = prefs.filter || "all";
     state.videoCode = prefs.videoCode || "";
     state.clipId = prefs.clipId || "";
+    var preroll = Number(prefs.preroll);
+    state.preroll = isFinite(preroll) ? Math.min(15, Math.max(0, preroll)) : 3;
   }
 
   function savePrefs() {
@@ -97,7 +122,8 @@
       rate: state.rate,
       filter: state.filter,
       videoCode: state.videoCode,
-      clipId: state.clipId
+      clipId: state.clipId,
+      preroll: state.preroll
     });
   }
 
@@ -400,6 +426,173 @@
     els.audioStatus.textContent = "已載入 " + clip.start_mmss + " 的音檔";
   }
 
+  function currentVideoMeta() {
+    return videos().find(function (video) {
+      return video.video_code === state.videoCode;
+    }) || null;
+  }
+
+  function formatVideoTime(sec) {
+    var total = Math.max(0, Math.floor(sec || 0));
+    var mm = String(Math.floor(total / 60)).padStart(2, "0");
+    var ss = String(total % 60).padStart(2, "0");
+    return mm + ":" + ss;
+  }
+
+  function prerollStart(clip) {
+    return Math.max(0, (clip && clip.start_sec ? clip.start_sec : 0) - state.preroll);
+  }
+
+  function clipAtTime(sec) {
+    var list = clipsForVideo();
+    for (var i = 0; i < list.length; i += 1) {
+      var clip = list[i];
+      if (sec >= clip.start_sec && sec < clip.end_sec) return clip;
+    }
+    return null;
+  }
+
+  function pauseVideo() {
+    if (window.AsrYtPlayer) window.AsrYtPlayer.pause();
+  }
+
+  function cueCurrentClip() {
+    var clip = currentClip();
+    if (!clip || !window.AsrYtPlayer || !window.AsrYtPlayer.isReady()) return;
+    window.AsrYtPlayer.cueTo(prerollStart(clip));
+    state.lastCuedClipId = clip.id;
+  }
+
+  function readYtPanelExpanded() {
+    try {
+      return sessionStorage.getItem(YT_PANEL_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function saveYtPanelExpanded(expanded) {
+    try {
+      sessionStorage.setItem(YT_PANEL_KEY, expanded ? "1" : "0");
+    } catch (err) {
+      /* sessionStorage may be unavailable. */
+    }
+  }
+
+  function updateYtToggleLabel() {
+    var clip = currentClip();
+    var start = clip ? clip.start_mmss : "00:00";
+    var end = clip ? formatVideoTime(clip.end_sec) : "00:00";
+    els.ytToggleTime.textContent = "本則 " + start + "–" + end;
+    els.ytToggleAction.textContent = state.ytExpanded ? "收合" : "展開";
+    els.ytToggle.setAttribute("aria-expanded", state.ytExpanded ? "true" : "false");
+    els.ytCard.classList.toggle("is-collapsed", !state.ytExpanded);
+    els.ytPanel.hidden = !state.ytExpanded;
+  }
+
+  function setYtPanelExpanded(expanded, persist) {
+    state.ytExpanded = !!expanded;
+    if (!state.ytExpanded) pauseVideo();
+    updateYtToggleLabel();
+    if (persist !== false) saveYtPanelExpanded(state.ytExpanded);
+    if (state.ytExpanded) {
+      ensurePlayer();
+      if (window.AsrYtPlayer && window.AsrYtPlayer.fit) {
+        window.setTimeout(function () { window.AsrYtPlayer.fit(); }, 50);
+      }
+    }
+  }
+
+  function playVideoFromPreroll() {
+    var clip = currentClip();
+    if (!clip) return;
+    els.audio.pause();
+    setYtPanelExpanded(true);
+    var start = prerollStart(clip);
+    function startPlay() {
+      if (!window.AsrYtPlayer || !window.AsrYtPlayer.isReady()) return false;
+      window.AsrYtPlayer.playFrom(start);
+      state.lastCuedClipId = clip.id;
+      return true;
+    }
+    if (startPlay()) return;
+    var tries = 0;
+    var timer = window.setInterval(function () {
+      tries += 1;
+      if (startPlay() || tries > 80) window.clearInterval(timer);
+    }, 100);
+  }
+
+  function updatePlayheadUi(sec, playing) {
+    var clip = currentClip();
+    var time = typeof sec === "number" ? sec : (window.AsrYtPlayer ? window.AsrYtPlayer.getTime() : 0);
+    els.ytTime.textContent = "影片時間 " + formatVideoTime(time);
+    var inRange = !!(clip && time >= clip.start_sec && time < clip.end_sec);
+    els.ytCard.classList.toggle("is-in-clip", inRange);
+    if (!clip) {
+      els.ytRange.textContent = "尚未選取片段";
+    } else if (inRange) {
+      els.ytRange.textContent = "播放頭在本則片段內（" + formatVideoTime(clip.start_sec) + "–" + formatVideoTime(clip.end_sec) + "）";
+    } else {
+      els.ytRange.textContent = "尚未進入本則片段（" + formatVideoTime(clip.start_sec) + "–" + formatVideoTime(clip.end_sec) + "）";
+    }
+    var meta = currentVideoMeta();
+    if (meta && meta.youtube_id && els.ytOpenLink) {
+      els.ytOpenLink.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(meta.youtube_id) + "&t=" + Math.floor(time) + "s";
+    }
+    var atClip = clipAtTime(time);
+    state.playheadClipId = atClip ? atClip.id : "";
+    if (playing && atClip && clip && atClip.id !== clip.id) {
+      els.ytFollow.hidden = false;
+      els.ytFollowText.textContent = "播放位置在 " + atClip.id + "（" + atClip.start_mmss + "）";
+    } else {
+      els.ytFollow.hidden = true;
+    }
+  }
+
+  function ensurePlayer() {
+    updateYtToggleLabel();
+    if (!state.ytExpanded) return;
+    var meta = currentVideoMeta();
+    var youtubeId = meta && meta.youtube_id ? String(meta.youtube_id) : "";
+    els.prerollInput.value = String(state.preroll);
+    if (!youtubeId) {
+      els.ytStatus.textContent = "這部影片沒有 YouTube ID，無法顯示畫面。";
+      return;
+    }
+    if (!window.AsrYtPlayer) {
+      els.ytStatus.textContent = "播放器程式尚未載入。";
+      return;
+    }
+    if (state.ytMountedId === youtubeId && window.AsrYtPlayer.isReady()) {
+      if (state.lastCuedClipId !== state.clipId) cueCurrentClip();
+      return;
+    }
+    if (state.ytMountingId === youtubeId) return;
+    state.ytMountingId = youtubeId;
+    els.ytStatus.textContent = "正在載入 YouTube 播放器…";
+    window.AsrYtPlayer.onTime(updatePlayheadUi);
+    window.AsrYtPlayer.onState(function (playerState, errorCode) {
+      if (playerState === -2) {
+        els.ytStatus.textContent = "YouTube 播放器發生錯誤（" + errorCode + "）。可用下方連結在 YouTube 開啟。";
+        return;
+      }
+      if (playerState === 1) els.audio.pause();
+      updatePlayheadUi(window.AsrYtPlayer.getTime(), playerState === 1);
+    });
+    window.AsrYtPlayer.mount(youtubeId, "yt-player").then(function () {
+      state.ytMountedId = youtubeId;
+      state.ytMountingId = "";
+      els.ytStatus.textContent = "影片已就緒，可按「影片播放」查看前後畫面。";
+      cueCurrentClip();
+      if (window.AsrYtPlayer.fit) window.AsrYtPlayer.fit();
+      updatePlayheadUi(window.AsrYtPlayer.getTime(), false);
+    }).catch(function () {
+      state.ytMountingId = "";
+      els.ytStatus.textContent = "YouTube 播放器載入失敗。";
+    });
+  }
+
   function render() {
     var videoList = videos();
     els.videoPicker.hidden = videoList.length <= 1;
@@ -408,6 +601,8 @@
     renderProgress();
     renderClipList();
     renderEditor();
+    updateYtToggleLabel();
+    if (state.ytExpanded || state.ytMountedId) ensurePlayer();
     savePrefs();
   }
 
@@ -455,6 +650,7 @@
   function togglePlay() {
     if (!els.audio.src) return;
     if (els.audio.paused) {
+      pauseVideo();
       els.audio.playbackRate = state.rate;
       var playPromise = els.audio.play();
       if (playPromise && playPromise.catch) {
@@ -468,6 +664,7 @@
   }
 
   function replay() {
+    pauseVideo();
     els.audio.currentTime = 0;
     els.audio.playbackRate = state.rate;
     var playPromise = els.audio.play();
@@ -621,6 +818,26 @@
     els.exportBtn.addEventListener("click", startExport);
     els.playBtn.addEventListener("click", togglePlay);
     els.replayBtn.addEventListener("click", replay);
+    els.ytToggle.addEventListener("click", function () {
+      setYtPanelExpanded(!state.ytExpanded);
+    });
+    els.videoPlayBtn.addEventListener("click", playVideoFromPreroll);
+    els.videoBackBtn.addEventListener("click", function () {
+      if (window.AsrYtPlayer) window.AsrYtPlayer.seekBy(-5);
+    });
+    els.videoFwdBtn.addEventListener("click", function () {
+      if (window.AsrYtPlayer) window.AsrYtPlayer.seekBy(5);
+    });
+    els.prerollInput.addEventListener("change", function () {
+      var value = Number(els.prerollInput.value);
+      state.preroll = isFinite(value) ? Math.min(15, Math.max(0, value)) : 3;
+      els.prerollInput.value = String(state.preroll);
+      savePrefs();
+      cueCurrentClip();
+    });
+    els.jumpPlayheadBtn.addEventListener("click", function () {
+      if (state.playheadClipId) selectClip(state.playheadClipId, true);
+    });
     els.loopBtn.addEventListener("click", function () {
       state.loop = !state.loop;
       els.audio.loop = state.loop;
@@ -689,6 +906,9 @@
       if (event.key === " " || event.code === "Space") {
         event.preventDefault();
         togglePlay();
+      } else if (event.key === "v" || event.key === "V") {
+        event.preventDefault();
+        playVideoFromPreroll();
       } else if (event.key === "ArrowLeft" || event.key === "ArrowUp" || event.key === "j" || event.key === "J") {
         event.preventDefault();
         moveClip(-1);
@@ -799,6 +1019,8 @@
       state.clipId = available[0] ? available[0].id : "";
     }
     els.workspace.hidden = false;
+    state.ytExpanded = readYtPanelExpanded();
+    updateYtToggleLabel();
     render();
   }
 
