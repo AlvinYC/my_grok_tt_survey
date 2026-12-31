@@ -24,6 +24,7 @@
 11. 設計系統（Design Tokens）
 12. 資料契約（Data Contracts）
 13. 附錄：記分板寬度演進（PR #6、#7）
+14. 語音辨識標註頁（`asr/`）
 
 ---
 
@@ -43,6 +44,9 @@
 | `scripts/classify_fhbh_v4.py` | V4.1 四角落通用物理正反手分類 CLI |
 | `scripts/track_ball_trajectories.py` | 通用軌跡擷取 CLI（產生軌跡 JSON） |
 | `favicon.svg`、`.nojekyll`、`README.md` | 圖示、停用 Jekyll、說明文件 |
+| `asr/index.html`、`asr/styles.css`、`asr/app.js` | 語音辨識標註頁（獨立於首頁與分析頁；詳見第 14 節） |
+| `asr/data/clips.json` | 標註片段清單（目前 1 部影片、53 則） |
+| `asr/data/audio/<video_code>/*.mp3` | 各片段音檔（目前 `asr/data/audio/20261229-05/` 共 53 個） |
 
 載入順序：`styles.css` → `trajectory.js` → `app.js`（`trajectory.js` 必須先於 `app.js`）。
 
@@ -674,3 +678,43 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 | PR #2 初版 | `min-width: 196px; max-width: min(268px, 100% - 20px)`；發球點用 `hidden` 屬性 | 換發球時發球點出現／消失會改變寬度 |
 | PR #6 | 桌機固定 `228px`、手機固定 `196px`；發球點改保留槽位並以 `visibility` 切換；列改 grid；數字欄 tabular-nums | 寬度穩定，但固定寬度不會隨隊名長短調整 |
 | PR #7（現行） | `width: max-content`，上限桌機 `100% - 20px`、手機 `100% - 16px`；標題 `width: 0; min-width: 100%`；隊名欄 `minmax(0, max-content)` | 寬度依兩隊中較長隊名自動決定，同時保留零抖動 |
+
+---
+
+## 14. 語音辨識標註頁（`asr/`）
+
+- 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
+- 進入點：首頁另由其他維護者加上連到 `./asr/` 的按鈕；本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
+- 資源：`asr/styles.css?v=20261231a`、`asr/app.js?v=20261231a`；`asr/data/clips.json?v=20261231a` 以 `fetch(..., { cache: "no-store" })` 讀取。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231a`。
+- 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目，並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。
+
+### 14.1 版面與斷點
+
+iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844）為單欄逐步標註：上方片段摘要／篩選／跳到片段，下方編輯區。`min-width: 760px` 起改為雙欄：左 `#clip-list` 片段清單、右編輯區。此雙欄適用 iPad 直向（約 820×1180）、iPad 橫向（約 1180×820）與 Mac 桌機（約 1440×900）。
+
+| 斷點 | 版面 |
+|---|---|
+| 基礎（< 760px） | `.workspace` 單欄；`.clip-list` 與 `.progress-grid` 為 `display: none`；顯示 `.phone-step` 與 `.phone-jump`；`.shortcut-hint` 隱藏；`.nav-row` 以 `position: sticky; bottom: 0` 固定在編輯區底部 |
+| `min-width: 760px` | `.workspace` 寬 `min(1280px, calc(100% - 32px))`、雙欄 `minmax(260px, 320px) minmax(0, 1fr)`；左右欄 `max-height: calc(100dvh - 132px)` 可各自捲動；顯示片段清單、兩欄進度卡與快捷鍵提示；隱藏手機跳轉列 |
+| `min-width: 1100px` | 雙欄改 `minmax(300px, 380px) minmax(0, 1fr)`；`.progress-grid` 改 4 欄 |
+
+觸控目標最小高度 `--tap: 44px`。輸入框字級 16px。
+
+### 14.2 標註操作
+
+- 每則顯示開始時間 `start_mmss`、唯讀 `draft_text`、可編輯 `text`、四種狀態（草稿／已確認／聽不清／無人聲）、選填說話者與備註。
+- 播放／重播、循環、速度 `1×`／`0.75×`／`0.5×`。
+- 可依狀態或「已編輯」篩選；進度卡顯示各狀態則數與已編輯則數。
+- 編輯寫入 `localStorage`，鍵名 `asr_label_v1:<video_code>:<clip_id>`。與 `clips.json` 原始值不同的片段標示「已編輯」。
+- 「無人聲」但文字非空、或「已確認」但文字空白時，編輯區顯示提示；按「匯出」會先列出問題，可前往修正或仍要匯出。
+
+### 14.3 匯出
+
+- 按鈕 `#btn-export` 文字「匯出」。
+- 檔名 `asr_labels_<video_code>_<YYYYMMDD-HHMM>.json`。
+- 內容：`{ schema_version: 1, exported_at, clips: [{ id, video_code, text, status, speaker, notes, edited }] }`，`exported_at` 為含時區偏移的 ISO 時間。匯出目前影片的全部片段。
+- 下載流程：以 Blob 建立檔案。iPhone／iPad（含 iPadOS 桌面 UA）優先使用 Web Share API 分享 `File`；其餘瀏覽器使用 `<a download>`。若仍無法下載，改顯示 JSON 供複製。
+
+### 14.4 鍵盤快捷鍵
+
+在雙欄版面顯示提示。未在輸入框時：空白鍵播放／暫停；`J`／左／上為上一則；`K`／右／下為下一則。任何時候 `⌘/Ctrl+Enter` 儲存並下一則。`Escape` 關閉匯出對話框。

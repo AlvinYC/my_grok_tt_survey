@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="桌球影片語音辨識標註：逐段聽寫、確認狀態，並匯出 JSON。" />
+  <title>語音辨識標註</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css?v=20261231a" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <p class="eyebrow">桌球單場深度分析</p>
+        <h1>語音辨識標註</h1>
+        <p class="meta-line" id="page-meta">正在讀取片段清單…</p>
+      </div>
+      <div class="header-actions">
+        <label class="video-picker" id="video-picker" hidden>
+          <span>選擇影片</span>
+          <select id="video-select" aria-label="選擇影片"></select>
+        </label>
+        <button type="button" class="btn btn-primary" id="btn-export">匯出</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="error-banner" id="error-banner" hidden></div>
+
+  <main class="workspace" id="workspace" hidden>
+    <aside class="clip-pane" aria-labelledby="clip-list-heading">
+      <div class="pane-head">
+        <h2 id="clip-list-heading">片段清單</h2>
+        <p class="count-line" id="progress-summary">草稿 0 · 已確認 0 · 聽不清 0 · 無人聲 0</p>
+      </div>
+      <div class="progress-grid" id="progress-grid" aria-live="polite"></div>
+      <div class="filter-row" id="status-filters" role="group" aria-label="依狀態篩選"></div>
+      <p class="phone-step" id="phone-step">第 1 / 53 則</p>
+      <label class="phone-jump">
+        <span>跳到片段</span>
+        <select id="clip-jump" aria-label="跳到片段"></select>
+      </label>
+      <div class="clip-list" id="clip-list" role="listbox" aria-label="片段清單"></div>
+    </aside>
+
+    <section class="editor-pane" aria-labelledby="editor-heading">
+      <div class="editor-head">
+        <div>
+          <h2 id="editor-heading">片段標註</h2>
+          <p class="clip-id-line" id="clip-id-line">—</p>
+        </div>
+        <p class="edited-badge" id="edited-badge" hidden>已編輯</p>
+      </div>
+
+      <div class="meta-chips" id="clip-meta"></div>
+
+      <div class="audio-card">
+        <audio id="clip-audio" preload="auto" playsinline></audio>
+        <div class="audio-main">
+          <button type="button" class="btn btn-primary audio-play" id="btn-play">播放</button>
+          <button type="button" class="btn" id="btn-replay">重播</button>
+        </div>
+        <div class="audio-opts">
+          <button type="button" class="btn btn-ghost" id="btn-loop" aria-pressed="false">循環：關</button>
+          <div class="speed-group" role="group" aria-label="播放速度">
+            <button type="button" class="btn btn-ghost speed-btn is-active" data-rate="1">1×</button>
+            <button type="button" class="btn btn-ghost speed-btn" data-rate="0.75">0.75×</button>
+            <button type="button" class="btn btn-ghost speed-btn" data-rate="0.5">0.5×</button>
+          </div>
+        </div>
+        <p class="audio-status" id="audio-status">尚未播放</p>
+      </div>
+
+      <div class="draft-block">
+        <div class="field-head">
+          <span>機器原稿（唯讀）</span>
+          <button type="button" class="btn btn-ghost btn-small" id="btn-use-draft">帶入原稿</button>
+        </div>
+        <p class="draft-text" id="draft-text">—</p>
+      </div>
+
+      <label class="field">
+        <span>標註文字</span>
+        <textarea id="field-text" rows="4" placeholder="聽寫內容；聽不清的字請用？標示"></textarea>
+      </label>
+
+      <fieldset class="status-fieldset">
+        <legend>狀態</legend>
+        <div class="status-grid" id="status-grid" role="radiogroup" aria-label="標註狀態"></div>
+      </fieldset>
+
+      <div class="optional-grid">
+        <label class="field">
+          <span>說話者（選填）</span>
+          <input type="text" id="field-speaker" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>備註（選填）</span>
+          <input type="text" id="field-notes" autocomplete="off" />
+        </label>
+      </div>
+
+      <p class="hint-line" id="validation-hint" hidden></p>
+      <p class="save-line" id="save-line">編輯會自動存在此瀏覽器。</p>
+      <p class="shortcut-hint" id="shortcut-hint">快捷鍵：空白鍵播放／暫停（未在輸入時）、⌘/Ctrl+Enter 儲存並下一則、方向鍵或 J/K 上一則／下一則。</p>
+
+      <div class="nav-row">
+        <button type="button" class="btn" id="btn-prev">上一則</button>
+        <button type="button" class="btn btn-primary" id="btn-next">下一則</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="export-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+      <h2 id="export-modal-title">匯出標註</h2>
+      <div id="export-modal-body"></div>
+      <div class="modal-actions" id="export-modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=20261231a"></script>
+</body>
+</html>
