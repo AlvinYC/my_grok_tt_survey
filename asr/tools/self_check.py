@@ -17,7 +17,7 @@ CLIP_ID = "20261229-05_0001"
 BOX_ID = "20261229-05_0001_s01"
 
 
-def write_export(path: Path, text: str, action: str, state: str) -> None:
+def write_export(path: Path, text: str, action: str, state: str, schema: int = 3, speaker: str = "") -> None:
     start, end = 1.16, 2.16
     abs_start, abs_end = 1.50, 2.50
     segments = []
@@ -32,6 +32,7 @@ def write_export(path: Path, text: str, action: str, state: str) -> None:
                 "abs_end": abs_end,
                 "draft_text": "那你們上課吧",
                 "text": text,
+                "speaker": speaker,
                 "state": "in_dataset",
                 "action": "remove",
             }
@@ -47,6 +48,7 @@ def write_export(path: Path, text: str, action: str, state: str) -> None:
                 "abs_end": abs_end,
                 "draft_text": "那你們上課吧",
                 "text": text,
+                "speaker": speaker,
                 "state": state,
                 "action": action,
             }
@@ -54,7 +56,7 @@ def write_export(path: Path, text: str, action: str, state: str) -> None:
     path.write_text(
         json.dumps(
             {
-                "schema_version": 3,
+                "schema_version": schema,
                 "exported_at": "2026-12-31T05:15:00+08:00",
                 "clips": [{"id": CLIP_ID, "video_code": "20261229-05", "segments": segments}],
             },
@@ -118,8 +120,27 @@ def main() -> int:
         assert_true(plan["clips"][CLIP_ID] == 4, "dry-run should use the latest revision")
         assert_true(plan["items"][0]["box_id"] == BOX_ID, "dry-run box id mismatch")
         assert_true(plan["items"][0]["split"] in {"train", "validation"}, "split missing")
+        assert_true(rev1["boxes"][0].get("speaker", "") == "", "v3 import should store empty speaker")
 
-        print("self-check passed: add r001, update r002, remove r003, re-import no-op, flags updated, dry-run plan ok")
+        speaker_add = Path(tmp) / "export_speaker_add.json"
+        speaker_change = Path(tmp) / "export_speaker_change.json"
+        write_export(speaker_add, "那你們上課吧", "update", "ready", schema=4, speaker="Jeff")
+        write_export(speaker_change, "那你們上課吧", "update", "ready", schema=4, speaker="Alvin")
+        fifth = import_export(speaker_add, asr_root)
+        assert_true(fifth["written"][0]["revision"] == 5, "speaker add should write r005")
+        rev5 = latest_revision(asr_root / "dataset", "20261229-05", CLIP_ID)
+        assert_true(rev5["boxes"][0]["speaker"] == "Jeff", "r005 speaker mismatch")
+        sixth = import_export(speaker_change, asr_root)
+        assert_true(sixth["written"][0]["revision"] == 6, "speaker change should write r006")
+        clips_doc = load_json(asr_root / "data" / "clips.json")
+        clip = next(item for item in clips_doc["clips"] if item["id"] == CLIP_ID)
+        seg = next(item for item in clip["segments"] if item["id"] == BOX_ID)
+        assert_true(seg.get("dataset_speaker") == "Alvin", "dataset_speaker should follow latest revision")
+        plan = collect_plan(asr_root, "20261229-05", seed=0, val_ratio=0.1)
+        assert_true(plan["items"][0]["speaker"] == "Alvin", "dry-run speaker mismatch")
+        assert_true(plan["counts"]["speakers"].get("Alvin") == 1, "speaker counts missing")
+
+        print("self-check passed: add r001, update r002, remove r003, re-import no-op, flags updated, dry-run plan ok, v3 compatible, speaker revisions ok")
         return 0
 
 

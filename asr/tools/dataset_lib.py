@@ -72,6 +72,7 @@ def box_key(box: dict) -> tuple:
         round(float(box.get("end") or 0), 3),
         (box.get("text") or "").strip(),
         box.get("draft_text") or "",
+        box.get("speaker") or "",
     )
 
 
@@ -94,6 +95,7 @@ def intended_boxes(clip_export: dict) -> list[dict]:
                 "abs_end": float(seg.get("abs_end") or 0),
                 "text": (seg.get("text") or "").strip(),
                 "draft_text": seg.get("draft_text") or "",
+                "speaker": (seg.get("speaker") or "").strip(),
             }
         )
     boxes.sort(key=lambda item: (item["start"], item["id"]))
@@ -131,14 +133,19 @@ def apply_flags(clips_doc: dict, dataset_root: Path) -> int:
         known = {seg.get("id") for seg in segments}
         for seg in segments:
             box = boxes.get(seg.get("id"))
-            before = (seg.get("in_dataset"), seg.get("dataset_text"))
+            before = (seg.get("in_dataset"), seg.get("dataset_text"), seg.get("dataset_speaker"))
             if box:
                 seg["in_dataset"] = True
                 seg["dataset_text"] = box.get("text") or ""
+                if box.get("speaker"):
+                    seg["dataset_speaker"] = box.get("speaker")
+                else:
+                    seg.pop("dataset_speaker", None)
             else:
                 seg.pop("in_dataset", None)
                 seg.pop("dataset_text", None)
-            after = (seg.get("in_dataset"), seg.get("dataset_text"))
+                seg.pop("dataset_speaker", None)
+            after = (seg.get("in_dataset"), seg.get("dataset_text"), seg.get("dataset_speaker"))
             if before != after:
                 changed += 1
         for box_id, box in boxes.items():
@@ -153,6 +160,7 @@ def apply_flags(clips_doc: dict, dataset_root: Path) -> int:
                     "draft_text": box.get("draft_text") or "",
                     "in_dataset": True,
                     "dataset_text": box.get("text") or "",
+                    "dataset_speaker": box.get("speaker") or "",
                 }
             )
             changed += 1

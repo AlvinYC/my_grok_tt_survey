@@ -687,8 +687,8 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 - 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
 - 進入點：首頁頁尾 `p.footer-asr` 內的純文字連結 `<a href="./asr/">語音辨識標記</a>`（見第 10 節）。本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
-- 資源：`asr/styles.css?v=20261231g`、`asr/player.js?v=20261231g`、`asr/waveform.js?v=20261231g`、`asr/app.js?v=20261231g`；解鎖後才以 `fetch("./data/clips.json?v=20261231g", { cache: "no-store" })` 讀取片段清單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231g`。
-- `clips.json` 目前為 `schema_version: 2`。每則可有 `segments: [{ id, start, end, source, draft_text, avg_logprob, no_speech_prob, in_dataset, dataset_text }]`，`start`／`end` 是相對該則音檔起點的秒數。`in_dataset: true` 表示該音框已在訓練資料集；目前資料尚未設定此欄。
+- 資源：`asr/styles.css?v=20261231h`、`asr/player.js?v=20261231h`、`asr/waveform.js?v=20261231h`、`asr/app.js?v=20261231h`；解鎖後才以 `fetch("./data/clips.json?v=20261231h", { cache: "no-store" })` 與 `fetch("./data/speakers.json?v=20261231h", { cache: "no-store" })` 讀取片段清單與說話者名單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231h`。
+- `clips.json` 目前為 `schema_version: 2`。每則可有 `segments: [{ id, start, end, source, draft_text, avg_logprob, no_speech_prob, in_dataset, dataset_text, dataset_speaker }]`，`start`／`end` 是相對該則音檔起點的秒數。`in_dataset: true` 表示該音框已在訓練資料集；目前資料尚未設定此欄。`asr/data/speakers.json` 提供 47 人名單、別名、各影片球員，以及特殊值「未知」「多人」。`20261229-05` 的球員為 Jeff、Alvin、秋瑋、Cano。
 - 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目（含該片 `youtube_id`），並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。目前 `20261229-05` 的 `youtube_id` 為 `PMRB9eDLV44`。
 
 ### 14.0 密碼閘門
@@ -698,7 +698,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 - 前端以 `crypto.subtle.digest("SHA-256")` 計算輸入的 hex，並與 `asr/app.js` 內的 SHA-256 hex 常數比對。儲存庫只保存雜湊，不保存明文。
 - 比對失敗時顯示 `#gate-error`：「密碼不正確，請再試一次。」
 - 成功後把解鎖旗標寫入 `sessionStorage`，鍵名 `asr_label_unlocked_v1`，值為 `1`。同一瀏覽階段重新整理不必再輸入。關閉分頁或瀏覽器後需重新輸入。
-- 標註寫入 `localStorage` 鍵 `asr_label_v3:<video_code>:<clip_id>`。若只有舊鍵 `asr_label_v2:...` 或 `asr_label_v1:...`，載入時會遷移到 v3，不刪除舊資料。v2 音框若曾為 `confirmed`，遷移後成為待加入；其餘成為忽略，並保留文字修改。密碼閘門不會清除這些資料。
+- 標註寫入 `localStorage` 鍵 `asr_label_v4:<video_code>:<clip_id>`。若只有舊鍵 `asr_label_v3:...`、`asr_label_v2:...` 或 `asr_label_v1:...`，載入時會遷移到 v4，不刪除舊資料。v2 音框若曾為 `confirmed`，遷移後成為待加入；其餘成為忽略，並保留文字修改。舊資料沒有音框說話者時，該欄留空。密碼閘門不會清除這些資料。
 - 閘門卡片 `.gate` 寬 `min(420px, calc(100% - 24px))`，iPhone、iPad、Mac 共用同一表單。
 
 ### 14.1 版面與斷點
@@ -715,23 +715,23 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 
 ### 14.2 標註操作
 
-- 本頁目標是標出關鍵語音（例如人名「阿強」、精彩喊聲），不是全文轉寫。每個音框只有三種狀態：忽略（預設，波形上方無圖示）、已在資料集（`clips.json` 的 `in_dataset: true`，波形上方綠色資料庫圖示）、待加入（使用者按「確認加入資料集」且文字非空白，波形上方藍色＋圖示）。已在資料集的音框若改文字或範圍，會變成待加入（匯出 `action: update`）。「移出資料集」會在波形上方顯示刪除線標記，直到匯出。
-- 清單每一列顯示已在資料集與待加入的音框數量圖示；沒有這類音框時不顯示。列尾是播放／暫停鈕，同一時間只播一段音檔；若播的是目前這則，會與編輯區播放狀態同步。
-- 波形上的 ASR 音框畫成黃色區塊，手動音框畫成藍色區塊。音框文字顯示在波形下方對齊該框，過窄時截斷，點一下或 hover 可看全文。拖曳空白處產生待新增區間，按「新增音框」才寫入手動音框，id 使用下一個尚未使用的 `<clip>_mNN`。ASR 與手動音框都可拖邊緣調整；「刪除音框」刪除目前選取的音框。波形上方有圖例：無圖示＝忽略；資料庫＝已在資料集；＋＝待加入；刪除線＝待移出。
-- 波形下方每個音框各有一個標註卡：唯讀 ASR 原稿、「帶入原稿」、可編輯文字、「確認加入資料集」、「改回忽略」，以及已在資料集時的「移出資料集」。點波形音框會聚焦對應卡片，點卡片也會選取該音框。
+- 本頁目標是標出關鍵語音（例如人名「阿強」、精彩喊聲），不是全文轉寫。每個音框只有三種狀態：忽略（預設，波形上方無圖示）、已在資料集（`clips.json` 的 `in_dataset: true`，波形上方綠色資料庫圖示）、待加入（使用者按「確認加入資料集」且文字非空白，波形上方藍色＋圖示）。已在資料集的音框若改文字、範圍或說話者，會變成待加入（匯出 `action: update`）。「移出資料集」會在波形上方顯示刪除線標記，直到匯出。
+- 清單每一列顯示已在資料集與待加入的音框數量圖示；沒有這類音框時不顯示。若該則已標說話者，預覽文字後會加上精簡名字。列尾是播放／暫停鈕，同一時間只播一段音檔；若播的是目前這則，會與編輯區播放狀態同步。
+- 波形上的 ASR 音框畫成黃色區塊，手動音框畫成藍色區塊。音框文字顯示在波形下方對齊該框，說話者以小名牌顯示在文字下方，過窄時截斷，點一下或 hover 可看全文。拖曳空白處產生待新增區間，按「新增音框」才寫入手動音框，id 使用下一個尚未使用的 `<clip>_mNN`。ASR 與手動音框都可拖邊緣調整；「刪除音框」刪除目前選取的音框。波形上方有圖例：無圖示＝忽略；資料庫＝已在資料集；＋＝待加入；刪除線＝待移出。
+- 波形下方每個音框各有一個標註卡：唯讀 ASR 原稿、「帶入原稿」、可編輯文字、說話者選擇、「確認加入資料集」、「改回忽略」，以及已在資料集時的「移出資料集」。說話者選擇先顯示本片球員快捷鈕，再開啟可搜尋的全部名單；別名會對到正式名字，也可選「未知」「多人」，或新增名單沒有的名字。上次使用的說話者可一鍵沿用。待加入音框可以不填說話者。點波形音框會聚焦對應卡片，點卡片也會選取該音框。
 - schema v1 的整則 `text` 不會丟棄，會顯示在「舊版整則標註」，可用「移到目前音框」寫入目前音框。例如 `20261229-05_0025` 的「阿強好球」目前沒有 ASR 音框，仍會顯示這段舊文字。
 - 選填說話者與備註仍在整則層級。
 - 播放／重播、循環、速度 `1×`／`0.75×`／`0.5×`。主要播放介面是 `#wave-canvas` 波形：`asr/waveform.js` 用 Web Audio API 解碼目前 mp3 並在前端計算峰值，畫布高 120px、全寬，下方時間尺以秒標示。播放時以 `requestAnimationFrame` 移動紅色播放頭，並顯示目前秒數。有選取音框或待新增區間時，「播放」只播該範圍，到終點停止；循環開啟則重播該範圍。無選取時播放整段。波形 `touch-action: none`，選取時不捲動頁面。
 - YouTube 區塊 `#yt-card` 預設收合。標題列 `#btn-yt-toggle` 顯示「影片」、本則 `start_mmss`–結束時間，以及「展開／收合」。展開／收合寫入 `sessionStorage` 鍵 `asr_yt_panel_expanded_v1`。第一次展開才由 `asr/player.js` 載入 YouTube IFrame Player API 並建立 iframe；之後收合只隱藏 `#yt-panel` 並暫停影片，播放器保持存活。片段 `start_sec`／`end_sec` 等於 YouTube 時間。「影片播放」或快捷鍵 `V` 會先展開面板，再跳到預捲位置並播放。無選取時預捲起點為 `max(0, start_sec - 預捲秒數)`；有波形選取時改為 `max(0, start_sec + 選取起點 - 預捲秒數)`。預捲預設 3 秒，可用 `#preroll-sec` 調整（0–15）。「倒退 5 秒」「快轉 5 秒」移動播放頭。顯示目前影片時間；播放頭落在本則 `[start_sec, end_sec)` 時 `.yt-card` 加上 `.is-in-clip`。切換片段只 cue 到該則預捲位置，不自動播放。影片面板展開時，選取或拖曳音框會把 YouTube cue 到 `clip.start_sec + 音框 start - 預捲秒數`；影片若正在播放則跳轉後繼續播，否則只定位不自動播放。播放片段音檔會暫停影片，播放影片會暫停音檔。影片播到其他片段時顯示該則並可用「跳到此則」切換編輯器。播放器下方提供 `#yt-open-link`，連到 `https://www.youtube.com/watch?v=<youtube_id>&t=<秒>s`，方便在 YouTube 對照目前位置。
 - 篩選為「全部」「有待加入」「已在資料集」。進度摘要顯示待加入與已在資料集的音框數。
-- 編輯寫入 `localStorage`，鍵名 `asr_label_v3:<video_code>:<clip_id>`。
-- 待加入但文字空白時，編輯區顯示提示；按「匯出」會先顯示數量摘要，若有問題可前往修正或仍要匯出。
+- 編輯寫入 `localStorage`，鍵名 `asr_label_v4:<video_code>:<clip_id>`。新名字另存在 `asr_new_speakers_v1`，上次說話者存在 `asr_last_speaker_v1`。
+- 待加入但文字空白時，編輯區顯示提示；按「匯出」會先顯示數量摘要，並提示有多少待加入音框尚未標說話者。若有問題可前往修正或仍要匯出。
 
 ### 14.3 匯出
 
 - 按鈕 `#btn-export` 文字「匯出」。
 - 檔名 `asr_labels_<video_code>_<YYYYMMDD-HHMM>.json`。
-- 內容：`{ schema_version: 3, exported_at, clips: [{ id, video_code, segments: [{ id, source, start, end, abs_start, abs_end, draft_text, text, state, action }] }] }`。只匯出這次有變更的片段（至少一個 `add`／`update`／`remove`）。每一則附上變更後完整的資料集音框：未改的 `keep`、新加入或更新後的音框，以及 `action: remove` 的移出音框。沒有變更的片段省略，即使它仍有 `keep` 音框。`state` 為 `in_dataset` 或 `ready`。`start`／`end` 相對該則音檔；`abs_start`／`abs_end` 是原影片秒數，等於 `clip.start_sec + start/end`。`exported_at` 為含時區偏移的 ISO 時間。匯出前摘要顯示有變更的則數，以及新增／更新／移出數量。資料集修訂與建置見 `asr/dataset/README.md`。
+- 內容：`{ schema_version: 4, exported_at, new_speakers, clips: [{ id, video_code, segments: [{ id, source, start, end, abs_start, abs_end, draft_text, text, speaker, state, action }] }] }`。只匯出這次有變更的片段（至少一個 `add`／`update`／`remove`）。每一則附上變更後完整的資料集音框：未改的 `keep`、新加入或更新後的音框，以及 `action: remove` 的移出音框。沒有變更的片段省略，即使它仍有 `keep` 音框。`state` 為 `in_dataset` 或 `ready`。`speaker` 可空白。`new_speakers` 列出這次匯出用到、但不在名單內的新名字。`start`／`end` 相對該則音檔；`abs_start`／`abs_end` 是原影片秒數，等於 `clip.start_sec + start/end`。`exported_at` 為含時區偏移的 ISO 時間。匯出前摘要顯示有變更的則數、新增／更新／移出數量，以及尚未標說話者的待加入音框數。資料集修訂與建置見 `asr/dataset/README.md`。
 - 下載流程：以 Blob 建立檔案。iPhone／iPad（含 iPadOS 桌面 UA）優先使用 Web Share API 分享 `File`；其餘瀏覽器使用 `<a download>`。若仍無法下載，改顯示 JSON 供複製。
 
 ### 14.4 鍵盤快捷鍵

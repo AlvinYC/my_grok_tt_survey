@@ -1,10 +1,13 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20261231g";
-  var STORAGE_PREFIX = "asr_label_v3:";
+  var CACHE_V = "20261231h";
+  var STORAGE_PREFIX = "asr_label_v4:";
+  var STORAGE_PREFIX_V3 = "asr_label_v3:";
   var STORAGE_PREFIX_V2 = "asr_label_v2:";
   var STORAGE_PREFIX_V1 = "asr_label_v1:";
+  var NEW_SPEAKERS_KEY = "asr_new_speakers_v1";
+  var LAST_SPEAKER_KEY = "asr_last_speaker_v1";
   var PREFS_KEY = "asr_label_prefs_v1";
   var UNLOCK_KEY = "asr_label_unlocked_v1";
   var YT_PANEL_KEY = "asr_yt_panel_expanded_v1";
@@ -64,6 +67,8 @@
     legacyText: document.getElementById("legacy-text"),
     legacyToSegmentBtn: document.getElementById("btn-legacy-to-segment"),
     segmentEditors: document.getElementById("segment-editors"),
+    speakerPicker: document.getElementById("speaker-picker"),
+    speakerPickerBody: document.getElementById("speaker-picker-body"),
     listAudio: document.getElementById("list-audio"),
     audio: document.getElementById("clip-audio"),
     playBtn: document.getElementById("btn-play"),
@@ -96,7 +101,11 @@
     playheadClipId: "",
     ytExpanded: false,
     listPlayingId: "",
-    activeSegmentId: ""
+    activeSegmentId: "",
+    speakers: null,
+    newSpeakers: [],
+    lastSpeaker: "",
+    speakerPickerSegmentId: ""
   };
 
   function storageKey(videoCode, clipId) {
@@ -109,6 +118,10 @@
 
   function storageKeyV2(videoCode, clipId) {
     return STORAGE_PREFIX_V2 + videoCode + ":" + clipId;
+  }
+
+  function storageKeyV3(videoCode, clipId) {
+    return STORAGE_PREFIX_V3 + videoCode + ":" + clipId;
   }
 
   function readJson(key) {
@@ -180,7 +193,9 @@
         dataset_text: inDataset ? datasetText : "",
         origin_start: Number(seg.start) || 0,
         origin_end: Number(seg.end) || 0,
-        was_in_dataset: inDataset
+        was_in_dataset: inDataset,
+        speaker: inDataset ? String(seg.dataset_speaker || seg.speaker || "") : String(seg.speaker || ""),
+        dataset_speaker: inDataset ? String(seg.dataset_speaker || seg.speaker || "") : ""
       };
     });
   }
@@ -204,7 +219,9 @@
       dataset_text: seg.dataset_text == null ? "" : String(seg.dataset_text),
       origin_start: seg.origin_start == null ? Number(seg.start) || 0 : Number(seg.origin_start),
       origin_end: seg.origin_end == null ? Number(seg.end) || 0 : Number(seg.origin_end),
-      was_in_dataset: !!seg.was_in_dataset || stateName === "in_dataset" || seg.action === "remove"
+      was_in_dataset: !!seg.was_in_dataset || stateName === "in_dataset" || seg.action === "remove",
+      speaker: seg.speaker == null ? "" : String(seg.speaker),
+      dataset_speaker: seg.dataset_speaker == null ? "" : String(seg.dataset_speaker)
     };
   }
 
@@ -246,7 +263,7 @@
 
   function segmentSignature(segments) {
     return JSON.stringify((segments || []).map(function (seg) {
-      return [seg.id, seg.source, seg.start, seg.end, seg.text, seg.state, seg.action || ""];
+      return [seg.id, seg.source, seg.start, seg.end, seg.text, seg.state, seg.action || "", seg.speaker || ""];
     }));
   }
 
@@ -288,6 +305,20 @@
       var saved = readJson(key);
       if (saved) {
         state.labels[key] = saved;
+        return;
+      }
+      var v3 = readJson(storageKeyV3(clip.video_code, clip.id));
+      if (v3) {
+        var migratedV3 = {
+          status: v3.status,
+          speaker: v3.speaker,
+          notes: v3.notes,
+          legacy_text: v3.legacy_text,
+          segments: (v3.segments || []).map(normalizeSegment),
+          migrated_from: "v3"
+        };
+        state.labels[key] = migratedV3;
+        writeJson(key, migratedV3);
         return;
       }
       var v2 = readJson(storageKeyV2(clip.video_code, clip.id));
@@ -523,10 +554,170 @@
     if (seg.state !== "in_dataset" && seg.action !== "remove") return;
     var textChanged = (seg.text || "") !== (seg.dataset_text || "");
     var rangeChanged = seg.start !== seg.origin_start || seg.end !== seg.origin_end;
-    if (textChanged || rangeChanged) {
+    var speakerChanged = (seg.speaker || "") !== (seg.dataset_speaker || "");
+    if (textChanged || rangeChanged || speakerChanged) {
       seg.state = "ready";
       seg.action = "";
     }
+  }
+
+  function speakerRoster() {
+    return (state.speakers && state.speakers.speakers) || [];
+  }
+
+  function speakerAliases() {
+    return (state.speakers && state.speakers.aliases) || {};
+  }
+
+  function speakerSpecials() {
+    return (state.speakers && state.speakers.special) || ["未知", "多人"];
+  }
+
+  function videoPlayers() {
+    var map = (state.speakers && state.speakers.video_players) || {};
+    return map[state.videoCode] || [];
+  }
+
+  function resolveSpeaker(name) {
+    var raw = String(name || "").trim();
+    if (!raw) return "";
+    var aliases = speakerAliases();
+    if (aliases[raw]) return aliases[raw];
+    var lower = raw.toLowerCase();
+    var aliasKeys = Object.keys(aliases);
+    for (var i = 0; i < aliasKeys.length; i += 1) {
+      if (aliasKeys[i].toLowerCase() === lower) return aliases[aliasKeys[i]];
+    }
+    var roster = speakerRoster().concat(speakerSpecials()).concat(state.newSpeakers || []);
+    for (var j = 0; j < roster.length; j += 1) {
+      if (String(roster[j]).toLowerCase() === lower) return roster[j];
+    }
+    return raw;
+  }
+
+  function isKnownSpeaker(name) {
+    var resolved = resolveSpeaker(name);
+    if (!resolved) return true;
+    return speakerRoster().indexOf(resolved) !== -1 || speakerSpecials().indexOf(resolved) !== -1;
+  }
+
+  function rememberSpeaker(name) {
+    var resolved = resolveSpeaker(name);
+    if (!resolved) return;
+    state.lastSpeaker = resolved;
+    localStorage.setItem(LAST_SPEAKER_KEY, resolved);
+    if (!isKnownSpeaker(resolved) && state.newSpeakers.indexOf(resolved) === -1) {
+      state.newSpeakers.push(resolved);
+      writeJson(NEW_SPEAKERS_KEY, state.newSpeakers);
+    }
+  }
+
+  function loadSpeakerPrefs() {
+    state.newSpeakers = readJson(NEW_SPEAKERS_KEY) || [];
+    if (!Array.isArray(state.newSpeakers)) state.newSpeakers = [];
+    state.lastSpeaker = localStorage.getItem(LAST_SPEAKER_KEY) || "";
+  }
+
+  function applySpeaker(clip, segmentId, name) {
+    var current = currentLabel(clip);
+    var target = current.segments.find(function (item) { return item.id === segmentId; });
+    if (!target) return;
+    target.speaker = resolveSpeaker(name);
+    rememberSpeaker(target.speaker);
+    markReadyIfDatasetChanged(target);
+    persistClip(clip, current);
+    closeSpeakerPicker();
+    render();
+  }
+
+  function closeSpeakerPicker() {
+    state.speakerPickerSegmentId = "";
+    if (els.speakerPicker) els.speakerPicker.hidden = true;
+  }
+
+  function openSpeakerPicker(clip, segmentId) {
+    state.speakerPickerSegmentId = segmentId;
+    renderSpeakerPicker(clip, segmentId);
+    if (els.speakerPicker) els.speakerPicker.hidden = false;
+  }
+
+  function renderSpeakerPicker(clip, segmentId) {
+    if (!els.speakerPickerBody) return;
+    var label = currentLabel(clip);
+    var seg = label.segments.find(function (item) { return item.id === segmentId; });
+    var current = seg ? (seg.speaker || "") : "";
+    els.speakerPickerBody.innerHTML = "";
+    var title = document.createElement("p");
+    title.className = "save-line";
+    title.textContent = "選擇說話者" + (current ? "（目前：" + current + "）" : "");
+    els.speakerPickerBody.appendChild(title);
+
+    function addChipRow(names, className) {
+      var row = document.createElement("div");
+      row.className = "speaker-chips";
+      names.forEach(function (name) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "speaker-chip" + (className ? " " + className : "") + (current === name ? " is-active" : "");
+        btn.textContent = name;
+        btn.addEventListener("click", function () { applySpeaker(clip, segmentId, name); });
+        row.appendChild(btn);
+      });
+      els.speakerPickerBody.appendChild(row);
+    }
+
+    var quick = videoPlayers().slice();
+    if (state.lastSpeaker && quick.indexOf(state.lastSpeaker) === -1) quick.unshift(state.lastSpeaker);
+    addChipRow(quick, "is-player");
+    addChipRow(speakerSpecials(), "is-special");
+
+    var search = document.createElement("input");
+    search.type = "search";
+    search.className = "speaker-search";
+    search.placeholder = "搜尋全部名單或別名";
+    search.setAttribute("aria-label", "搜尋說話者");
+    els.speakerPickerBody.appendChild(search);
+
+    var list = document.createElement("div");
+    list.className = "speaker-roster";
+    els.speakerPickerBody.appendChild(list);
+
+    function drawRoster(query) {
+      list.innerHTML = "";
+      var q = String(query || "").trim().toLowerCase();
+      var names = speakerRoster().concat(state.newSpeakers || []);
+      names.forEach(function (name) {
+        var aliasHit = Object.keys(speakerAliases()).some(function (alias) {
+          return speakerAliases()[alias] === name && alias.toLowerCase().indexOf(q) !== -1;
+        });
+        if (q && name.toLowerCase().indexOf(q) === -1 && !aliasHit) return;
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "speaker-option" + (current === name ? " is-active" : "");
+        btn.textContent = name + (state.newSpeakers.indexOf(name) !== -1 ? "（新）" : "");
+        btn.addEventListener("click", function () { applySpeaker(clip, segmentId, name); });
+        list.appendChild(btn);
+      });
+    }
+    drawRoster("");
+    search.addEventListener("input", function () { drawRoster(search.value); });
+
+    var addRow = document.createElement("div");
+    addRow.className = "speaker-add";
+    var addInput = document.createElement("input");
+    addInput.type = "text";
+    addInput.placeholder = "新增名單沒有的名字";
+    var addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "btn btn-primary";
+    addBtn.textContent = "加入";
+    addBtn.addEventListener("click", function () {
+      if (!addInput.value.trim()) return;
+      applySpeaker(clip, segmentId, addInput.value);
+    });
+    addRow.appendChild(addInput);
+    addRow.appendChild(addBtn);
+    els.speakerPickerBody.appendChild(addRow);
   }
 
   function renderSegmentEditors(clip, label) {
@@ -548,6 +739,7 @@
         '</span><button type="button" class="btn btn-ghost btn-small seg-draft">帶入原稿</button></div>' +
         '<p class="draft-text">' + ((seg.draft_text || "（原稿空白）").replace(/</g, "&lt;")) + "</p>" +
         '<textarea rows="2" placeholder="此音框的標註文字"></textarea>' +
+        '<div class="speaker-inline"></div>' +
         '<div class="segment-status"></div>';
       var area = card.querySelector("textarea");
       area.value = seg.text || "";
@@ -566,6 +758,38 @@
         area.value = seg.draft_text || "";
         area.dispatchEvent(new Event("input"));
       });
+      var speakerRow = card.querySelector(".speaker-inline");
+      var speakerBtn = document.createElement("button");
+      speakerBtn.type = "button";
+      speakerBtn.className = "btn btn-ghost speaker-open";
+      speakerBtn.textContent = seg.speaker ? ("說話者：" + seg.speaker) : "選擇說話者";
+      speakerBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        openSpeakerPicker(clip, seg.id);
+      });
+      speakerRow.appendChild(speakerBtn);
+      videoPlayers().forEach(function (name) {
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "speaker-chip is-player" + (seg.speaker === name ? " is-active" : "");
+        chip.textContent = name;
+        chip.addEventListener("click", function (event) {
+          event.stopPropagation();
+          applySpeaker(clip, seg.id, name);
+        });
+        speakerRow.appendChild(chip);
+      });
+      if (state.lastSpeaker) {
+        var reuse = document.createElement("button");
+        reuse.type = "button";
+        reuse.className = "btn btn-ghost btn-small";
+        reuse.textContent = "沿用 " + state.lastSpeaker;
+        reuse.addEventListener("click", function (event) {
+          event.stopPropagation();
+          applySpeaker(clip, seg.id, state.lastSpeaker);
+        });
+        speakerRow.appendChild(reuse);
+      }
       var statusRow = card.querySelector(".segment-status");
       var stateText = document.createElement("p");
       stateText.className = "save-line";
@@ -609,6 +833,7 @@
             target.text = target.dataset_text || target.text;
             target.start = target.origin_start;
             target.end = target.origin_end;
+            target.speaker = target.dataset_speaker || "";
           } else {
             target.state = "ignore";
             target.action = "";
@@ -686,9 +911,16 @@
       if (countsForClip.in_dataset) countHtml += '<span class="clip-count in_dataset" title="已在資料集">▣' + countsForClip.in_dataset + "</span>";
       if (countsForClip.ready) countHtml += '<span class="clip-count ready" title="待加入">+' + countsForClip.ready + "</span>";
       countHtml += "</span>";
+      var speakers = [];
+      (label.segments || []).forEach(function (seg) {
+        if (seg.action !== "remove" && seg.speaker && speakers.indexOf(seg.speaker) === -1) {
+          speakers.push(seg.speaker);
+        }
+      });
+      var speakerSummary = speakers.length ? " · " + speakers.join("／") : "";
       row.innerHTML =
         '<span class="clip-time">' + clip.start_mmss + "</span>" +
-        '<span class="clip-preview">' + preview + "</span>" +
+        '<span class="clip-preview">' + preview + speakerSummary.replace(/</g, "&lt;") + "</span>" +
         countHtml +
         '<button type="button" class="clip-play" aria-label="' + (playing ? "暫停" : "播放") + '">' +
         (playing ? "暫停" : "播放") + "</button>";
@@ -1109,6 +1341,7 @@
           abs_end: (clip.start_sec || 0) + seg.end,
           draft_text: seg.draft_text || "",
           text: seg.text || "",
+          speaker: seg.speaker || "",
           state: seg.action === "remove" ? "in_dataset" : seg.state,
           action: exportAction(seg)
         };
@@ -1119,9 +1352,18 @@
         segments: segments
       });
     });
+    var newSpeakers = [];
+    clips.forEach(function (clip) {
+      clip.segments.forEach(function (seg) {
+        if (seg.action === "remove") return;
+        var name = resolveSpeaker(seg.speaker);
+        if (name && !isKnownSpeaker(name) && newSpeakers.indexOf(name) === -1) newSpeakers.push(name);
+      });
+    });
     return {
-      schema_version: 3,
+      schema_version: 4,
       exported_at: isoWithOffset(now),
+      new_speakers: newSpeakers,
       clips: clips
     };
   }
@@ -1134,9 +1376,17 @@
       });
     });
     var intended = countsOut.keep + countsOut.add + countsOut.update;
+    var missingSpeaker = 0;
+    payload.clips.forEach(function (clip) {
+      clip.segments.forEach(function (seg) {
+        if ((seg.action === "add" || seg.action === "update") && !(seg.speaker || "").trim()) missingSpeaker += 1;
+      });
+    });
     return "將匯出 " + payload.clips.length + " 則有變更的片段：新增 " +
       countsOut.add + "、更新 " + countsOut.update + "、移出 " + countsOut.remove +
-      "。變更後這些片段共有 " + intended + " 個資料集音框。";
+      "。變更後這些片段共有 " + intended + " 個資料集音框。" +
+      (missingSpeaker ? "其中 " + missingSpeaker + " 個待加入音框尚未標說話者。" : "") +
+      ((payload.new_speakers || []).length ? "新名字：" + payload.new_speakers.join("、") + "。" : "");
   }
 
   function exportIssues() {
@@ -1265,6 +1515,13 @@
 
   function bindEvents() {
     els.exportBtn.addEventListener("click", startExport);
+    var speakerClose = document.getElementById("btn-speaker-close");
+    if (speakerClose) speakerClose.addEventListener("click", closeSpeakerPicker);
+    if (els.speakerPicker) {
+      els.speakerPicker.addEventListener("click", function (event) {
+        if (event.target === els.speakerPicker) closeSpeakerPicker();
+      });
+    }
     els.playBtn.addEventListener("click", togglePlay);
     els.replayBtn.addEventListener("click", replay);
     els.ytToggle.addEventListener("click", function () {
@@ -1325,7 +1582,9 @@
         dataset_text: "",
         origin_start: pending.start,
         origin_end: pending.end,
-        was_in_dataset: false
+        was_in_dataset: false,
+        speaker: "",
+        dataset_speaker: ""
       });
       persistClip(clip, label);
       state.activeSegmentId = id;
@@ -1395,6 +1654,10 @@
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && !els.modal.hidden) {
         closeModal();
+        return;
+      }
+      if (event.key === "Escape" && els.speakerPicker && !els.speakerPicker.hidden) {
+        closeSpeakerPicker();
         return;
       }
       if (event.key === "Escape" && currentSelection()) {
@@ -1497,11 +1760,15 @@
 
   async function startApp() {
     loadPrefs();
+    loadSpeakerPrefs();
     bindEvents();
     try {
       var response = await fetch("./data/clips.json?v=" + CACHE_V, { cache: "no-store" });
       if (!response.ok) throw new Error("HTTP " + response.status);
       state.dataset = await response.json();
+      var speakerResponse = await fetch("./data/speakers.json?v=" + CACHE_V, { cache: "no-store" });
+      if (!speakerResponse.ok) throw new Error("HTTP " + speakerResponse.status);
+      state.speakers = await speakerResponse.json();
     } catch (err) {
       showError("無法載入片段資料。請用本機伺服器開啟，不要直接使用檔案路徑。");
       return;

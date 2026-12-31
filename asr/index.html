@@ -6,7 +6,7 @@
   <meta name="description" content="桌球影片語音辨識標註：逐段聽寫、確認狀態，並匯出 JSON。" />
   <title>語音辨識標註</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261231g" />
+  <link rel="stylesheet" href="./styles.css?v=20261231h" />
 </head>
 <body>
   <header class="site-header">
@@ -162,6 +162,16 @@
     </section>
   </main>
 
+  <div class="modal" id="speaker-picker" hidden>
+    <div class="modal-card speaker-picker-card" role="dialog" aria-modal="true" aria-labelledby="speaker-picker-title">
+      <div class="field-head">
+        <h2 id="speaker-picker-title">說話者</h2>
+        <button type="button" class="btn btn-ghost btn-small" id="btn-speaker-close">關閉</button>
+      </div>
+      <div id="speaker-picker-body"></div>
+    </div>
+  </div>
+
   <div class="modal" id="export-modal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
       <h2 id="export-modal-title">匯出標註</h2>
@@ -171,8 +181,8 @@
   </div>
 
   <audio id="list-audio" preload="none" playsinline hidden></audio>
-  <script src="./player.js?v=20261231g"></script>
-  <script src="./waveform.js?v=20261231g"></script>
-  <script src="./app.js?v=20261231g"></script>
+  <script src="./player.js?v=20261231h"></script>
+  <script src="./waveform.js?v=20261231h"></script>
+  <script src="./app.js?v=20261231h"></script>
 </body>
 </html>

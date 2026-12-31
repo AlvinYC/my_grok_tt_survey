@@ -78,6 +78,7 @@ def collect_plan(asr_root: Path, video_code: str, seed: int, val_ratio: float) -
                     "revision": int(latest.get("revision") or 0),
                     "split": split,
                     "sentence": box.get("text") or "",
+                    "speaker": box.get("speaker") or "",
                     "abs_start": float(box["abs_start"]),
                     "abs_end": float(box["abs_end"]),
                     "duration": duration,
@@ -86,6 +87,10 @@ def collect_plan(asr_root: Path, video_code: str, seed: int, val_ratio: float) -
     items.sort(key=lambda item: (item["split"], item["clip_id"], item["abs_start"], item["box_id"]))
     train = [item for item in items if item["split"] == "train"]
     validation = [item for item in items if item["split"] == "validation"]
+    speaker_counts = {}
+    for item in items:
+        key = item["speaker"] or "（未標）"
+        speaker_counts[key] = speaker_counts.get(key, 0) + 1
     return {
         "video_code": video_code,
         "seed": seed,
@@ -97,6 +102,7 @@ def collect_plan(asr_root: Path, video_code: str, seed: int, val_ratio: float) -
             "boxes": len(items),
             "train": len(train),
             "validation": len(validation),
+            "speakers": speaker_counts,
         },
         "total_seconds": round(sum(item["duration"] for item in items), 3),
     }
@@ -145,6 +151,7 @@ def write_split(out_dir: Path, split: str, rows: list[dict]) -> None:
                     "box_id": row["box_id"],
                     "clip_id": row["clip_id"],
                     "revision": row["revision"],
+                    "speaker": row.get("speaker") or "",
                     "abs_start": row["abs_start"],
                     "abs_end": row["abs_end"],
                 },
@@ -176,6 +183,7 @@ def build(args) -> dict:
                 "clip_id": item["clip_id"],
                 "revision": item["revision"],
                 "split": item["split"],
+                "speaker": item.get("speaker") or "",
                 "abs_start": item["abs_start"],
                 "abs_end": item["abs_end"],
             }

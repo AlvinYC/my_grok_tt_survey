@@ -499,7 +499,7 @@ h2 {
 
 .wave-labels {
   position: relative;
-  height: 28px;
+  height: 40px;
   border: 1px solid var(--line);
   border-top: 0;
   border-radius: 0 0 12px 12px;
@@ -510,7 +510,11 @@ h2 {
 .wave-seg-label {
   position: absolute;
   top: 3px;
-  height: 22px;
+  height: 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
   border: 0;
   border-radius: 6px;
   padding: 0 4px;
@@ -526,6 +530,74 @@ h2 {
 
 .wave-seg-label.is-manual { background: #dbe8fb; color: #1d4f91; }
 .wave-seg-label.is-active { outline: 2px solid var(--accent); }
+
+.wave-seg-text,
+.wave-speaker-tag {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wave-speaker-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #0f7a5a;
+}
+
+.speaker-inline,
+.speaker-chips,
+.speaker-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.speaker-chip,
+.speaker-option,
+.speaker-open {
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: #fff;
+  padding: 0 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.speaker-chip.is-active,
+.speaker-option.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.speaker-picker-card {
+  width: min(520px, calc(100% - 24px));
+  max-height: min(80dvh, 720px);
+  overflow: auto;
+}
+
+.speaker-search,
+.speaker-add input {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 16px;
+}
+
+.speaker-roster {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  max-height: 240px;
+  overflow: auto;
+}
 
 .segment-card {
   border: 1px solid var(--line);
