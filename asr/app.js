@@ -1,17 +1,24 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20261231d";
-  var STORAGE_PREFIX = "asr_label_v1:";
+  var CACHE_V = "20261231e";
+  var STORAGE_PREFIX = "asr_label_v2:";
+  var STORAGE_PREFIX_V1 = "asr_label_v1:";
   var PREFS_KEY = "asr_label_prefs_v1";
   var UNLOCK_KEY = "asr_label_unlocked_v1";
   var YT_PANEL_KEY = "asr_yt_panel_expanded_v1";
   var PASSWORD_HASH = "5cd38f85f66bc64702320d8cb9cb702914e210fc4756e158660976cc9df664c0";
   var STATUSES = [
     { id: "draft", label: "草稿" },
-    { id: "confirmed", label: "已確認" },
+    { id: "done", label: "完成" },
     { id: "unclear", label: "聽不清" },
     { id: "no_speech", label: "無人聲" }
+  ];
+  var SEGMENT_STATUSES = [
+    { id: "draft", label: "草稿" },
+    { id: "confirmed", label: "確認" },
+    { id: "unclear", label: "聽不清" },
+    { id: "discard", label: "捨棄" }
   ];
   var FILTERS = [{ id: "all", label: "全部" }].concat(STATUSES, [{ id: "edited", label: "已編輯" }]);
 
@@ -55,15 +62,20 @@
     waveCanvas: document.getElementById("wave-canvas"),
     waveTime: document.getElementById("wave-time"),
     waveSelection: document.getElementById("wave-selection"),
+    waveLabels: document.getElementById("wave-labels"),
+    addSegmentBtn: document.getElementById("btn-add-segment"),
+    deleteSegmentBtn: document.getElementById("btn-delete-segment"),
     clearSelectionBtn: document.getElementById("btn-clear-selection"),
+    legacyBlock: document.getElementById("legacy-block"),
+    legacyText: document.getElementById("legacy-text"),
+    legacyToSegmentBtn: document.getElementById("btn-legacy-to-segment"),
+    segmentEditors: document.getElementById("segment-editors"),
+    listAudio: document.getElementById("list-audio"),
     audio: document.getElementById("clip-audio"),
     playBtn: document.getElementById("btn-play"),
     replayBtn: document.getElementById("btn-replay"),
     loopBtn: document.getElementById("btn-loop"),
     audioStatus: document.getElementById("audio-status"),
-    draftText: document.getElementById("draft-text"),
-    useDraftBtn: document.getElementById("btn-use-draft"),
-    text: document.getElementById("field-text"),
     statusGrid: document.getElementById("status-grid"),
     speaker: document.getElementById("field-speaker"),
     notes: document.getElementById("field-notes"),
@@ -89,11 +101,17 @@
     ytMountingId: "",
     lastCuedClipId: "",
     playheadClipId: "",
-    ytExpanded: false
+    ytExpanded: false,
+    listPlayingId: "",
+    activeSegmentId: ""
   };
 
   function storageKey(videoCode, clipId) {
     return STORAGE_PREFIX + videoCode + ":" + clipId;
+  }
+
+  function storageKeyV1(videoCode, clipId) {
+    return STORAGE_PREFIX_V1 + videoCode + ":" + clipId;
   }
 
   function readJson(key) {
@@ -137,31 +155,71 @@
     });
   }
 
+  function defaultSegments(clip) {
+    return (clip.segments || []).map(function (seg) {
+      return {
+        id: seg.id,
+        source: seg.source || "asr",
+        start: Number(seg.start) || 0,
+        end: Number(seg.end) || 0,
+        draft_text: seg.draft_text == null ? "" : String(seg.draft_text),
+        text: seg.draft_text == null ? "" : String(seg.draft_text),
+        status: "draft"
+      };
+    });
+  }
+
+  function migrateV1(clip, saved) {
+    var status = saved.status || clip.status || "draft";
+    if (status === "confirmed") status = "done";
+    return {
+      status: status,
+      speaker: saved.speaker == null ? "" : String(saved.speaker),
+      notes: saved.notes == null ? "" : String(saved.notes),
+      legacy_text: saved.text == null ? (clip.text || "") : String(saved.text),
+      segments: defaultSegments(clip),
+      migrated_from: "v1"
+    };
+  }
+
+  function baseLabel(clip) {
+    return {
+      status: clip.status === "confirmed" ? "done" : (clip.status || "draft"),
+      speaker: clip.speaker == null ? "" : String(clip.speaker),
+      notes: clip.notes == null ? "" : String(clip.notes),
+      legacy_text: clip.text == null ? "" : String(clip.text),
+      segments: defaultSegments(clip)
+    };
+  }
+
   function currentLabel(clip) {
     var saved = state.labels[storageKey(clip.video_code, clip.id)];
-    if (saved) {
-      return {
-        text: saved.text == null ? "" : String(saved.text),
-        status: saved.status || clip.status || "draft",
-        speaker: saved.speaker == null ? "" : String(saved.speaker),
-        notes: saved.notes == null ? "" : String(saved.notes)
-      };
-    }
+    var base = baseLabel(clip);
+    if (!saved) return base;
     return {
-      text: clip.text == null ? "" : String(clip.text),
-      status: clip.status || "draft",
-      speaker: clip.speaker == null ? "" : String(clip.speaker),
-      notes: clip.notes == null ? "" : String(clip.notes)
+      status: saved.status || base.status,
+      speaker: saved.speaker == null ? base.speaker : String(saved.speaker),
+      notes: saved.notes == null ? base.notes : String(saved.notes),
+      legacy_text: saved.legacy_text == null ? base.legacy_text : String(saved.legacy_text),
+      segments: Array.isArray(saved.segments) ? saved.segments : base.segments
     };
+  }
+
+  function segmentSignature(segments) {
+    return JSON.stringify((segments || []).map(function (seg) {
+      return [seg.id, seg.source, seg.start, seg.end, seg.text, seg.status];
+    }));
   }
 
   function isEdited(clip, label) {
     var current = label || currentLabel(clip);
+    var base = baseLabel(clip);
     return (
-      current.text !== (clip.text == null ? "" : String(clip.text)) ||
-      current.status !== (clip.status || "draft") ||
-      current.speaker !== (clip.speaker == null ? "" : String(clip.speaker)) ||
-      current.notes !== (clip.notes == null ? "" : String(clip.notes))
+      current.status !== base.status ||
+      current.speaker !== base.speaker ||
+      current.notes !== base.notes ||
+      current.legacy_text !== base.legacy_text ||
+      segmentSignature(current.segments) !== segmentSignature(base.segments)
     );
   }
 
@@ -169,10 +227,11 @@
     var key = storageKey(clip.video_code, clip.id);
     if (isEdited(clip, label)) {
       var payload = {
-        text: label.text,
         status: label.status,
         speaker: label.speaker,
         notes: label.notes,
+        legacy_text: label.legacy_text,
+        segments: label.segments,
         saved_at: new Date().toISOString()
       };
       state.labels[key] = payload;
@@ -188,8 +247,25 @@
     (state.dataset.clips || []).forEach(function (clip) {
       var key = storageKey(clip.video_code, clip.id);
       var saved = readJson(key);
-      if (saved) state.labels[key] = saved;
+      if (saved) {
+        state.labels[key] = saved;
+        return;
+      }
+      var legacy = readJson(storageKeyV1(clip.video_code, clip.id));
+      if (legacy) {
+        var migrated = migrateV1(clip, legacy);
+        state.labels[key] = migrated;
+        writeJson(key, migrated);
+      }
     });
+  }
+
+  function previewText(clip, label) {
+    var parts = (label.segments || []).filter(function (seg) {
+      return seg.status !== "discard" && (seg.text || "").trim();
+    }).map(function (seg) { return seg.text.trim(); });
+    if (parts.length) return parts.join(" ");
+    return (label.legacy_text || clip.draft_text || "").trim() || "（無文字）";
   }
 
   function videos() {
@@ -228,7 +304,7 @@
   }
 
   function counts() {
-    var result = { draft: 0, confirmed: 0, unclear: 0, no_speech: 0, edited: 0, total: 0 };
+    var result = { draft: 0, done: 0, unclear: 0, no_speech: 0, edited: 0, total: 0 };
     clipsForVideo().forEach(function (clip) {
       var label = currentLabel(clip);
       result.total += 1;
@@ -241,12 +317,12 @@
   function clipIssues(clip, label) {
     var current = label || currentLabel(clip);
     var issues = [];
-    var text = (current.text || "").trim();
-    if (current.status === "no_speech" && text) {
-      issues.push("狀態為「無人聲」時，標註文字必須留空。");
+    var kept = (current.segments || []).filter(function (seg) { return seg.status !== "discard"; });
+    if (current.status === "no_speech" && kept.some(function (seg) { return (seg.text || "").trim(); })) {
+      issues.push("整則為「無人聲」時，保留音框的文字必須留空。");
     }
-    if (current.status === "confirmed" && !text) {
-      issues.push("狀態為「已確認」時，標註文字不可空白。");
+    if (current.status === "done" && kept.some(function (seg) { return seg.status === "confirmed" && !(seg.text || "").trim(); })) {
+      issues.push("整則為「完成」時，已確認音框的文字不可空白。");
     }
     return issues;
   }
@@ -313,7 +389,7 @@
   function renderProgress() {
     var c = counts();
     els.progressSummary.textContent =
-      "草稿 " + c.draft + " · 已確認 " + c.confirmed + " · 聽不清 " + c.unclear +
+      "草稿 " + c.draft + " · 完成 " + c.done + " · 聽不清 " + c.unclear +
       " · 無人聲 " + c.no_speech + " · 已編輯 " + c.edited + " / " + c.total;
     els.progressGrid.innerHTML = "";
     STATUSES.concat([{ id: "edited", label: "已編輯" }]).forEach(function (item) {
@@ -322,6 +398,147 @@
       card.innerHTML = "<strong>" + c[item.id] + "</strong><span>" + item.label + "</span>";
       els.progressGrid.appendChild(card);
     });
+  }
+
+  function isClipPlaying(clipId) {
+    if (clipId === state.clipId && els.audio && !els.audio.paused) return true;
+    return state.listPlayingId === clipId && els.listAudio && !els.listAudio.paused;
+  }
+
+  function stopListAudio() {
+    if (els.listAudio) els.listAudio.pause();
+    state.listPlayingId = "";
+  }
+
+  function toggleListPlay(clip) {
+    pauseVideo();
+    if (clip.id === state.clipId) {
+      stopListAudio();
+      togglePlay();
+      renderClipList();
+      return;
+    }
+    if (state.listPlayingId === clip.id && !els.listAudio.paused) {
+      els.listAudio.pause();
+      state.listPlayingId = "";
+      renderClipList();
+      return;
+    }
+    els.audio.pause();
+    state.listPlayingId = clip.id;
+    els.listAudio.src = "./" + clip.audio + "?v=" + CACHE_V;
+    els.listAudio.playbackRate = state.rate;
+    var playPromise = els.listAudio.play();
+    if (playPromise && playPromise.catch) {
+      playPromise.catch(function () {
+        state.listPlayingId = "";
+      });
+    }
+    renderClipList();
+  }
+
+  function syncWaveSegments(label) {
+    if (!window.AsrWaveform) return;
+    window.AsrWaveform.setSegments(label.segments || []);
+    if (state.activeSegmentId) window.AsrWaveform.setActive(state.activeSegmentId, true);
+  }
+
+  function cueBoxOnVideo(startRel) {
+    var clip = currentClip();
+    if (!clip || !state.ytExpanded || !window.AsrYtPlayer || !window.AsrYtPlayer.isReady()) return;
+    var abs = Math.max(0, (clip.start_sec || 0) + (startRel || 0) - state.preroll);
+    if (window.AsrYtPlayer.isPlaying()) window.AsrYtPlayer.playFrom(abs);
+    else window.AsrYtPlayer.cueTo(abs);
+  }
+
+  function renderLegacy(clip, label) {
+    var text = (label.legacy_text || "").trim();
+    els.legacyBlock.hidden = !text;
+    els.legacyText.textContent = text || "—";
+  }
+
+  function maybeMarkDone(label) {
+    if (label.status === "no_speech") return;
+    var segs = label.segments || [];
+    if (segs.length && segs.every(function (seg) { return seg.status && seg.status !== "draft"; })) {
+      label.status = "done";
+    }
+  }
+
+  function renderSegmentEditors(clip, label) {
+    els.segmentEditors.innerHTML = "";
+    if (!(label.segments || []).length) {
+      var empty = document.createElement("p");
+      empty.className = "save-line";
+      empty.textContent = "這則目前沒有音框。可在波形上拖曳後按「新增音框」。";
+      els.segmentEditors.appendChild(empty);
+      return;
+    }
+    label.segments.forEach(function (seg, index) {
+      var card = document.createElement("article");
+      card.className = "segment-card" + (seg.id === state.activeSegmentId ? " is-active" : "");
+      card.dataset.segmentId = seg.id;
+      card.innerHTML =
+        '<div class="field-head"><span>音框 ' + (index + 1) + " · " + (seg.source === "manual" ? "手動" : "ASR") +
+        " · " + window.AsrWaveform.formatSec(seg.start) + "–" + window.AsrWaveform.formatSec(seg.end) +
+        '</span><button type="button" class="btn btn-ghost btn-small seg-draft">帶入原稿</button></div>' +
+        '<p class="draft-text">' + ((seg.draft_text || "（原稿空白）").replace(/</g, "&lt;")) + "</p>" +
+        '<textarea rows="2" placeholder="此音框的標註文字"></textarea>' +
+        '<div class="segment-status"></div>';
+      var area = card.querySelector("textarea");
+      area.value = seg.text || "";
+      area.addEventListener("focus", function () { focusSegment(seg.id, false); });
+      area.addEventListener("input", function () {
+        var current = currentLabel(clip);
+        var target = current.segments.find(function (item) { return item.id === seg.id; });
+        if (!target) return;
+        target.text = area.value;
+        persistClip(clip, current);
+        if (window.AsrWaveform) window.AsrWaveform.setSegments(current.segments);
+        els.saveLine.textContent = "已自動儲存 " + new Date().toLocaleTimeString("zh-TW", { hour12: false });
+      });
+      card.querySelector(".seg-draft").addEventListener("click", function () {
+        area.value = seg.draft_text || "";
+        area.dispatchEvent(new Event("input"));
+      });
+      var statusRow = card.querySelector(".segment-status");
+      SEGMENT_STATUSES.forEach(function (item) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "status-btn" + (seg.status === item.id ? " is-active" : "");
+        btn.dataset.status = item.id;
+        btn.textContent = item.label;
+        btn.addEventListener("click", function () {
+          var current = currentLabel(clip);
+          var target = current.segments.find(function (entry) { return entry.id === seg.id; });
+          if (!target) return;
+          target.status = item.id;
+          maybeMarkDone(current);
+          persistClip(clip, current);
+          render();
+        });
+        statusRow.appendChild(btn);
+      });
+      card.addEventListener("click", function () { focusSegment(seg.id, false); });
+      els.segmentEditors.appendChild(card);
+    });
+  }
+
+  function focusSegment(segmentId, cueVideo) {
+    state.activeSegmentId = segmentId || "";
+    if (window.AsrWaveform) window.AsrWaveform.setActive(state.activeSegmentId, true);
+    Array.prototype.forEach.call(els.segmentEditors.querySelectorAll(".segment-card"), function (card) {
+      card.classList.toggle("is-active", card.dataset.segmentId === state.activeSegmentId);
+    });
+    var clip = currentClip();
+    if (!clip) return;
+    var seg = currentLabel(clip).segments.find(function (item) { return item.id === state.activeSegmentId; });
+    if (seg) {
+      seekAudio(seg.start);
+      syncLoopMode();
+      updateWaveUi();
+      if (cueVideo !== false) cueBoxOnVideo(seg.start);
+    }
   }
 
   function renderClipList() {
@@ -344,22 +561,27 @@
     els.clipList.innerHTML = "";
     list.forEach(function (clip) {
       var label = currentLabel(clip);
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "clip-item" + (clip.id === state.clipId ? " is-active" : "");
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", clip.id === state.clipId ? "true" : "false");
-      var preview = (label.text || clip.draft_text || "（無文字）").trim() || "（無文字）";
-      btn.innerHTML =
+      var row = document.createElement("div");
+      row.className = "clip-item status-" + label.status + (clip.id === state.clipId ? " is-active" : "");
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", clip.id === state.clipId ? "true" : "false");
+      var preview = previewText(clip, label).replace(/</g, "&lt;");
+      var playing = isClipPlaying(clip.id);
+      row.innerHTML =
         '<span class="clip-time">' + clip.start_mmss + "</span>" +
-        '<span class="clip-preview">' + preview.replace(/</g, "&lt;") + "</span>" +
-        '<span class="clip-flags"><i class="dot ' + label.status + '"></i>' +
-        (isEdited(clip, label) ? '<span class="edited-dot">已編輯</span>' : "") +
-        "</span>";
-      btn.addEventListener("click", function () {
+        '<span class="clip-preview">' + preview + "</span>" +
+        (isEdited(clip, label) ? '<span class="edited-dot">已編輯</span>' : "<span></span>") +
+        '<button type="button" class="clip-play" aria-label="' + (playing ? "暫停" : "播放") + '">' +
+        (playing ? "暫停" : "播放") + "</button>";
+      row.addEventListener("click", function (event) {
+        if (event.target.closest(".clip-play")) return;
         selectClip(clip.id, true);
       });
-      els.clipList.appendChild(btn);
+      row.querySelector(".clip-play").addEventListener("click", function (event) {
+        event.stopPropagation();
+        toggleListPlay(clip);
+      });
+      els.clipList.appendChild(row);
     });
   }
 
@@ -394,11 +616,12 @@
       '<span class="meta-chip">開始 ' + clip.start_mmss + "</span>" +
       '<span class="meta-chip">長度 ' + duration.toFixed(1) + " 秒</span>" +
       '<span class="meta-chip">' + statusLabel(label.status) + "</span>";
-    els.draftText.textContent = clip.draft_text ? clip.draft_text : "（原稿空白）";
-    if (els.text.value !== label.text) els.text.value = label.text;
     if (els.speaker.value !== label.speaker) els.speaker.value = label.speaker;
     if (els.notes.value !== label.notes) els.notes.value = label.notes;
+    renderLegacy(clip, label);
+    renderSegmentEditors(clip, label);
     renderStatusButtons(label.status);
+    syncWaveSegments(label);
     var issues = clipIssues(clip, label);
     els.validation.hidden = issues.length === 0;
     els.validation.textContent = issues.join(" ");
@@ -421,6 +644,7 @@
       els.audio.playbackRate = state.rate;
       return;
     }
+    stopListAudio();
     els.audio.pause();
     els.audio.setAttribute("data-clip-id", clip.id);
     els.audio.src = src;
@@ -455,18 +679,25 @@
     els.waveTime.textContent = (window.AsrWaveform ? window.AsrWaveform.formatSec(now) : now.toFixed(1) + "s") +
       " / " + (window.AsrWaveform ? window.AsrWaveform.formatSec(duration) : duration.toFixed(1) + "s");
     var sel = currentSelection();
+    var pending = window.AsrWaveform && window.AsrWaveform.getPending();
     if (sel) {
-      els.waveSelection.textContent = "選取 " + window.AsrWaveform.formatSec(sel.start) + "–" + window.AsrWaveform.formatSec(sel.end);
+      els.waveSelection.textContent = "音框 " + window.AsrWaveform.formatSec(sel.start) + "–" + window.AsrWaveform.formatSec(sel.end);
       els.clearSelectionBtn.hidden = false;
     } else {
-      els.waveSelection.textContent = "未選取區間";
+      els.waveSelection.textContent = "未選取音框";
       els.clearSelectionBtn.hidden = true;
     }
+    els.addSegmentBtn.hidden = !pending;
+    els.deleteSegmentBtn.hidden = !(window.AsrWaveform && window.AsrWaveform.getActiveId());
   }
 
   function loadWaveform(src) {
     if (!window.AsrWaveform) return;
-    window.AsrWaveform.load(src).then(updateWaveUi).catch(function () {
+    window.AsrWaveform.load(src).then(function () {
+      var clip = currentClip();
+      if (clip) syncWaveSegments(currentLabel(clip));
+      updateWaveUi();
+    }).catch(function () {
       els.waveSelection.textContent = "波形載入失敗";
     });
   }
@@ -692,12 +923,10 @@
   }
 
   function collectEditorLabel() {
-    return {
-      text: els.text.value,
-      status: currentLabel(currentClip()).status,
-      speaker: els.speaker.value,
-      notes: els.notes.value
-    };
+    var label = currentLabel(currentClip());
+    label.speaker = els.speaker.value;
+    label.notes = els.notes.value;
+    return label;
   }
 
   function saveAndNext() {
@@ -710,6 +939,7 @@
   function togglePlay() {
     if (!els.audio.src) return;
     if (els.audio.paused) {
+      stopListAudio();
       pauseVideo();
       var sel = currentSelection();
       if (sel && (els.audio.currentTime < sel.start || els.audio.currentTime >= sel.end - 0.02)) {
@@ -750,18 +980,30 @@
   function buildExportPayload() {
     var now = new Date();
     return {
-      schema_version: 1,
+      schema_version: 2,
       exported_at: isoWithOffset(now),
       clips: clipsForVideo().map(function (clip) {
         var label = currentLabel(clip);
         return {
           id: clip.id,
           video_code: clip.video_code,
-          text: label.text,
           status: label.status,
-          speaker: label.speaker,
           notes: label.notes,
-          edited: isEdited(clip, label)
+          legacy_text: label.legacy_text,
+          edited: isEdited(clip, label),
+          segments: (label.segments || []).map(function (seg) {
+            return {
+              id: seg.id,
+              source: seg.source,
+              start: seg.start,
+              end: seg.end,
+              abs_start: (clip.start_sec || 0) + seg.start,
+              abs_end: (clip.start_sec || 0) + seg.end,
+              draft_text: seg.draft_text || "",
+              text: seg.text || "",
+              status: seg.status || "draft"
+            };
+          })
         };
       })
     };
@@ -924,20 +1166,58 @@
         renderEditor();
       });
     });
-    els.useDraftBtn.addEventListener("click", function () {
-      var clip = currentClip();
-      if (!clip) return;
-      els.text.value = clip.draft_text || "";
-      updateCurrent({ text: els.text.value, speaker: els.speaker.value, notes: els.notes.value });
-    });
-    els.text.addEventListener("input", function () {
-      updateCurrent({ text: els.text.value, speaker: els.speaker.value, notes: els.notes.value });
-    });
     els.speaker.addEventListener("input", function () {
-      updateCurrent({ text: els.text.value, speaker: els.speaker.value, notes: els.notes.value });
+      updateCurrent({ speaker: els.speaker.value, notes: els.notes.value });
     });
     els.notes.addEventListener("input", function () {
-      updateCurrent({ text: els.text.value, speaker: els.speaker.value, notes: els.notes.value });
+      updateCurrent({ speaker: els.speaker.value, notes: els.notes.value });
+    });
+    els.addSegmentBtn.addEventListener("click", function () {
+      var clip = currentClip();
+      var pending = window.AsrWaveform && window.AsrWaveform.getPending();
+      if (!clip || !pending) return;
+      var label = currentLabel(clip);
+      var id = clip.id + "_m" + String(Date.now()).slice(-6);
+      label.segments.push({
+        id: id,
+        source: "manual",
+        start: pending.start,
+        end: pending.end,
+        draft_text: "",
+        text: "",
+        status: "draft"
+      });
+      persistClip(clip, label);
+      state.activeSegmentId = id;
+      render();
+    });
+    els.deleteSegmentBtn.addEventListener("click", function () {
+      var clip = currentClip();
+      var active = window.AsrWaveform && window.AsrWaveform.getActiveId();
+      if (!clip || !active) return;
+      var label = currentLabel(clip);
+      label.segments = label.segments.filter(function (seg) { return seg.id !== active; });
+      persistClip(clip, label);
+      state.activeSegmentId = "";
+      render();
+    });
+    els.legacyToSegmentBtn.addEventListener("click", function () {
+      var clip = currentClip();
+      if (!clip || !state.activeSegmentId) return;
+      var label = currentLabel(clip);
+      var seg = label.segments.find(function (item) { return item.id === state.activeSegmentId; });
+      if (!seg) return;
+      seg.text = label.legacy_text || "";
+      persistClip(clip, label);
+      render();
+    });
+    els.listAudio.addEventListener("ended", function () {
+      state.listPlayingId = "";
+      renderClipList();
+    });
+    els.listAudio.addEventListener("pause", function () {
+      if (els.listAudio.ended) return;
+      renderClipList();
     });
     els.prevBtn.addEventListener("click", function () { moveClip(-1); });
     els.nextBtn.addEventListener("click", function () { moveClip(1); });
@@ -1109,9 +1389,27 @@
     if (window.AsrWaveform) {
       window.AsrWaveform.mount({
         canvas: els.waveCanvas,
+        labelsEl: els.waveLabels,
         audio: els.audio,
-        onChange: function () {
+        onChange: function (range) {
           syncLoopMode();
+          updateWaveUi();
+          if (range) cueBoxOnVideo(range.start);
+        },
+        onSelect: function (segmentId) {
+          state.activeSegmentId = segmentId || "";
+          focusSegment(state.activeSegmentId, true);
+        },
+        onEdit: function (segmentId, start, end, done) {
+          var clip = currentClip();
+          if (!clip) return;
+          var label = currentLabel(clip);
+          var seg = label.segments.find(function (item) { return item.id === segmentId; });
+          if (!seg) return;
+          seg.start = start;
+          seg.end = end;
+          if (done) persistClip(clip, label);
+          cueBoxOnVideo(start);
           updateWaveUi();
         }
       });

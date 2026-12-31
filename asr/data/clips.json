@@ -1,5 +1,5 @@
 {
- "schema_version": 1,
+ "schema_version": 2,
  "videos": [
   {
    "video_code": "20261229-05",
@@ -18,7 +18,27 @@
    "text": "那你們上課吧 好",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": [
+    {
+     "id": "20261229-05_0001_s01",
+     "start": 1.16,
+     "end": 2.16,
+     "source": "asr",
+     "draft_text": "那你們上課吧",
+     "avg_logprob": -0.533,
+     "no_speech_prob": 0.708
+    },
+    {
+     "id": "20261229-05_0001_s02",
+     "start": 5.96,
+     "end": 6.96,
+     "source": "asr",
+     "draft_text": "好",
+     "avg_logprob": -0.905,
+     "no_speech_prob": 0.813
+    }
+   ]
   },
   {
    "id": "20261229-05_0002",
@@ -31,7 +51,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0003",
@@ -44,7 +65,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0004",
@@ -57,7 +79,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0005",
@@ -70,7 +93,36 @@
    "text": "好,一,二,三,四,五 我先挖 好",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": [
+    {
+     "id": "20261229-05_0005_s01",
+     "start": 0.098,
+     "end": 2.738,
+     "source": "asr",
+     "draft_text": "好,一,二,三,四,五",
+     "avg_logprob": -0.763,
+     "no_speech_prob": 0.711
+    },
+    {
+     "id": "20261229-05_0005_s02",
+     "start": 3.268,
+     "end": 4.548,
+     "source": "asr",
+     "draft_text": "我先挖",
+     "avg_logprob": -0.705,
+     "no_speech_prob": 0.176
+    },
+    {
+     "id": "20261229-05_0005_s03",
+     "start": 4.548,
+     "end": 5.048,
+     "source": "asr",
+     "draft_text": "好",
+     "avg_logprob": -0.705,
+     "no_speech_prob": 0.176
+    }
+   ]
   },
   {
    "id": "20261229-05_0006",
@@ -83,7 +135,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0007",
@@ -96,7 +149,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0008",
@@ -109,7 +163,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0009",
@@ -122,7 +177,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0010",
@@ -135,7 +191,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0011",
@@ -148,7 +205,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0012",
@@ -161,7 +219,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0013",
@@ -174,7 +233,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0014",
@@ -187,7 +247,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0015",
@@ -200,7 +261,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0016",
@@ -213,7 +275,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0017",
@@ -226,7 +289,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0018",
@@ -239,7 +303,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0019",
@@ -252,7 +317,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0020",
@@ -265,7 +331,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0021",
@@ -278,7 +345,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0022",
@@ -291,7 +359,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0023",
@@ -304,7 +373,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0024",
@@ -317,7 +387,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0025",
@@ -330,7 +401,8 @@
    "text": "阿強好球",
    "status": "draft",
    "speaker": "",
-   "notes": "往前補切至 02:54：Alvin 確認此處有「阿強好球」，原本 VAD 漏掉"
+   "notes": "往前補切至 02:54：Alvin 確認此處有「阿強好球」，原本 VAD 漏掉",
+   "segments": []
   },
   {
    "id": "20261229-05_0026",
@@ -343,7 +415,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0027",
@@ -356,7 +429,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0028",
@@ -369,7 +443,18 @@
    "text": "哇",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": [
+    {
+     "id": "20261229-05_0028_s01",
+     "start": 0.168,
+     "end": 0.768,
+     "source": "asr",
+     "draft_text": "哇",
+     "avg_logprob": -0.923,
+     "no_speech_prob": 0.704
+    }
+   ]
   },
   {
    "id": "20261229-05_0029",
@@ -382,7 +467,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0030",
@@ -395,7 +481,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0031",
@@ -408,7 +495,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0032",
@@ -421,7 +509,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0033",
@@ -434,7 +523,18 @@
    "text": "想一下,把一個立起立下的",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": [
+    {
+     "id": "20261229-05_0033_s01",
+     "start": 0.1,
+     "end": 2.9,
+     "source": "asr",
+     "draft_text": "想一下,把一個立起立下的",
+     "avg_logprob": -0.944,
+     "no_speech_prob": 0.691
+    }
+   ]
   },
   {
    "id": "20261229-05_0034",
@@ -447,7 +547,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0035",
@@ -460,7 +561,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0036",
@@ -473,7 +575,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0037",
@@ -486,7 +589,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0038",
@@ -499,7 +603,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0039",
@@ -512,7 +617,27 @@
    "text": "我們這些人對手不要提他們的腦袋 一下子一下子一下子",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": [
+    {
+     "id": "20261229-05_0039_s01",
+     "start": 1.636,
+     "end": 5.636,
+     "source": "asr",
+     "draft_text": "我們這些人對手不要提他們的腦袋",
+     "avg_logprob": -0.979,
+     "no_speech_prob": 0.657
+    },
+    {
+     "id": "20261229-05_0039_s02",
+     "start": 5.636,
+     "end": 7.636,
+     "source": "asr",
+     "draft_text": "一下子一下子一下子",
+     "avg_logprob": -0.979,
+     "no_speech_prob": 0.657
+    }
+   ]
   },
   {
    "id": "20261229-05_0040",
@@ -525,7 +650,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0041",
@@ -538,7 +664,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0042",
@@ -551,7 +678,18 @@
    "text": "Hands up",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": [
+    {
+     "id": "20261229-05_0042_s01",
+     "start": 0.192,
+     "end": 1.032,
+     "source": "asr",
+     "draft_text": "Hands up",
+     "avg_logprob": -0.773,
+     "no_speech_prob": 0.292
+    }
+   ]
   },
   {
    "id": "20261229-05_0043",
@@ -564,7 +702,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0044",
@@ -577,7 +716,18 @@
    "text": "好",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": [
+    {
+     "id": "20261229-05_0044_s01",
+     "start": 0.132,
+     "end": 0.632,
+     "source": "asr",
+     "draft_text": "好",
+     "avg_logprob": -0.592,
+     "no_speech_prob": 0.843
+    }
+   ]
   },
   {
    "id": "20261229-05_0045",
@@ -590,7 +740,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0046",
@@ -603,7 +754,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0047",
@@ -616,7 +768,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0048",
@@ -629,7 +782,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0049",
@@ -642,7 +796,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0050",
@@ -655,7 +810,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0051",
@@ -668,7 +824,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0052",
@@ -681,7 +838,8 @@
    "text": "",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": []
   },
   {
    "id": "20261229-05_0053",
@@ -694,7 +852,18 @@
    "text": "喂",
    "status": "draft",
    "speaker": "",
-   "notes": ""
+   "notes": "",
+   "segments": [
+    {
+     "id": "20261229-05_0053_s01",
+     "start": 0.262,
+     "end": 0.762,
+     "source": "asr",
+     "draft_text": "喂",
+     "avg_logprob": -0.964,
+     "no_speech_prob": 0.679
+    }
+   ]
   }
  ]
 }
