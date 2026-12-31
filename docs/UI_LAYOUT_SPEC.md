@@ -24,6 +24,7 @@
 11. 設計系統（Design Tokens）
 12. 資料契約（Data Contracts）
 13. 附錄：記分板寬度演進（PR #6、#7）
+14. 語音辨識標註頁（`asr/`）
 
 ---
 
@@ -33,7 +34,7 @@
 |---|---|
 | `index.html` | 頁面結構（零建置靜態頁）。頁尾「語音辨識標記」連到 `./asr/` |
 | `styles.css` | 全部樣式與 RWD |
-| `asr/` | 語音辨識標記頁預定位置（相對路徑 `./asr/`，線上 `https://alvinyc.github.io/my_grok_tt_survey/asr/`）。首頁入口已接上；此子資料夾由後續變更建立與維護，尚未放入時該路徑會 404 |
+| `asr/` | 語音辨識標註頁（相對路徑 `./asr/`，線上 `https://alvinyc.github.io/my_grok_tt_survey/asr/`）。首頁頁尾「語音辨識標記」連到此路徑；詳見第 14 節 |
 | `app.js` | 資料載入、篩選、YouTube 播放器、計分板、時間軸、統計、列表、校正 |
 | `trajectory.js` | 球軌跡與骨架透明 canvas 疊層，對外暴露 `window.TTTrajectory` |
 | `data/matches.json` | 比賽清單（目前 3 場：`20261217-10`、`20261222-10`、`20261224-01`） |
@@ -44,6 +45,9 @@
 | `scripts/classify_fhbh_v4.py` | V4.1 四角落通用物理正反手分類 CLI |
 | `scripts/track_ball_trajectories.py` | 通用軌跡擷取 CLI（產生軌跡 JSON） |
 | `favicon.svg`、`.nojekyll`、`README.md` | 圖示、停用 Jekyll、說明文件 |
+| `asr/index.html`、`asr/styles.css`、`asr/app.js` | 語音辨識標註頁（獨立於首頁與分析頁；詳見第 14 節） |
+| `asr/data/clips.json` | 標註片段清單（目前 1 部影片、53 則） |
+| `asr/data/audio/<video_code>/*.mp3` | 各片段音檔（目前 `asr/data/audio/20261229-05/` 共 53 個） |
 
 載入順序：`styles.css` → `trajectory.js` → `app.js`（`trajectory.js` 必須先於 `app.js`）。
 
@@ -676,3 +680,54 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 | PR #2 初版 | `min-width: 196px; max-width: min(268px, 100% - 20px)`；發球點用 `hidden` 屬性 | 換發球時發球點出現／消失會改變寬度 |
 | PR #6 | 桌機固定 `228px`、手機固定 `196px`；發球點改保留槽位並以 `visibility` 切換；列改 grid；數字欄 tabular-nums | 寬度穩定，但固定寬度不會隨隊名長短調整 |
 | PR #7（現行） | `width: max-content`，上限桌機 `100% - 20px`、手機 `100% - 16px`；標題 `width: 0; min-width: 100%`；隊名欄 `minmax(0, max-content)` | 寬度依兩隊中較長隊名自動決定，同時保留零抖動 |
+
+---
+
+## 14. 語音辨識標註頁（`asr/`）
+
+- 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
+- 進入點：首頁頁尾 `p.footer-asr` 內的純文字連結 `<a href="./asr/">語音辨識標記</a>`（見第 10 節）。本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
+- 資源：`asr/styles.css?v=20261231d`、`asr/player.js?v=20261231d`、`asr/waveform.js?v=20261231d`、`asr/app.js?v=20261231d`；解鎖後才以 `fetch("./data/clips.json?v=20261231d", { cache: "no-store" })` 讀取片段清單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231d`。
+- 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目（含該片 `youtube_id`），並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。目前 `20261229-05` 的 `youtube_id` 為 `PMRB9eDLV44`。
+
+### 14.0 密碼閘門
+
+- 頁面載入時先顯示 `#gate` 密碼表單，隱藏 `#header-actions` 與 `#workspace`。未解鎖前不讀取 `clips.json`，也不載入音檔。YouTube IFrame API 與 iframe 要等到影片面板第一次展開才載入。
+- 表單 `#gate-form`：標題「請輸入密碼」、密碼欄 `#gate-password`、送出鈕「進入標註」。按 Enter 或點按鈕都會送出。
+- 前端以 `crypto.subtle.digest("SHA-256")` 計算輸入的 hex，並與 `asr/app.js` 內的 SHA-256 hex 常數比對。儲存庫只保存雜湊，不保存明文。
+- 比對失敗時顯示 `#gate-error`：「密碼不正確，請再試一次。」
+- 成功後把解鎖旗標寫入 `sessionStorage`，鍵名 `asr_label_unlocked_v1`，值為 `1`。同一瀏覽階段重新整理不必再輸入。關閉分頁或瀏覽器後需重新輸入。
+- 既有標註仍使用 `localStorage` 鍵 `asr_label_v1:<video_code>:<clip_id>`，密碼閘門不會清除這些資料。
+- 閘門卡片 `.gate` 寬 `min(420px, calc(100% - 24px))`，iPhone、iPad、Mac 共用同一表單。
+
+### 14.1 版面與斷點
+
+iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844）為單欄逐步標註：上方片段摘要／篩選／跳到片段，下方編輯區。`min-width: 760px` 起改為雙欄：左 `#clip-list` 片段清單、右編輯區。此雙欄適用 iPad 直向（約 820×1180）、iPad 橫向（約 1180×820）與 Mac 桌機（約 1440×900）。
+
+| 斷點 | 版面 |
+|---|---|
+| 基礎（< 760px） | `.workspace` 單欄；`.clip-list` 與 `.progress-grid` 為 `display: none`；顯示 `.phone-step` 與 `.phone-jump`；`.shortcut-hint` 隱藏；`.nav-row` 以 `position: sticky; bottom: 0` 固定在編輯區底部。YouTube 面板在編輯區頂端；收合時只顯示精簡標題列 `.yt-toggle`（含本則時間）。展開後 `.yt-frame` 寬 100%、`aspect-ratio: 16 / 9`、`playsinline` |
+| `min-width: 760px` | `.workspace` 寬 `min(1280px, calc(100% - 32px))`、雙欄 `minmax(260px, 320px) minmax(0, 1fr)`；左右欄 `max-height: calc(100dvh - 132px)` 可各自捲動；顯示片段清單、兩欄進度卡與快捷鍵提示；隱藏手機跳轉列。YouTube 面板位於右側編輯欄頂端；收合標題列保持精簡，展開後畫面同樣 16:9 |
+| `min-width: 1100px` | 雙欄改 `minmax(300px, 380px) minmax(0, 1fr)`；`.progress-grid` 改 4 欄 |
+
+觸控目標最小高度 `--tap: 44px`。輸入框字級 16px。
+
+### 14.2 標註操作
+
+- 每則顯示開始時間 `start_mmss`、唯讀 `draft_text`、可編輯 `text`、四種狀態（草稿／已確認／聽不清／無人聲）、選填說話者與備註。
+- 播放／重播、循環、速度 `1×`／`0.75×`／`0.5×`。主要播放介面是 `#wave-canvas` 波形：`asr/waveform.js` 用 Web Audio API 解碼目前 mp3 並在前端計算峰值，畫布高 120px、全寬，下方時間尺以秒標示。播放時以 `requestAnimationFrame` 移動紅色播放頭，並顯示目前秒數。點一下波形可跳轉；拖曳（Mac 滑鼠、iPhone／iPad 觸控）選取區間，選取區以綠色標示並顯示起迄秒數，可再拖邊緣調整。`#btn-clear-selection` 或 `Esc` 清除選取。有選取時「播放」只播該區間，到終點停止；循環開啟則重播該區間。無選取時播放整段。波形 `touch-action: none`，選取時不捲動頁面。
+- YouTube 區塊 `#yt-card` 預設收合。標題列 `#btn-yt-toggle` 顯示「影片」、本則 `start_mmss`–結束時間，以及「展開／收合」。展開／收合寫入 `sessionStorage` 鍵 `asr_yt_panel_expanded_v1`。第一次展開才由 `asr/player.js` 載入 YouTube IFrame Player API 並建立 iframe；之後收合只隱藏 `#yt-panel` 並暫停影片，播放器保持存活。片段 `start_sec`／`end_sec` 等於 YouTube 時間。「影片播放」或快捷鍵 `V` 會先展開面板，再跳到預捲位置並播放。無選取時預捲起點為 `max(0, start_sec - 預捲秒數)`；有波形選取時改為 `max(0, start_sec + 選取起點 - 預捲秒數)`。預捲預設 3 秒，可用 `#preroll-sec` 調整（0–15）。「倒退 5 秒」「快轉 5 秒」移動播放頭。顯示目前影片時間；播放頭落在本則 `[start_sec, end_sec)` 時 `.yt-card` 加上 `.is-in-clip`。切換片段只 cue 到該則預捲位置，不自動播放。播放片段音檔會暫停影片，播放影片會暫停音檔。影片播到其他片段時顯示該則並可用「跳到此則」切換編輯器。播放器下方提供 `#yt-open-link`，連到 `https://www.youtube.com/watch?v=<youtube_id>&t=<秒>s`，方便在 YouTube 對照目前位置。
+- 可依狀態或「已編輯」篩選；進度卡顯示各狀態則數與已編輯則數。
+- 編輯寫入 `localStorage`，鍵名 `asr_label_v1:<video_code>:<clip_id>`。與 `clips.json` 原始值不同的片段標示「已編輯」。
+- 「無人聲」但文字非空、或「已確認」但文字空白時，編輯區顯示提示；按「匯出」會先列出問題，可前往修正或仍要匯出。
+
+### 14.3 匯出
+
+- 按鈕 `#btn-export` 文字「匯出」。
+- 檔名 `asr_labels_<video_code>_<YYYYMMDD-HHMM>.json`。
+- 內容：`{ schema_version: 1, exported_at, clips: [{ id, video_code, text, status, speaker, notes, edited }] }`，`exported_at` 為含時區偏移的 ISO 時間。匯出目前影片的全部片段。
+- 下載流程：以 Blob 建立檔案。iPhone／iPad（含 iPadOS 桌面 UA）優先使用 Web Share API 分享 `File`；其餘瀏覽器使用 `<a download>`。若仍無法下載，改顯示 JSON 供複製。
+
+### 14.4 鍵盤快捷鍵
+
+在雙欄版面顯示提示。未在輸入框時：空白鍵播放／暫停片段音檔（有選取時只播該區間）；`Esc` 清除波形選取；`V` 展開影片面板並從預捲位置播放；`J`／左／上為上一則；`K`／右／下為下一則。任何時候 `⌘/Ctrl+Enter` 儲存並下一則。若匯出對話框開啟，`Escape` 先關閉對話框。YouTube iframe 設 `tabindex="-1"`，避免搶走這些快捷鍵。

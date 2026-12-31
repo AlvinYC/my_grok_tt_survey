@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="桌球影片語音辨識標註：逐段聽寫、確認狀態，並匯出 JSON。" />
+  <title>語音辨識標註</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css?v=20261231d" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <p class="eyebrow">桌球單場深度分析</p>
+        <h1>語音辨識標註</h1>
+        <p class="meta-line" id="page-meta">請先輸入密碼</p>
+      </div>
+      <div class="header-actions" id="header-actions" hidden>
+        <label class="video-picker" id="video-picker" hidden>
+          <span>選擇影片</span>
+          <select id="video-select" aria-label="選擇影片"></select>
+        </label>
+        <button type="button" class="btn btn-primary" id="btn-export">匯出</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="error-banner" id="error-banner" hidden></div>
+
+  <section class="gate" id="gate" aria-labelledby="gate-heading">
+    <form class="gate-card" id="gate-form" autocomplete="off">
+      <h2 id="gate-heading">請輸入密碼</h2>
+      <p class="gate-help">輸入正確密碼後即可開始標註。同一瀏覽階段只需輸入一次。</p>
+      <label class="field">
+        <span>密碼</span>
+        <input type="password" id="gate-password" name="password" autocomplete="current-password" />
+      </label>
+      <p class="gate-error" id="gate-error" hidden>密碼不正確，請再試一次。</p>
+      <button type="submit" class="btn btn-primary" id="btn-unlock">進入標註</button>
+    </form>
+  </section>
+
+  <main class="workspace" id="workspace" hidden>
+    <aside class="clip-pane" aria-labelledby="clip-list-heading">
+      <div class="pane-head">
+        <h2 id="clip-list-heading">片段清單</h2>
+        <p class="count-line" id="progress-summary">草稿 0 · 已確認 0 · 聽不清 0 · 無人聲 0</p>
+      </div>
+      <div class="progress-grid" id="progress-grid" aria-live="polite"></div>
+      <div class="filter-row" id="status-filters" role="group" aria-label="依狀態篩選"></div>
+      <p class="phone-step" id="phone-step">第 1 / 53 則</p>
+      <label class="phone-jump">
+        <span>跳到片段</span>
+        <select id="clip-jump" aria-label="跳到片段"></select>
+      </label>
+      <div class="clip-list" id="clip-list" role="listbox" aria-label="片段清單"></div>
+    </aside>
+
+    <section class="editor-pane" aria-labelledby="editor-heading">
+      <div class="yt-card is-collapsed" id="yt-card">
+        <button type="button" class="yt-toggle" id="btn-yt-toggle" aria-expanded="false" aria-controls="yt-panel">
+          <span class="yt-toggle-label">影片</span>
+          <span class="yt-toggle-time" id="yt-toggle-time">本則 00:00</span>
+          <span class="yt-toggle-action" id="yt-toggle-action">展開</span>
+        </button>
+        <div class="yt-panel" id="yt-panel" hidden>
+          <div class="yt-frame" id="yt-frame">
+            <div id="yt-player"></div>
+          </div>
+          <div class="yt-toolbar">
+            <button type="button" class="btn btn-primary" id="btn-video-play">影片播放</button>
+            <button type="button" class="btn" id="btn-video-back">倒退 5 秒</button>
+            <button type="button" class="btn" id="btn-video-fwd">快轉 5 秒</button>
+          </div>
+          <div class="yt-meta">
+            <label class="preroll-field">
+              <span>預捲秒數</span>
+              <input type="number" id="preroll-sec" min="0" max="15" step="0.5" value="3" />
+            </label>
+            <p class="yt-time" id="yt-time">影片時間 00:00</p>
+          </div>
+          <p class="yt-range" id="yt-range">尚未進入本則片段</p>
+          <div class="yt-follow" id="yt-follow" hidden>
+            <p id="yt-follow-text">播放位置在其他片段</p>
+            <button type="button" class="btn btn-ghost" id="btn-jump-playhead">跳到此則</button>
+          </div>
+          <p class="yt-status" id="yt-status">展開後才會載入影片播放器</p>
+          <p class="yt-open"><a id="yt-open-link" href="https://www.youtube.com/watch?v=PMRB9eDLV44" target="_blank" rel="noopener noreferrer">在 YouTube 開啟目前位置</a></p>
+        </div>
+      </div>
+
+      <div class="editor-head">
+        <div>
+          <h2 id="editor-heading">片段標註</h2>
+          <p class="clip-id-line" id="clip-id-line">—</p>
+        </div>
+        <p class="edited-badge" id="edited-badge" hidden>已編輯</p>
+      </div>
+
+      <div class="meta-chips" id="clip-meta"></div>
+
+      <div class="audio-card">
+        <audio id="clip-audio" preload="auto" playsinline></audio>
+        <div class="wave-wrap">
+          <canvas id="wave-canvas" class="wave-canvas" aria-label="片段音檔波形"></canvas>
+          <div class="wave-meta">
+            <p id="wave-time">0.0s / 0.0s</p>
+            <p id="wave-selection">未選取區間</p>
+            <button type="button" class="btn btn-ghost btn-small" id="btn-clear-selection" hidden>清除選取</button>
+          </div>
+        </div>
+        <div class="audio-main">
+          <button type="button" class="btn btn-primary audio-play" id="btn-play">播放</button>
+          <button type="button" class="btn" id="btn-replay">重播</button>
+        </div>
+        <div class="audio-opts">
+          <button type="button" class="btn btn-ghost" id="btn-loop" aria-pressed="false">循環：關</button>
+          <div class="speed-group" role="group" aria-label="播放速度">
+            <button type="button" class="btn btn-ghost speed-btn is-active" data-rate="1">1×</button>
+            <button type="button" class="btn btn-ghost speed-btn" data-rate="0.75">0.75×</button>
+            <button type="button" class="btn btn-ghost speed-btn" data-rate="0.5">0.5×</button>
+          </div>
+        </div>
+        <p class="audio-status" id="audio-status">尚未播放</p>
+      </div>
+
+      <div class="draft-block">
+        <div class="field-head">
+          <span>機器原稿（唯讀）</span>
+          <button type="button" class="btn btn-ghost btn-small" id="btn-use-draft">帶入原稿</button>
+        </div>
+        <p class="draft-text" id="draft-text">—</p>
+      </div>
+
+      <label class="field">
+        <span>標註文字</span>
+        <textarea id="field-text" rows="4" placeholder="聽寫內容；聽不清的字請用？標示"></textarea>
+      </label>
+
+      <fieldset class="status-fieldset">
+        <legend>狀態</legend>
+        <div class="status-grid" id="status-grid" role="radiogroup" aria-label="標註狀態"></div>
+      </fieldset>
+
+      <div class="optional-grid">
+        <label class="field">
+          <span>說話者（選填）</span>
+          <input type="text" id="field-speaker" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>備註（選填）</span>
+          <input type="text" id="field-notes" autocomplete="off" />
+        </label>
+      </div>
+
+      <p class="hint-line" id="validation-hint" hidden></p>
+      <p class="save-line" id="save-line">編輯會自動存在此瀏覽器。</p>
+      <p class="shortcut-hint" id="shortcut-hint">快捷鍵：空白鍵播放／暫停片段音檔（有選取時只播該區間）、Esc 清除選取、V 從預捲位置播放影片、⌘/Ctrl+Enter 儲存並下一則、方向鍵或 J/K 上一則／下一則。</p>
+
+      <div class="nav-row">
+        <button type="button" class="btn" id="btn-prev">上一則</button>
+        <button type="button" class="btn btn-primary" id="btn-next">下一則</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="export-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+      <h2 id="export-modal-title">匯出標註</h2>
+      <div id="export-modal-body"></div>
+      <div class="modal-actions" id="export-modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="./player.js?v=20261231d"></script>
+  <script src="./waveform.js?v=20261231d"></script>
+  <script src="./app.js?v=20261231d"></script>
+</body>
+</html>
