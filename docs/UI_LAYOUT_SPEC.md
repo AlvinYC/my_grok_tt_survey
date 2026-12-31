@@ -34,7 +34,7 @@
 |---|---|
 | `index.html` | 頁面結構（零建置靜態頁）。頁尾「語音辨識標記」連到 `./asr/` |
 | `styles.css` | 全部樣式與 RWD |
-| `asr/` | 語音辨識標記頁預定位置（相對路徑 `./asr/`，線上 `https://alvinyc.github.io/my_grok_tt_survey/asr/`）。首頁入口已接上；此子資料夾由後續變更建立與維護，尚未放入時該路徑會 404 |
+| `asr/` | 語音辨識標註頁（相對路徑 `./asr/`，線上 `https://alvinyc.github.io/my_grok_tt_survey/asr/`）。首頁頁尾「語音辨識標記」連到此路徑；詳見第 14 節 |
 | `app.js` | 資料載入、篩選、YouTube 播放器、計分板、時間軸、統計、列表、校正 |
 | `trajectory.js` | 球軌跡與骨架透明 canvas 疊層，對外暴露 `window.TTTrajectory` |
 | `data/matches.json` | 比賽清單（目前 3 場：`20261217-10`、`20261222-10`、`20261224-01`） |
@@ -686,7 +686,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 ## 14. 語音辨識標註頁（`asr/`）
 
 - 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
-- 進入點：首頁另由其他維護者加上連到 `./asr/` 的按鈕；本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
+- 進入點：首頁頁尾 `p.footer-asr` 內的純文字連結 `<a href="./asr/">語音辨識標記</a>`（見第 10 節）。本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
 - 資源：`asr/styles.css?v=20261231b`、`asr/app.js?v=20261231b`；解鎖後才以 `fetch("./data/clips.json?v=20261231b", { cache: "no-store" })` 讀取片段清單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231b`。
 - 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目，並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。
 
