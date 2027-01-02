@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20270102b";
+  var CACHE_V = "20270102c";
   var STORAGE_PREFIX = "asr_label_v5:";
   var STORAGE_PREFIX_V4 = "asr_label_v4:";
   var STORAGE_PREFIX_V3 = "asr_label_v3:";
@@ -880,7 +880,7 @@
     }
     label.segments.forEach(function (seg, index) {
       var card = document.createElement("article");
-      card.className = "segment-card" + (seg.id === state.activeSegmentId ? " is-active" : "");
+      card.className = "segment-card" + editorCardClass(seg.id);
       card.dataset.segmentId = seg.id;
       card.innerHTML =
         '<div class="field-head"><span>音框 ' + (index + 1) + " · " + (seg.source === "manual" ? "手動" : "ASR") +
@@ -892,7 +892,14 @@
         '<div class="segment-status"></div>';
       var area = card.querySelector("textarea");
       area.value = seg.text || "";
-      area.addEventListener("focus", function () { focusSegment(seg.id, false); });
+      area.addEventListener("focus", function () {
+        if (editorLocked(seg.id)) {
+          area.blur();
+          focusSegment(seg.id, false);
+          return;
+        }
+        focusSegment(seg.id, false);
+      });
       area.addEventListener("input", function () {
         var current = currentLabel(clip);
         var target = current.segments.find(function (item) { return item.id === seg.id; });
@@ -1007,17 +1014,47 @@
           render();
         });
       }
-      card.addEventListener("click", function () { focusSegment(seg.id, false); });
+      card.addEventListener("click", function (event) {
+        if (editorLocked(seg.id)) {
+          event.preventDefault();
+          focusSegment(seg.id, false);
+          return;
+        }
+        focusSegment(seg.id, false);
+      });
       els.segmentEditors.appendChild(card);
+    });
+    syncEditorLock();
+  }
+
+  function editorLocked(segmentId) {
+    return !!state.activeSegmentId && state.activeSegmentId !== segmentId;
+  }
+
+  function editorCardClass(segmentId) {
+    if (!state.activeSegmentId) return "";
+    return segmentId === state.activeSegmentId ? " is-active" : " is-locked";
+  }
+
+  function syncEditorLock() {
+    Array.prototype.forEach.call(els.segmentEditors.querySelectorAll(".segment-card"), function (card) {
+      var locked = editorLocked(card.dataset.segmentId);
+      card.classList.toggle("is-active", !!state.activeSegmentId && card.dataset.segmentId === state.activeSegmentId);
+      card.classList.toggle("is-locked", locked);
+      Array.prototype.forEach.call(card.querySelectorAll("textarea, button, input"), function (control) {
+        control.disabled = locked;
+      });
     });
   }
 
   function focusSegment(segmentId, cueVideo) {
     state.activeSegmentId = segmentId || "";
     if (window.AsrWaveform) window.AsrWaveform.setActive(state.activeSegmentId, true);
-    Array.prototype.forEach.call(els.segmentEditors.querySelectorAll(".segment-card"), function (card) {
-      card.classList.toggle("is-active", card.dataset.segmentId === state.activeSegmentId);
-    });
+    syncEditorLock();
+    if (state.activeSegmentId) {
+      var activeCard = els.segmentEditors.querySelector('.segment-card[data-segment-id="' + state.activeSegmentId + '"]');
+      if (activeCard && activeCard.scrollIntoView) activeCard.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
     var clip = currentClip();
     if (!clip) return;
     var seg = currentLabel(clip).segments.find(function (item) { return item.id === state.activeSegmentId; });
@@ -1398,6 +1435,7 @@
   function selectClip(clipId, stopAudio) {
     if (stopAudio) els.audio.pause();
     state.clipId = clipId;
+    state.activeSegmentId = "";
     render();
   }
 
@@ -2112,6 +2150,7 @@
     }
     els.clearSelectionBtn.addEventListener("click", function () {
       if (window.AsrWaveform) window.AsrWaveform.clearSelection();
+      focusSegment("", false);
       syncLoopMode();
       updateWaveUi();
     });
@@ -2141,8 +2180,9 @@
         closeSpeakerPicker();
         return;
       }
-      if (event.key === "Escape" && currentSelection()) {
-        window.AsrWaveform.clearSelection();
+      if (event.key === "Escape" && (currentSelection() || state.activeSegmentId)) {
+        if (window.AsrWaveform) window.AsrWaveform.clearSelection();
+        focusSegment("", false);
         syncLoopMode();
         updateWaveUi();
         return;
