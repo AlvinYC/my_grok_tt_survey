@@ -6,7 +6,7 @@
   <meta name="description" content="桌球影片語音辨識標註：逐段聽寫、確認狀態，並匯出 JSON。" />
   <title>語音辨識標註</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20270102c" />
+  <link rel="stylesheet" href="./styles.css?v=20270102d" />
 </head>
 <body>
   <header class="site-header">
@@ -146,17 +146,6 @@
 
       <div class="segment-editors" id="segment-editors" aria-label="音框標註"></div>
 
-      <div class="optional-grid">
-        <label class="field">
-          <span>說話者（選填）</span>
-          <input type="text" id="field-speaker" autocomplete="off" />
-        </label>
-        <label class="field">
-          <span>備註（選填）</span>
-          <input type="text" id="field-notes" autocomplete="off" />
-        </label>
-      </div>
-
       <p class="hint-line" id="validation-hint" hidden></p>
       <p class="save-line" id="save-line">編輯會自動存在此瀏覽器。</p>
       <p class="shortcut-hint" id="shortcut-hint">快捷鍵：空白鍵播放／暫停（有選取音框時只播該音框）、Esc 清除選取、V 從預捲位置播放影片、⌘/Ctrl+Enter 儲存並下一則、方向鍵或 J/K 上一則／下一則。</p>
@@ -187,8 +176,8 @@
   </div>
 
   <audio id="list-audio" preload="none" playsinline hidden></audio>
-  <script src="./player.js?v=20270102c"></script>
-  <script src="./waveform.js?v=20270102c"></script>
-  <script src="./app.js?v=20270102c"></script>
+  <script src="./player.js?v=20270102d"></script>
+  <script src="./waveform.js?v=20270102d"></script>
+  <script src="./app.js?v=20270102d"></script>
 </body>
 </html>

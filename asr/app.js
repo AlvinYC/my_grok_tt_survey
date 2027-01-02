@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20270102c";
+  var CACHE_V = "20270102d";
   var STORAGE_PREFIX = "asr_label_v5:";
   var STORAGE_PREFIX_V4 = "asr_label_v4:";
   var STORAGE_PREFIX_V3 = "asr_label_v3:";
@@ -80,8 +80,6 @@
     replayBtn: document.getElementById("btn-replay"),
     loopBtn: document.getElementById("btn-loop"),
     audioStatus: document.getElementById("audio-status"),
-    speaker: document.getElementById("field-speaker"),
-    notes: document.getElementById("field-notes"),
     validation: document.getElementById("validation-hint"),
     saveLine: document.getElementById("save-line"),
     prevBtn: document.getElementById("btn-prev"),
@@ -322,8 +320,6 @@
     if (status === "confirmed") status = "done";
     return {
       status: status,
-      speaker: saved.speaker == null ? "" : String(saved.speaker),
-      notes: saved.notes == null ? "" : String(saved.notes),
       legacy_text: saved.text == null ? (clip.text || "") : String(saved.text),
       segments: defaultSegments(clip),
       migrated_from: "v1"
@@ -333,8 +329,6 @@
   function baseLabel(clip) {
     return {
       status: clip.status === "confirmed" ? "done" : (clip.status || "draft"),
-      speaker: clip.speaker == null ? "" : String(clip.speaker),
-      notes: clip.notes == null ? "" : String(clip.notes),
       legacy_text: clip.text == null ? "" : String(clip.text),
       segments: defaultSegments(clip)
     };
@@ -346,8 +340,6 @@
     if (!saved) return base;
     return {
       status: saved.status || base.status,
-      speaker: saved.speaker == null ? base.speaker : String(saved.speaker),
-      notes: saved.notes == null ? base.notes : String(saved.notes),
       legacy_text: saved.legacy_text == null ? base.legacy_text : String(saved.legacy_text),
       segments: Array.isArray(saved.segments) ? mergeSavedSegments(base.segments, saved.segments) : base.segments
     };
@@ -401,8 +393,6 @@
     var base = baseLabel(clip);
     return (
       current.status !== base.status ||
-      current.speaker !== base.speaker ||
-      current.notes !== base.notes ||
       current.legacy_text !== base.legacy_text ||
       segmentSignature(current.segments) !== segmentSignature(base.segments)
     );
@@ -413,8 +403,6 @@
     if (isEdited(clip, label)) {
       var payload = {
         status: label.status,
-        speaker: label.speaker,
-        notes: label.notes,
         legacy_text: label.legacy_text,
         segments: label.segments,
         saved_at: new Date().toISOString()
@@ -440,8 +428,6 @@
       if (v4) {
         var migratedV4 = {
           status: v4.status,
-          speaker: v4.speaker,
-          notes: v4.notes,
           legacy_text: v4.legacy_text,
           segments: (v4.segments || []).map(normalizeSegment),
           migrated_from: "v4"
@@ -454,8 +440,6 @@
       if (v3) {
         var migratedV3 = {
           status: v3.status,
-          speaker: v3.speaker,
-          notes: v3.notes,
           legacy_text: v3.legacy_text,
           segments: (v3.segments || []).map(normalizeSegment),
           migrated_from: "v3"
@@ -468,8 +452,6 @@
       if (v2) {
         var migratedV2 = {
           status: v2.status,
-          speaker: v2.speaker,
-          notes: v2.notes,
           legacy_text: v2.legacy_text,
           segments: (v2.segments || []).map(normalizeSegment),
           migrated_from: "v2"
@@ -1138,8 +1120,6 @@
       '<span class="meta-chip">開始 ' + clip.start_mmss + "</span>" +
       '<span class="meta-chip">長度 ' + duration.toFixed(1) + " 秒</span>" +
       '<span class="meta-chip">音框 ' + (label.segments || []).length + "</span>";
-    if (els.speaker.value !== label.speaker) els.speaker.value = label.speaker;
-    if (els.notes.value !== label.notes) els.notes.value = label.notes;
     renderLegacy(clip, label);
     renderSegmentEditors(clip, label);
     syncWaveSegments(label);
@@ -1459,10 +1439,7 @@
   }
 
   function collectEditorLabel() {
-    var label = currentLabel(currentClip());
-    label.speaker = els.speaker.value;
-    label.notes = els.notes.value;
-    return label;
+    return currentLabel(currentClip());
   }
 
   function saveAndNext() {
@@ -2068,12 +2045,6 @@
         savePrefs();
         renderEditor();
       });
-    });
-    els.speaker.addEventListener("input", function () {
-      updateCurrent({ speaker: els.speaker.value, notes: els.notes.value });
-    });
-    els.notes.addEventListener("input", function () {
-      updateCurrent({ speaker: els.speaker.value, notes: els.notes.value });
     });
     els.addSegmentBtn.addEventListener("click", function () {
       var clip = currentClip();
