@@ -84,9 +84,31 @@ h2 {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: end;
   justify-content: flex-end;
+}
+
+.import-conflict {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.import-conflict-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.import-conflict-row label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
 }
 
 .video-picker {
