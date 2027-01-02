@@ -1,5 +1,5 @@
 {
- "schema_version": 2,
+ "schema_version": 3,
  "videos": [
   {
    "video_code": "20261229-05",
@@ -8,7 +8,7 @@
  ],
  "clips": [
   {
-   "id": "20261229-05_0001",
+   "id": "asr-v1/20261229-05_0001",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0001.mp3",
    "start_sec": 0.34,
@@ -38,10 +38,12 @@
      "avg_logprob": -0.905,
      "no_speech_prob": 0.813
     }
-   ]
+   ],
+   "clip_id": "20261229-05_0001",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0002",
+   "id": "asr-v1/20261229-05_0002",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0002.mp3",
    "start_sec": 8.938,
@@ -52,10 +54,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0002",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0003",
+   "id": "asr-v1/20261229-05_0003",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0003.mp3",
    "start_sec": 17.906,
@@ -66,10 +70,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0003",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0004",
+   "id": "asr-v1/20261229-05_0004",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0004.mp3",
    "start_sec": 30.132,
@@ -80,10 +86,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0004",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0005",
+   "id": "asr-v1/20261229-05_0005",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0005.mp3",
    "start_sec": 40.692,
@@ -122,10 +130,12 @@
      "avg_logprob": -0.705,
      "no_speech_prob": 0.176
     }
-   ]
+   ],
+   "clip_id": "20261229-05_0005",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0006",
+   "id": "asr-v1/20261229-05_0006",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0006.mp3",
    "start_sec": 52.66,
@@ -136,10 +146,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0006",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0007",
+   "id": "asr-v1/20261229-05_0007",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0007.mp3",
    "start_sec": 55.668,
@@ -150,10 +162,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0007",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0008",
+   "id": "asr-v1/20261229-05_0008",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0008.mp3",
    "start_sec": 65.46,
@@ -164,10 +178,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0008",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0009",
+   "id": "asr-v1/20261229-05_0009",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0009.mp3",
    "start_sec": 70.068,
@@ -178,10 +194,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0009",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0010",
+   "id": "asr-v1/20261229-05_0010",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0010.mp3",
    "start_sec": 80.148,
@@ -192,10 +210,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0010",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0011",
+   "id": "asr-v1/20261229-05_0011",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0011.mp3",
    "start_sec": 84.098,
@@ -206,10 +226,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0011",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0012",
+   "id": "asr-v1/20261229-05_0012",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0012.mp3",
    "start_sec": 91.378,
@@ -220,10 +242,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0012",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0013",
+   "id": "asr-v1/20261229-05_0013",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0013.mp3",
    "start_sec": 95.508,
@@ -234,10 +258,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0013",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0014",
+   "id": "asr-v1/20261229-05_0014",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0014.mp3",
    "start_sec": 99.522,
@@ -248,10 +274,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0014",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0015",
+   "id": "asr-v1/20261229-05_0015",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0015.mp3",
    "start_sec": 106.772,
@@ -262,10 +290,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0015",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0016",
+   "id": "asr-v1/20261229-05_0016",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0016.mp3",
    "start_sec": 109.524,
@@ -276,10 +306,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0016",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0017",
+   "id": "asr-v1/20261229-05_0017",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0017.mp3",
    "start_sec": 113.684,
@@ -290,10 +322,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0017",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0018",
+   "id": "asr-v1/20261229-05_0018",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0018.mp3",
    "start_sec": 116.276,
@@ -304,10 +338,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0018",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0019",
+   "id": "asr-v1/20261229-05_0019",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0019.mp3",
    "start_sec": 123.732,
@@ -318,10 +354,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0019",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0020",
+   "id": "asr-v1/20261229-05_0020",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0020.mp3",
    "start_sec": 129.844,
@@ -332,10 +370,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0020",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0021",
+   "id": "asr-v1/20261229-05_0021",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0021.mp3",
    "start_sec": 139.284,
@@ -346,10 +386,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0021",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0022",
+   "id": "asr-v1/20261229-05_0022",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0022.mp3",
    "start_sec": 146.036,
@@ -360,10 +402,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0022",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0023",
+   "id": "asr-v1/20261229-05_0023",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0023.mp3",
    "start_sec": 158.132,
@@ -374,10 +418,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0023",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0024",
+   "id": "asr-v1/20261229-05_0024",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0024.mp3",
    "start_sec": 164.594,
@@ -388,10 +434,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0024",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0025",
+   "id": "asr-v1/20261229-05_0025",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0025.mp3",
    "start_sec": 174.0,
@@ -402,10 +450,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "往前補切至 02:54：Alvin 確認此處有「阿強好球」，原本 VAD 漏掉",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0025",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0026",
+   "id": "asr-v1/20261229-05_0026",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0026.mp3",
    "start_sec": 191.444,
@@ -416,10 +466,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0026",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0027",
+   "id": "asr-v1/20261229-05_0027",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0027.mp3",
    "start_sec": 201.268,
@@ -430,10 +482,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0027",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0028",
+   "id": "asr-v1/20261229-05_0028",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0028.mp3",
    "start_sec": 213.332,
@@ -454,10 +508,12 @@
      "avg_logprob": -0.923,
      "no_speech_prob": 0.704
     }
-   ]
+   ],
+   "clip_id": "20261229-05_0028",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0029",
+   "id": "asr-v1/20261229-05_0029",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0029.mp3",
    "start_sec": 222.004,
@@ -468,10 +524,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0029",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0030",
+   "id": "asr-v1/20261229-05_0030",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0030.mp3",
    "start_sec": 224.66,
@@ -482,10 +540,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0030",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0031",
+   "id": "asr-v1/20261229-05_0031",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0031.mp3",
    "start_sec": 237.588,
@@ -496,10 +556,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0031",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0032",
+   "id": "asr-v1/20261229-05_0032",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0032.mp3",
    "start_sec": 247.33,
@@ -510,10 +572,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0032",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0033",
+   "id": "asr-v1/20261229-05_0033",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0033.mp3",
    "start_sec": 260.5,
@@ -534,10 +598,12 @@
      "avg_logprob": -0.944,
      "no_speech_prob": 0.691
     }
-   ]
+   ],
+   "clip_id": "20261229-05_0033",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0034",
+   "id": "asr-v1/20261229-05_0034",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0034.mp3",
    "start_sec": 268.436,
@@ -548,10 +614,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0034",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0035",
+   "id": "asr-v1/20261229-05_0035",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0035.mp3",
    "start_sec": 273.876,
@@ -562,10 +630,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0035",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0036",
+   "id": "asr-v1/20261229-05_0036",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0036.mp3",
    "start_sec": 277.364,
@@ -576,10 +646,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0036",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0037",
+   "id": "asr-v1/20261229-05_0037",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0037.mp3",
    "start_sec": 289.268,
@@ -590,10 +662,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0037",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0038",
+   "id": "asr-v1/20261229-05_0038",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0038.mp3",
    "start_sec": 293.812,
@@ -604,10 +678,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0038",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0039",
+   "id": "asr-v1/20261229-05_0039",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0039.mp3",
    "start_sec": 306.644,
@@ -637,10 +713,12 @@
      "avg_logprob": -0.979,
      "no_speech_prob": 0.657
     }
-   ]
+   ],
+   "clip_id": "20261229-05_0039",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0040",
+   "id": "asr-v1/20261229-05_0040",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0040.mp3",
    "start_sec": 316.308,
@@ -651,10 +729,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0040",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0041",
+   "id": "asr-v1/20261229-05_0041",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0041.mp3",
    "start_sec": 319.508,
@@ -665,10 +745,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0041",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0042",
+   "id": "asr-v1/20261229-05_0042",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0042.mp3",
    "start_sec": 327.188,
@@ -689,10 +771,12 @@
      "avg_logprob": -0.773,
      "no_speech_prob": 0.292
     }
-   ]
+   ],
+   "clip_id": "20261229-05_0042",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0043",
+   "id": "asr-v1/20261229-05_0043",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0043.mp3",
    "start_sec": 335.54,
@@ -703,10 +787,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0043",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0044",
+   "id": "asr-v1/20261229-05_0044",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0044.mp3",
    "start_sec": 343.988,
@@ -727,10 +813,12 @@
      "avg_logprob": -0.592,
      "no_speech_prob": 0.843
     }
-   ]
+   ],
+   "clip_id": "20261229-05_0044",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0045",
+   "id": "asr-v1/20261229-05_0045",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0045.mp3",
    "start_sec": 346.772,
@@ -741,10 +829,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0045",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0046",
+   "id": "asr-v1/20261229-05_0046",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0046.mp3",
    "start_sec": 350.644,
@@ -755,10 +845,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0046",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0047",
+   "id": "asr-v1/20261229-05_0047",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0047.mp3",
    "start_sec": 357.332,
@@ -769,10 +861,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0047",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0048",
+   "id": "asr-v1/20261229-05_0048",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0048.mp3",
    "start_sec": 359.38,
@@ -783,10 +877,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0048",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0049",
+   "id": "asr-v1/20261229-05_0049",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0049.mp3",
    "start_sec": 363.22,
@@ -797,10 +893,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0049",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0050",
+   "id": "asr-v1/20261229-05_0050",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0050.mp3",
    "start_sec": 371.54,
@@ -811,10 +909,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0050",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0051",
+   "id": "asr-v1/20261229-05_0051",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0051.mp3",
    "start_sec": 377.78,
@@ -825,10 +925,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0051",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0052",
+   "id": "asr-v1/20261229-05_0052",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0052.mp3",
    "start_sec": 388.532,
@@ -839,10 +941,12 @@
    "status": "draft",
    "speaker": "",
    "notes": "",
-   "segments": []
+   "segments": [],
+   "clip_id": "20261229-05_0052",
+   "asr_run": "asr-v1"
   },
   {
-   "id": "20261229-05_0053",
+   "id": "asr-v1/20261229-05_0053",
    "video_code": "20261229-05",
    "audio": "data/audio/20261229-05/20261229-05_0053.mp3",
    "start_sec": 395.988,
@@ -863,7 +967,18 @@
      "avg_logprob": -0.964,
      "no_speech_prob": 0.679
     }
-   ]
+   ],
+   "clip_id": "20261229-05_0053",
+   "asr_run": "asr-v1"
   }
- ]
+ ],
+ "asr_runs": [
+  {
+   "id": "asr-v1",
+   "model": "faster-whisper medium",
+   "vad": "shared",
+   "created": "2026-12-29"
+  }
+ ],
+ "gold_boxes": []
 }

@@ -1,13 +1,14 @@
-"""Shared helpers for the ASR dataset tools. Python 3 stdlib only."""
+"""Shared helpers for the ASR gold-box dataset. Python 3 stdlib only."""
 
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 ASR_ROOT = Path(__file__).resolve().parents[1]
 TIME_EPS = 0.05
+WINDOW_SEC = 30.0
 
 
 def now_iso() -> str:
@@ -21,150 +22,216 @@ def load_json(path: Path):
 
 def dump_json(path: Path, payload) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(payload, ensure_ascii=False, indent=1)
-    path.write_text(text, encoding="utf-8")
-
-
-def clips_index(clips_doc: dict) -> dict:
-    return {clip["id"]: clip for clip in clips_doc.get("clips") or []}
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def clip_duration(clip: dict) -> float:
     return max(0.0, float(clip.get("end_sec") or 0) - float(clip.get("start_sec") or 0))
 
 
-def revision_dir(dataset_root: Path, video_code: str, clip_id: str) -> Path:
-    return dataset_root / "revisions" / video_code / clip_id
+def find_clip(clips_doc: dict, clip_id: str, asr_run: str | None = None, video_code: str | None = None):
+    matches = []
+    for clip in clips_doc.get("clips") or []:
+        ids = {clip.get("id"), clip.get("clip_id")}
+        if clip_id not in ids:
+            continue
+        if asr_run and clip.get("asr_run") not in {None, asr_run}:
+            continue
+        if video_code and clip.get("video_code") != video_code:
+            continue
+        matches.append(clip)
+    if not matches:
+        return None
+    if asr_run:
+        for clip in matches:
+            if clip.get("asr_run") == asr_run:
+                return clip
+    return matches[0]
 
 
-def list_revisions(dataset_root: Path, video_code: str, clip_id: str) -> list[Path]:
-    folder = revision_dir(dataset_root, video_code, clip_id)
+def box_dir(dataset_root: Path, video_code: str, box_id: str) -> Path:
+    return dataset_root / "boxes" / video_code / box_id
+
+
+def list_box_revisions(dataset_root: Path, video_code: str, box_id: str) -> list[Path]:
+    folder = box_dir(dataset_root, video_code, box_id)
     if not folder.is_dir():
         return []
-    files = sorted(folder.glob(f"{clip_id}.r*.json"))
-    return files
+    return sorted(folder.glob(f"{box_id}.r*.json"))
 
 
-def latest_revision(dataset_root: Path, video_code: str, clip_id: str):
-    files = list_revisions(dataset_root, video_code, clip_id)
+def latest_box_revision(dataset_root: Path, video_code: str, box_id: str):
+    files = list_box_revisions(dataset_root, video_code, box_id)
     if not files:
         return None
     return load_json(files[-1])
 
 
-def next_revision_number(dataset_root: Path, video_code: str, clip_id: str) -> int:
-    files = list_revisions(dataset_root, video_code, clip_id)
-    if not files:
+def next_box_revision_number(dataset_root: Path, video_code: str, box_id: str) -> int:
+    latest = latest_box_revision(dataset_root, video_code, box_id)
+    if latest is None:
         return 1
-    latest = load_json(files[-1])
-    return int(latest.get("revision") or len(files)) + 1
+    return int(latest.get("revision") or 0) + 1
 
 
-def revision_filename(clip_id: str, revision: int) -> str:
-    return f"{clip_id}.r{revision:03d}.json"
+def box_revision_filename(box_id: str, revision: int) -> str:
+    return f"{box_id}.r{revision:03d}.json"
 
 
-def box_key(box: dict) -> tuple:
-    return (
-        box.get("id"),
-        box.get("source"),
-        round(float(box.get("start") or 0), 3),
-        round(float(box.get("end") or 0), 3),
-        (box.get("text") or "").strip(),
-        box.get("draft_text") or "",
-        box.get("speaker") or "",
-    )
-
-
-def boxes_equal(left: list, right: list) -> bool:
-    return sorted(box_key(item) for item in left) == sorted(box_key(item) for item in right)
-
-
-def intended_boxes(clip_export: dict) -> list[dict]:
-    boxes = []
-    for seg in clip_export.get("segments") or []:
-        if seg.get("action") == "remove":
+def iter_box_ids(dataset_root: Path, video_code: str | None = None) -> list[tuple[str, str]]:
+    root = dataset_root / "boxes"
+    found = []
+    if not root.is_dir():
+        return found
+    video_dirs = [root / video_code] if video_code else [path for path in root.iterdir() if path.is_dir()]
+    for video_dir in video_dirs:
+        if not video_dir.is_dir():
             continue
-        boxes.append(
-            {
-                "id": seg["id"],
-                "source": seg.get("source") or "asr",
-                "start": float(seg.get("start") or 0),
-                "end": float(seg.get("end") or 0),
-                "abs_start": float(seg.get("abs_start") or 0),
-                "abs_end": float(seg.get("abs_end") or 0),
-                "text": (seg.get("text") or "").strip(),
-                "draft_text": seg.get("draft_text") or "",
-                "speaker": (seg.get("speaker") or "").strip(),
-            }
-        )
-    boxes.sort(key=lambda item: (item["start"], item["id"]))
+        for box_folder in sorted(video_dir.iterdir()):
+            if box_folder.is_dir():
+                found.append((video_dir.name, box_folder.name))
+    return found
+
+
+def latest_boxes(dataset_root: Path, video_code: str | None = None, include_removed: bool = False) -> list[dict]:
+    boxes = []
+    for code, box_id in iter_box_ids(dataset_root, video_code):
+        latest = latest_box_revision(dataset_root, code, box_id)
+        if latest is None:
+            continue
+        if latest.get("removed") and not include_removed:
+            continue
+        boxes.append(latest)
+    boxes.sort(key=lambda item: item.get("box_id") or "")
     return boxes
 
 
-def clip_has_changes(clip_export: dict) -> bool:
-    return any((seg.get("action") or "") in {"add", "update", "remove"} for seg in clip_export.get("segments") or [])
+def next_box_id(dataset_root: Path, video_code: str) -> str:
+    highest = 0
+    prefix = f"{video_code}_b"
+    for code, box_id in iter_box_ids(dataset_root, video_code):
+        if box_id.startswith(prefix) and box_id[len(prefix):].isdigit():
+            highest = max(highest, int(box_id[len(prefix):]))
+    return f"{video_code}_b{highest + 1:04d}"
 
 
-def validate_box(clip: dict, box: dict) -> None:
-    duration = clip_duration(clip)
-    start = float(box["start"])
-    end = float(box["end"])
-    if end <= start:
-        raise ValueError(f"{box['id']}: end must be after start")
-    if start < -TIME_EPS or end > duration + TIME_EPS:
-        raise ValueError(f"{box['id']}: times {start:.3f}-{end:.3f} are outside clip duration {duration:.3f}")
-    expected_abs_start = float(clip.get("start_sec") or 0) + start
-    expected_abs_end = float(clip.get("start_sec") or 0) + end
-    if abs(float(box["abs_start"]) - expected_abs_start) > TIME_EPS:
-        raise ValueError(f"{box['id']}: abs_start does not match clip start_sec + start")
-    if abs(float(box["abs_end"]) - expected_abs_end) > TIME_EPS:
-        raise ValueError(f"{box['id']}: abs_end does not match clip start_sec + end")
-    if not (box.get("text") or "").strip():
-        raise ValueError(f"{box['id']}: dataset text must be non-empty")
+def box_payload_equal(left: dict, right: dict) -> bool:
+    keys = ("abs_start", "abs_end", "text", "speaker", "draft_text", "removed")
+    for key in keys:
+        lv = left.get(key)
+        rv = right.get(key)
+        if key in {"abs_start", "abs_end"}:
+            if abs(float(lv or 0) - float(rv or 0)) > 0.001:
+                return False
+        elif (lv or "") != (rv or "") and not (key == "removed" and bool(lv) == bool(rv)):
+            return False
+    return True
 
 
-def apply_flags(clips_doc: dict, dataset_root: Path) -> int:
-    changed = 0
-    for clip in clips_doc.get("clips") or []:
-        latest = latest_revision(dataset_root, clip["video_code"], clip["id"])
-        boxes = {box["id"]: box for box in (latest or {}).get("boxes") or []}
-        segments = clip.setdefault("segments", [])
-        known = {seg.get("id") for seg in segments}
-        for seg in segments:
-            box = boxes.get(seg.get("id"))
-            before = (seg.get("in_dataset"), seg.get("dataset_text"), seg.get("dataset_speaker"))
-            if box:
-                seg["in_dataset"] = True
-                seg["dataset_text"] = box.get("text") or ""
-                if box.get("speaker"):
-                    seg["dataset_speaker"] = box.get("speaker")
-                else:
-                    seg.pop("dataset_speaker", None)
-            else:
-                seg.pop("in_dataset", None)
-                seg.pop("dataset_text", None)
-                seg.pop("dataset_speaker", None)
-            after = (seg.get("in_dataset"), seg.get("dataset_text"), seg.get("dataset_speaker"))
-            if before != after:
-                changed += 1
-        for box_id, box in boxes.items():
-            if box_id in known:
+def iou(a0: float, a1: float, b0: float, b1: float) -> float:
+    overlap = max(0.0, min(a1, b1) - max(a0, b0))
+    union = (a1 - a0) + (b1 - b0) - overlap
+    return overlap / union if union > 0 else 0.0
+
+
+def convert_export_to_v5(export_doc: dict, clips_doc: dict) -> dict:
+    schema = int(export_doc.get("schema_version") or 0)
+    if schema == 5:
+        boxes = list(export_doc.get("boxes") or [])
+        return {
+            "schema_version": 5,
+            "exported_at": export_doc.get("exported_at"),
+            "video_code": export_doc.get("video_code"),
+            "asr_run": export_doc.get("asr_run") or "asr-v1",
+            "new_speakers": list(export_doc.get("new_speakers") or []),
+            "boxes": boxes,
+        }
+    if schema not in {3, 4}:
+        raise ValueError("export schema_version must be 3, 4, or 5")
+
+    boxes = []
+    video_code = None
+    for clip_export in export_doc.get("clips") or []:
+        clip = find_clip(clips_doc, clip_export.get("id"), clip_export.get("asr_run"), clip_export.get("video_code"))
+        if clip is None:
+            raise ValueError(f"unknown clip id: {clip_export.get('id')}")
+        video_code = clip["video_code"]
+        start_sec = float(clip.get("start_sec") or 0)
+        for seg in clip_export.get("segments") or []:
+            action = seg.get("action") or ""
+            if action not in {"add", "update", "remove"}:
                 continue
-            segments.append(
+            start = float(seg.get("start") or 0)
+            end = float(seg.get("end") or 0)
+            abs_start = float(seg["abs_start"]) if seg.get("abs_start") is not None else start_sec + start
+            abs_end = float(seg["abs_end"]) if seg.get("abs_end") is not None else start_sec + end
+            boxes.append(
                 {
-                    "id": box_id,
-                    "start": box["start"],
-                    "end": box["end"],
-                    "source": box.get("source") or "manual",
-                    "draft_text": box.get("draft_text") or "",
-                    "in_dataset": True,
-                    "dataset_text": box.get("text") or "",
-                    "dataset_speaker": box.get("speaker") or "",
+                    "box_id": seg.get("box_id") or "",
+                    "temp_id": seg.get("id") or "",
+                    "video_code": clip["video_code"],
+                    "asr_run": clip.get("asr_run") or "asr-v1",
+                    "clip_id": clip.get("clip_id") or clip["id"],
+                    "source": seg.get("source") or "asr",
+                    "abs_start": abs_start,
+                    "abs_end": abs_end,
+                    "text": (seg.get("text") or "").strip(),
+                    "speaker": (seg.get("speaker") or "").strip(),
+                    "draft_text": seg.get("draft_text") or "",
+                    "action": action,
+                    "segment_id": seg.get("id") or "",
                 }
             )
-            changed += 1
-    return changed
+    return {
+        "schema_version": 5,
+        "exported_at": export_doc.get("exported_at"),
+        "video_code": video_code,
+        "asr_run": "asr-v1",
+        "new_speakers": list(export_doc.get("new_speakers") or []),
+        "boxes": boxes,
+    }
+
+
+def resolve_existing_box_id(dataset_root: Path, item: dict) -> str:
+    box_id = (item.get("box_id") or "").strip()
+    if box_id:
+        return box_id
+    video_code = item["video_code"]
+    segment_id = item.get("segment_id") or item.get("temp_id") or ""
+    for latest in latest_boxes(dataset_root, video_code, include_removed=True):
+        origin = latest.get("origin") or {}
+        if segment_id and origin.get("segment_id") == segment_id:
+            return latest["box_id"]
+        if iou(float(latest["abs_start"]), float(latest["abs_end"]), float(item["abs_start"]), float(item["abs_end"])) > 0.5:
+            return latest["box_id"]
+    return ""
+
+
+def validate_v5_box(item: dict) -> None:
+    if item.get("action") not in {"add", "update", "remove"}:
+        raise ValueError("box action must be add, update, or remove")
+    if float(item["abs_end"]) <= float(item["abs_start"]):
+        raise ValueError(f"{item.get('box_id') or item.get('temp_id')}: abs_end must be after abs_start")
+    if item.get("action") != "remove" and not (item.get("text") or "").strip():
+        raise ValueError(f"{item.get('box_id') or item.get('temp_id')}: dataset text must be non-empty")
+
+
+def regenerate_gold_overlay(clips_doc: dict, dataset_root: Path) -> None:
+    gold = []
+    for latest in latest_boxes(dataset_root, include_removed=False):
+        gold.append(
+            {
+                "box_id": latest["box_id"],
+                "video_code": latest["video_code"],
+                "abs_start": latest["abs_start"],
+                "abs_end": latest["abs_end"],
+                "text": latest.get("text") or "",
+                "speaker": latest.get("speaker") or "",
+                "draft_text": latest.get("draft_text") or "",
+                "revision": latest.get("revision"),
+            }
+        )
+    clips_doc["gold_boxes"] = gold
 
 
 def load_batches(dataset_root: Path) -> dict:
@@ -198,3 +265,12 @@ def next_release_name(dataset_root: Path) -> str:
             if digits.isdigit():
                 highest = max(highest, int(digits))
     return f"ds-v{highest + 1:03d}"
+
+
+def split_for_window(abs_start: float, seed: int, val_ratio: float, window_sec: float = WINDOW_SEC) -> str:
+    import hashlib
+
+    bucket = int(float(abs_start) // window_sec)
+    digest = hashlib.sha256(f"{seed}:{bucket}".encode("utf-8")).hexdigest()
+    value = int(digest[:8], 16) / 0xFFFFFFFF
+    return "validation" if value < val_ratio else "train"

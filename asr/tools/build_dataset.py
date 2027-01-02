@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a Hugging Face audiofolder Whisper set from the latest clip revisions."""
+"""Build a Hugging Face audiofolder Whisper set from the latest gold-box revisions."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import sys
 import wave
 from pathlib import Path
 
-from dataset_lib import ASR_ROOT, dump_json, latest_revision, load_json, next_release_name, now_iso
+from dataset_lib import ASR_ROOT, dump_json, latest_boxes, next_release_name, now_iso, split_for_window
 
 MAX_BOX_SEC = 30.0
 
@@ -49,42 +49,32 @@ def audio_duration(path: Path) -> float:
 
 
 def split_for_clip(clip_id: str, seed: int, val_ratio: float) -> str:
-    digest = hashlib.sha256(f"{seed}:{clip_id}".encode("utf-8")).hexdigest()
-    value = int(digest[:8], 16) / 0xFFFFFFFF
-    return "validation" if value < val_ratio else "train"
+    return split_for_window(0, seed, val_ratio)
 
 
 def collect_plan(asr_root: Path, video_code: str, seed: int, val_ratio: float) -> dict:
-    clips_doc = load_json(asr_root / "data" / "clips.json")
     dataset_root = asr_root / "dataset"
     items = []
-    clip_revisions = {}
-    for clip in clips_doc.get("clips") or []:
-        if clip.get("video_code") != video_code:
-            continue
-        latest = latest_revision(dataset_root, video_code, clip["id"])
-        if latest is None:
-            continue
-        clip_revisions[clip["id"]] = int(latest.get("revision") or 0)
-        split = split_for_clip(clip["id"], seed, val_ratio)
-        for box in latest.get("boxes") or []:
-            duration = float(box["abs_end"]) - float(box["abs_start"])
-            if duration > MAX_BOX_SEC:
-                raise ValueError(f"{box['id']}: box duration {duration:.3f}s exceeds {MAX_BOX_SEC:.0f}s")
-            items.append(
-                {
-                    "box_id": box["id"],
-                    "clip_id": clip["id"],
-                    "revision": int(latest.get("revision") or 0),
-                    "split": split,
-                    "sentence": box.get("text") or "",
-                    "speaker": box.get("speaker") or "",
-                    "abs_start": float(box["abs_start"]),
-                    "abs_end": float(box["abs_end"]),
-                    "duration": duration,
-                }
-            )
-    items.sort(key=lambda item: (item["split"], item["clip_id"], item["abs_start"], item["box_id"]))
+    box_revisions = {}
+    for box in latest_boxes(dataset_root, video_code):
+        duration = float(box["abs_end"]) - float(box["abs_start"])
+        if duration > MAX_BOX_SEC:
+            raise ValueError(f"{box['box_id']}: box duration {duration:.3f}s exceeds {MAX_BOX_SEC:.0f}s")
+        box_revisions[box["box_id"]] = int(box.get("revision") or 0)
+        items.append(
+            {
+                "box_id": box["box_id"],
+                "clip_id": (box.get("origin") or {}).get("clip_id") or "",
+                "revision": int(box.get("revision") or 0),
+                "split": split_for_window(float(box["abs_start"]), seed, val_ratio),
+                "sentence": box.get("text") or "",
+                "speaker": box.get("speaker") or "",
+                "abs_start": float(box["abs_start"]),
+                "abs_end": float(box["abs_end"]),
+                "duration": duration,
+            }
+        )
+    items.sort(key=lambda item: (item["split"], item["abs_start"], item["box_id"]))
     train = [item for item in items if item["split"] == "train"]
     validation = [item for item in items if item["split"] == "validation"]
     speaker_counts = {}
@@ -95,10 +85,9 @@ def collect_plan(asr_root: Path, video_code: str, seed: int, val_ratio: float) -
         "video_code": video_code,
         "seed": seed,
         "val_ratio": val_ratio,
-        "clips": clip_revisions,
+        "boxes": box_revisions,
         "items": items,
         "counts": {
-            "clips": len(clip_revisions),
             "boxes": len(items),
             "train": len(train),
             "validation": len(validation),
@@ -174,7 +163,7 @@ def build(args) -> dict:
         "seed": args.seed,
         "pad_sec": args.pad,
         "dry_run": bool(args.dry_run),
-        "clips": plan["clips"],
+        "boxes": plan["boxes"],
         "counts": plan["counts"],
         "total_seconds": plan["total_seconds"],
         "items": [

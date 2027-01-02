@@ -1,8 +1,9 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20270102a";
-  var STORAGE_PREFIX = "asr_label_v4:";
+  var CACHE_V = "20270102b";
+  var STORAGE_PREFIX = "asr_label_v5:";
+  var STORAGE_PREFIX_V4 = "asr_label_v4:";
   var STORAGE_PREFIX_V3 = "asr_label_v3:";
   var STORAGE_PREFIX_V2 = "asr_label_v2:";
   var STORAGE_PREFIX_V1 = "asr_label_v1:";
@@ -29,6 +30,8 @@
     workspace: document.getElementById("workspace"),
     videoPicker: document.getElementById("video-picker"),
     videoSelect: document.getElementById("video-select"),
+    runPicker: document.getElementById("run-picker"),
+    runSelect: document.getElementById("run-select"),
     exportBtn: document.getElementById("btn-export"),
     importBtn: document.getElementById("btn-import"),
     importFile: document.getElementById("import-file"),
@@ -108,7 +111,8 @@
     speakers: null,
     newSpeakers: [],
     lastSpeaker: "",
-    speakerPickerSegmentId: ""
+    speakerPickerSegmentId: "",
+    asrRun: ""
   };
 
   function storageKey(videoCode, clipId) {
@@ -125,6 +129,10 @@
 
   function storageKeyV3(videoCode, clipId) {
     return STORAGE_PREFIX_V3 + videoCode + ":" + clipId;
+  }
+
+  function storageKeyV4(videoCode, clipId) {
+    return STORAGE_PREFIX_V4 + videoCode + ":" + clipId;
   }
 
   function readJson(key) {
@@ -146,6 +154,7 @@
     state.rate = prefs.rate === 0.75 || prefs.rate === 0.5 ? prefs.rate : 1;
     state.filter = prefs.filter || "all";
     state.videoCode = prefs.videoCode || "";
+    state.asrRun = prefs.asrRun || "";
     state.clipId = prefs.clipId || "";
     var preroll = Number(prefs.preroll);
     state.preroll = isFinite(preroll) ? Math.min(15, Math.max(0, preroll)) : 3;
@@ -157,6 +166,7 @@
       rate: state.rate,
       filter: state.filter,
       videoCode: state.videoCode,
+      asrRun: state.asrRun,
       clipId: state.clipId,
       preroll: state.preroll
     });
@@ -170,18 +180,91 @@
 
   function nextManualId(clip, segments) {
     var max = 0;
-    var pattern = new RegExp("^" + clip.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "_m(\\d+)$");
+    var rawId = clip.clip_id || clip.id;
+    var pattern = new RegExp("^" + rawId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "_m(\\d+)$");
     function consider(id) {
       var match = pattern.exec(id || "");
       if (match) max = Math.max(max, Number(match[1]));
     }
     (clip.segments || []).forEach(function (seg) { consider(seg.id); });
     (segments || []).forEach(function (seg) { consider(seg.id); });
-    return clip.id + "_m" + String(max + 1).padStart(2, "0");
+    var raw = clip.clip_id || clip.id;
+    return raw + "_m" + String(max + 1).padStart(2, "0");
+  }
+
+  function intervalIou(a0, a1, b0, b1) {
+    var overlap = Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+    var union = (a1 - a0) + (b1 - b0) - overlap;
+    return union > 0 ? overlap / union : 0;
+  }
+
+  function goldBoxesForVideo() {
+    return ((state.dataset && state.dataset.gold_boxes) || []).filter(function (box) {
+      return box.video_code === state.videoCode;
+    });
+  }
+
+  function overlayGoldBoxes(clip, segments) {
+    var clipStart = Number(clip.start_sec) || 0;
+    var clipEnd = Number(clip.end_sec) || clipStart;
+    goldBoxesForVideo().forEach(function (box) {
+      var absStart = Number(box.abs_start) || 0;
+      var absEnd = Number(box.abs_end) || 0;
+      if (absEnd <= clipStart || absStart >= clipEnd) return;
+      var relStart = Math.max(0, absStart - clipStart);
+      var relEnd = Math.min(clipEnd - clipStart, absEnd - clipStart);
+      var best = null;
+      var bestIou = 0;
+      segments.forEach(function (seg) {
+        if (seg.box_id) return;
+        var score = intervalIou(seg.start, seg.end, relStart, relEnd);
+        if (score > bestIou) {
+          bestIou = score;
+          best = seg;
+        }
+      });
+      if (best && bestIou > 0.5) {
+        best.linked_segment_id = best.id;
+        best.id = box.box_id;
+        best.box_id = box.box_id;
+        best.gold = true;
+        best.start = relStart;
+        best.end = relEnd;
+        best.origin_start = relStart;
+        best.origin_end = relEnd;
+        best.text = box.text || best.text;
+        best.speaker = box.speaker || "";
+        best.dataset_text = box.text || "";
+        best.dataset_speaker = box.speaker || "";
+        best.state = "in_dataset";
+        best.was_in_dataset = true;
+        best.action = "";
+      } else {
+        segments.push({
+          id: box.box_id,
+          box_id: box.box_id,
+          source: "gold",
+          start: relStart,
+          end: relEnd,
+          draft_text: box.draft_text || "",
+          text: box.text || "",
+          state: "in_dataset",
+          action: "",
+          dataset_text: box.text || "",
+          origin_start: relStart,
+          origin_end: relEnd,
+          was_in_dataset: true,
+          speaker: box.speaker || "",
+          dataset_speaker: box.speaker || "",
+          gold: true
+        });
+      }
+    });
+    return segments;
   }
 
   function defaultSegments(clip) {
-    return (clip.segments || []).map(function (seg) {
+    var segments = (clip.segments || []).map(function (seg) {
       var inDataset = seg.in_dataset === true;
       var datasetText = seg.dataset_text == null ? (seg.draft_text || "") : String(seg.dataset_text);
       return {
@@ -198,9 +281,12 @@
         origin_end: Number(seg.end) || 0,
         was_in_dataset: inDataset,
         speaker: inDataset ? String(seg.dataset_speaker || seg.speaker || "") : String(seg.speaker || ""),
-        dataset_speaker: inDataset ? String(seg.dataset_speaker || seg.speaker || "") : ""
+        dataset_speaker: inDataset ? String(seg.dataset_speaker || seg.speaker || "") : "",
+        box_id: seg.box_id || "",
+        gold: false
       };
     });
+    return overlayGoldBoxes(clip, segments);
   }
 
   function normalizeSegment(seg) {
@@ -224,7 +310,10 @@
       origin_end: seg.origin_end == null ? Number(seg.end) || 0 : Number(seg.origin_end),
       was_in_dataset: !!seg.was_in_dataset || stateName === "in_dataset" || seg.action === "remove",
       speaker: seg.speaker == null ? "" : String(seg.speaker),
-      dataset_speaker: seg.dataset_speaker == null ? "" : String(seg.dataset_speaker)
+      dataset_speaker: seg.dataset_speaker == null ? "" : String(seg.dataset_speaker),
+      box_id: seg.box_id || "",
+      linked_segment_id: seg.linked_segment_id || "",
+      gold: !!seg.gold
     };
   }
 
@@ -260,13 +349,50 @@
       speaker: saved.speaker == null ? base.speaker : String(saved.speaker),
       notes: saved.notes == null ? base.notes : String(saved.notes),
       legacy_text: saved.legacy_text == null ? base.legacy_text : String(saved.legacy_text),
-      segments: Array.isArray(saved.segments) ? saved.segments.map(normalizeSegment) : base.segments
+      segments: Array.isArray(saved.segments) ? mergeSavedSegments(base.segments, saved.segments) : base.segments
     };
+  }
+
+  function mergeSavedSegments(baseSegments, savedSegments) {
+    var saved = (savedSegments || []).map(normalizeSegment);
+    var used = {};
+    var merged = (baseSegments || []).map(function (base) {
+      var match = null;
+      saved.forEach(function (item) {
+        if (match) return;
+        if (item.id === base.id || item.box_id === base.box_id || item.id === base.linked_segment_id) match = item;
+      });
+      if (!match) return base;
+      used[match.id] = true;
+      return {
+        id: base.id,
+        box_id: base.box_id || match.box_id || "",
+        linked_segment_id: base.linked_segment_id || match.linked_segment_id || "",
+        source: match.source || base.source,
+        start: match.start,
+        end: match.end,
+        draft_text: match.draft_text || base.draft_text,
+        text: match.text,
+        state: match.state,
+        action: match.action || "",
+        dataset_text: base.dataset_text,
+        dataset_speaker: base.dataset_speaker,
+        origin_start: base.origin_start,
+        origin_end: base.origin_end,
+        was_in_dataset: base.was_in_dataset || match.was_in_dataset,
+        speaker: match.speaker,
+        gold: base.gold || match.gold
+      };
+    });
+    saved.forEach(function (item) {
+      if (!used[item.id] && (item.source === "manual" || item.gold)) merged.push(item);
+    });
+    return merged;
   }
 
   function segmentSignature(segments) {
     return JSON.stringify((segments || []).map(function (seg) {
-      return [seg.id, seg.source, seg.start, seg.end, seg.text, seg.state, seg.action || "", seg.speaker || ""];
+      return [seg.id, seg.box_id || "", seg.source, seg.start, seg.end, seg.text, seg.state, seg.action || "", seg.speaker || ""];
     }));
   }
 
@@ -310,7 +436,21 @@
         state.labels[key] = saved;
         return;
       }
-      var v3 = readJson(storageKeyV3(clip.video_code, clip.id));
+      var v4 = readJson(storageKeyV4(clip.video_code, clip.id)) || readJson(storageKeyV4(clip.video_code, clip.clip_id || clip.id));
+      if (v4) {
+        var migratedV4 = {
+          status: v4.status,
+          speaker: v4.speaker,
+          notes: v4.notes,
+          legacy_text: v4.legacy_text,
+          segments: (v4.segments || []).map(normalizeSegment),
+          migrated_from: "v4"
+        };
+        state.labels[key] = migratedV4;
+        writeJson(key, migratedV4);
+        return;
+      }
+      var v3 = readJson(storageKeyV3(clip.video_code, clip.id)) || readJson(storageKeyV3(clip.video_code, clip.clip_id || clip.id));
       if (v3) {
         var migratedV3 = {
           status: v3.status,
@@ -324,7 +464,7 @@
         writeJson(key, migratedV3);
         return;
       }
-      var v2 = readJson(storageKeyV2(clip.video_code, clip.id));
+      var v2 = readJson(storageKeyV2(clip.video_code, clip.id)) || readJson(storageKeyV2(clip.video_code, clip.clip_id || clip.id));
       if (v2) {
         var migratedV2 = {
           status: v2.status,
@@ -338,7 +478,7 @@
         writeJson(key, migratedV2);
         return;
       }
-      var legacy = readJson(storageKeyV1(clip.video_code, clip.id));
+      var legacy = readJson(storageKeyV1(clip.video_code, clip.id)) || readJson(storageKeyV1(clip.video_code, clip.clip_id || clip.id));
       if (legacy) {
         var migrated = migrateV1(clip, legacy);
         migrated.segments = (migrated.segments || []).map(normalizeSegment);
@@ -369,8 +509,14 @@
 
   function clipsForVideo() {
     return (state.dataset.clips || []).filter(function (clip) {
-      return clip.video_code === state.videoCode;
+      if (clip.video_code !== state.videoCode) return false;
+      if (state.asrRun && clip.asr_run && clip.asr_run !== state.asrRun) return false;
+      return true;
     });
+  }
+
+  function asrRuns() {
+    return (state.dataset && state.dataset.asr_runs) || [];
   }
 
   function filteredClips() {
@@ -1225,7 +1371,21 @@
   function render() {
     var videoList = videos();
     els.videoPicker.hidden = videoList.length <= 1;
-    els.meta.textContent = "影片 " + state.videoCode + " · 共 " + clipsForVideo().length + " 則片段";
+    var runs = asrRuns();
+    if (els.runPicker && els.runSelect) {
+      els.runPicker.hidden = runs.length <= 1;
+      if (els.runSelect.options.length !== runs.length) {
+        els.runSelect.innerHTML = "";
+        runs.forEach(function (run) {
+          var option = document.createElement("option");
+          option.value = run.id;
+          option.textContent = run.id;
+          els.runSelect.appendChild(option);
+        });
+      }
+      if (state.asrRun) els.runSelect.value = state.asrRun;
+    }
+    els.meta.textContent = "影片 " + state.videoCode + " · " + (state.asrRun || "asr-v1") + " · 共 " + clipsForVideo().length + " 則片段";
     renderFilters();
     renderProgress();
     renderClipList();
@@ -1330,66 +1490,54 @@
 
   function buildExportPayload() {
     var now = new Date();
-    var clips = [];
+    var boxes = [];
     clipsForVideo().forEach(function (clip) {
       var label = currentLabel(clip);
-      if (!clipHasExportChanges(label)) return;
-      var segments = (label.segments || []).filter(function (seg) {
-        return seg.action === "remove" || seg.state === "in_dataset" || seg.state === "ready";
-      }).map(function (seg) {
-        return {
-          id: seg.id,
-          source: seg.source,
-          start: seg.start,
-          end: seg.end,
+      (label.segments || []).forEach(function (seg) {
+        var action = exportAction(seg);
+        if (action !== "add" && action !== "update" && action !== "remove") return;
+        var boxId = seg.box_id || (seg.gold ? seg.id : "");
+        boxes.push({
+          box_id: boxId,
+          temp_id: boxId ? "" : seg.id,
+          video_code: clip.video_code,
+          asr_run: clip.asr_run || state.asrRun || "asr-v1",
+          clip_id: clip.clip_id || clip.id,
+          source: seg.source === "gold" ? "manual" : (seg.source || "asr"),
           abs_start: (clip.start_sec || 0) + seg.start,
           abs_end: (clip.start_sec || 0) + seg.end,
-          draft_text: seg.draft_text || "",
           text: seg.text || "",
           speaker: seg.speaker || "",
-          state: seg.action === "remove" ? "in_dataset" : seg.state,
-          action: exportAction(seg)
-        };
-      });
-      clips.push({
-        id: clip.id,
-        video_code: clip.video_code,
-        segments: segments
+          draft_text: seg.draft_text || "",
+          action: action
+        });
       });
     });
     var newSpeakers = [];
-    clips.forEach(function (clip) {
-      clip.segments.forEach(function (seg) {
-        if (seg.action === "remove") return;
-        var name = resolveSpeaker(seg.speaker);
-        if (name && !isKnownSpeaker(name) && newSpeakers.indexOf(name) === -1) newSpeakers.push(name);
-      });
+    boxes.forEach(function (box) {
+      if (box.action === "remove") return;
+      var name = resolveSpeaker(box.speaker);
+      if (name && !isKnownSpeaker(name) && newSpeakers.indexOf(name) === -1) newSpeakers.push(name);
     });
     return {
-      schema_version: 4,
+      schema_version: 5,
       exported_at: isoWithOffset(now),
+      video_code: state.videoCode,
+      asr_run: state.asrRun || "asr-v1",
       new_speakers: newSpeakers,
-      clips: clips
+      boxes: boxes
     };
   }
 
   function exportSummary(payload) {
-    var countsOut = { keep: 0, add: 0, update: 0, remove: 0 };
-    payload.clips.forEach(function (clip) {
-      clip.segments.forEach(function (seg) {
-        if (countsOut[seg.action] != null) countsOut[seg.action] += 1;
-      });
-    });
-    var intended = countsOut.keep + countsOut.add + countsOut.update;
+    var countsOut = { add: 0, update: 0, remove: 0 };
     var missingSpeaker = 0;
-    payload.clips.forEach(function (clip) {
-      clip.segments.forEach(function (seg) {
-        if ((seg.action === "add" || seg.action === "update") && !(seg.speaker || "").trim()) missingSpeaker += 1;
-      });
+    (payload.boxes || []).forEach(function (box) {
+      if (countsOut[box.action] != null) countsOut[box.action] += 1;
+      if ((box.action === "add" || box.action === "update") && !(box.speaker || "").trim()) missingSpeaker += 1;
     });
-    return "將匯出 " + payload.clips.length + " 則有變更的片段：新增 " +
-      countsOut.add + "、更新 " + countsOut.update + "、移出 " + countsOut.remove +
-      "。變更後這些片段共有 " + intended + " 個資料集音框。" +
+    return "將匯出 " + (payload.boxes || []).length + " 個音框變更：新增 " +
+      countsOut.add + "、更新 " + countsOut.update + "、移出 " + countsOut.remove + "。" +
       (missingSpeaker ? "其中 " + missingSpeaker + " 個待加入音框尚未標說話者。" : "") +
       ((payload.new_speakers || []).length ? "新名字：" + payload.new_speakers.join("、") + "。" : "");
   }
@@ -1485,37 +1633,74 @@
     return new RegExp("^" + clipId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "_m\\d+$").test(boxId || "");
   }
 
-  function validateImportDoc(doc) {
-    if (!doc || typeof doc !== "object") throw new Error("檔案不是有效的 JSON 物件。");
+  function findClipByAnyId(clipId, asrRun) {
+    var found = null;
+    (state.dataset.clips || []).forEach(function (clip) {
+      if (found) return;
+      if (clip.id !== clipId && clip.clip_id !== clipId) return;
+      if (asrRun && clip.asr_run && clip.asr_run !== asrRun) return;
+      found = clip;
+    });
+    return found;
+  }
+
+  function convertImportToV5(doc) {
     var schema = Number(doc.schema_version);
-    if (schema !== 3 && schema !== 4) throw new Error("只接受 schema_version 3 或 4 的匯出檔。");
+    if (schema === 5) {
+      return {
+        schema_version: 5,
+        video_code: doc.video_code || state.videoCode,
+        asr_run: doc.asr_run || state.asrRun || "asr-v1",
+        new_speakers: doc.new_speakers || [],
+        boxes: doc.boxes || []
+      };
+    }
+    if (schema !== 3 && schema !== 4) throw new Error("只接受 schema_version 3、4 或 5 的匯出檔。");
     if (!Array.isArray(doc.clips)) throw new Error("匯出檔缺少 clips 清單。");
+    var boxes = [];
     doc.clips.forEach(function (clipExport) {
-      if (!clipExport || !clipExport.id) throw new Error("匯出檔有片段缺少 id。");
-      var clip = originalClip(clipExport.id);
+      var clip = findClipByAnyId(clipExport.id, clipExport.asr_run || "asr-v1");
       if (!clip) throw new Error("找不到片段 " + clipExport.id + "。");
-      var videoCode = clipExport.video_code || clip.video_code;
-      if (videoCode !== state.videoCode || clip.video_code !== state.videoCode) {
-        throw new Error(clipExport.id + " 的 video_code 與目前影片不符。");
-      }
-      var duration = clipDurationSec(clip);
-      var known = {};
-      (clip.segments || []).forEach(function (seg) { known[seg.id] = true; });
       (clipExport.segments || []).forEach(function (seg) {
-        if (!seg || !seg.id) throw new Error(clip.id + " 有音框缺少 id。");
-        if (!known[seg.id] && !isManualBoxId(clip.id, seg.id)) {
-          throw new Error(clip.id + " 的音框 " + seg.id + " 不存在，也不是有效的手動音框。");
-        }
-        var start = Number(seg.start);
-        var end = Number(seg.end);
-        if (!isFinite(start) || !isFinite(end) || end <= start) {
-          throw new Error(seg.id + " 的時間無效。");
-        }
-        if (start < -0.05 || end > duration + 0.05) {
-          throw new Error(seg.id + " 的時間超出片段範圍。");
-        }
+        if (["add", "update", "remove"].indexOf(seg.action) === -1) return;
+        boxes.push({
+          box_id: seg.box_id || "",
+          temp_id: seg.id || "",
+          video_code: clip.video_code,
+          asr_run: clip.asr_run || "asr-v1",
+          clip_id: clip.clip_id || clip.id,
+          source: seg.source || "asr",
+          abs_start: seg.abs_start == null ? (clip.start_sec || 0) + Number(seg.start || 0) : Number(seg.abs_start),
+          abs_end: seg.abs_end == null ? (clip.start_sec || 0) + Number(seg.end || 0) : Number(seg.abs_end),
+          text: seg.text || "",
+          speaker: seg.speaker || "",
+          draft_text: seg.draft_text || "",
+          action: seg.action
+        });
       });
     });
+    return {
+      schema_version: 5,
+      video_code: state.videoCode,
+      asr_run: "asr-v1",
+      new_speakers: doc.new_speakers || [],
+      boxes: boxes
+    };
+  }
+
+  function validateImportDoc(doc) {
+    if (!doc || typeof doc !== "object") throw new Error("檔案不是有效的 JSON 物件。");
+    var converted = convertImportToV5(doc);
+    if (converted.video_code && converted.video_code !== state.videoCode) {
+      throw new Error("匯出檔的 video_code 與目前影片不符。");
+    }
+    converted.boxes.forEach(function (box) {
+      if (["add", "update", "remove"].indexOf(box.action) === -1) throw new Error("音框 action 無效。");
+      if (!(Number(box.abs_end) > Number(box.abs_start))) throw new Error("音框時間無效。");
+      var clip = findClipByAnyId(box.clip_id, box.asr_run);
+      if (!clip && box.clip_id) throw new Error("找不到片段 " + box.clip_id + "。");
+    });
+    return converted;
   }
 
   function labelFromExportClip(clip, clipExport) {
@@ -1593,30 +1778,85 @@
     return base;
   }
 
+  function clipsOverlappingBox(box) {
+    return clipsForVideo().filter(function (clip) {
+      return !(Number(box.abs_end) <= Number(clip.start_sec) || Number(box.abs_start) >= Number(clip.end_sec));
+    });
+  }
+
+  function applyBoxToLabel(clip, label, box) {
+    var relStart = Math.max(0, Number(box.abs_start) - (clip.start_sec || 0));
+    var relEnd = Math.min(clipDurationSec(clip), Number(box.abs_end) - (clip.start_sec || 0));
+    var target = null;
+    label.segments.forEach(function (seg) {
+      if (target) return;
+      if (box.box_id && (seg.box_id === box.box_id || seg.id === box.box_id)) target = seg;
+      else if (box.temp_id && (seg.id === box.temp_id || seg.linked_segment_id === box.temp_id)) target = seg;
+    });
+    if (!target) {
+      target = {
+        id: box.box_id || box.temp_id,
+        box_id: box.box_id || "",
+        source: box.source || "manual",
+        start: relStart,
+        end: relEnd,
+        draft_text: box.draft_text || "",
+        text: box.text || "",
+        state: "ready",
+        action: "",
+        dataset_text: "",
+        dataset_speaker: "",
+        origin_start: relStart,
+        origin_end: relEnd,
+        was_in_dataset: false,
+        speaker: box.speaker || "",
+        gold: !!box.box_id
+      };
+      label.segments.push(target);
+    }
+    target.start = relStart;
+    target.end = relEnd;
+    target.text = box.text || "";
+    target.speaker = box.speaker || "";
+    target.draft_text = box.draft_text || target.draft_text;
+    if (box.action === "remove") {
+      target.state = "in_dataset";
+      target.action = "remove";
+      target.was_in_dataset = true;
+    } else {
+      target.state = "ready";
+      target.action = "";
+      target.was_in_dataset = box.action === "update" || !!target.box_id;
+    }
+  }
+
   function importConflictIds(doc) {
     var conflicts = [];
-    doc.clips.forEach(function (clipExport) {
-      var clip = originalClip(clipExport.id);
-      var key = storageKey(clip.video_code, clip.id);
-      if (!state.labels[key]) return;
-      var restored = labelFromExportClip(clip, clipExport);
-      if (segmentSignature(currentLabel(clip).segments) !== segmentSignature(restored.segments)) {
+    var seen = {};
+    (doc.boxes || []).forEach(function (box) {
+      clipsOverlappingBox(box).forEach(function (clip) {
+        if (seen[clip.id]) return;
+        var key = storageKey(clip.video_code, clip.id);
+        if (!state.labels[key]) return;
+        seen[clip.id] = true;
         conflicts.push(clip.id);
-      }
+      });
     });
     return conflicts;
   }
 
   function applyImportDoc(doc, choices) {
-    var restoredClips = 0;
+    var restoredClips = {};
     var restoredBoxes = 0;
-    doc.clips.forEach(function (clipExport) {
-      if (choices && choices[clipExport.id] === "local") return;
-      var clip = originalClip(clipExport.id);
-      var label = labelFromExportClip(clip, clipExport);
-      persistClip(clip, label);
-      restoredClips += 1;
-      restoredBoxes += (clipExport.segments || []).length;
+    (doc.boxes || []).forEach(function (box) {
+      clipsOverlappingBox(box).forEach(function (clip) {
+        if (choices && choices[clip.id] === "local") return;
+        var label = currentLabel(clip);
+        applyBoxToLabel(clip, label, box);
+        persistClip(clip, label);
+        restoredClips[clip.id] = true;
+      });
+      restoredBoxes += 1;
     });
     (doc.new_speakers || []).forEach(function (name) {
       var resolved = resolveSpeaker(name);
@@ -1626,7 +1866,7 @@
     });
     writeJson(NEW_SPEAKERS_KEY, state.newSpeakers);
     render();
-    return { clips: restoredClips, boxes: restoredBoxes };
+    return { clips: Object.keys(restoredClips).length, boxes: restoredBoxes };
   }
 
   function showImportSummary(result) {
@@ -1666,7 +1906,7 @@
   }
 
   function importExportDoc(doc) {
-    validateImportDoc(doc);
+    doc = validateImportDoc(doc);
     var conflicts = importConflictIds(doc);
     if (conflicts.length) {
       showImportConflicts(doc, conflicts);
@@ -1862,6 +2102,14 @@
       state.clipId = (clipsForVideo()[0] && clipsForVideo()[0].id) || "";
       render();
     });
+    if (els.runSelect) {
+      els.runSelect.addEventListener("change", function () {
+        state.asrRun = els.runSelect.value;
+        state.clipId = (clipsForVideo()[0] && clipsForVideo()[0].id) || "";
+        loadStoredLabels();
+        render();
+      });
+    }
     els.clearSelectionBtn.addEventListener("click", function () {
       if (window.AsrWaveform) window.AsrWaveform.clearSelection();
       syncLoopMode();
@@ -2019,6 +2267,10 @@
       state.videoCode = videoList[0] ? videoList[0].video_code : "";
     }
     els.videoSelect.value = state.videoCode;
+    var runs = asrRuns();
+    if (!runs.some(function (run) { return run.id === state.asrRun; })) {
+      state.asrRun = runs[0] ? runs[0].id : "asr-v1";
+    }
     loadStoredLabels();
     var available = clipsForVideo();
     if (!available.some(function (clip) { return clip.id === state.clipId; })) {
