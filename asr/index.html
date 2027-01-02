@@ -6,7 +6,7 @@
   <meta name="description" content="桌球影片語音辨識標註：逐段聽寫、確認狀態，並匯出 JSON。" />
   <title>語音辨識標註</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=20261231i" />
+  <link rel="stylesheet" href="./styles.css?v=20270102a" />
 </head>
 <body>
   <header class="site-header">
@@ -21,6 +21,8 @@
           <span>選擇影片</span>
           <select id="video-select" aria-label="選擇影片"></select>
         </label>
+        <button type="button" class="btn" id="btn-import">匯入</button>
+        <input type="file" id="import-file" accept=".json,application/json" hidden />
         <button type="button" class="btn btn-primary" id="btn-export">匯出</button>
       </div>
     </div>
@@ -181,8 +183,8 @@
   </div>
 
   <audio id="list-audio" preload="none" playsinline hidden></audio>
-  <script src="./player.js?v=20261231i"></script>
-  <script src="./waveform.js?v=20261231i"></script>
-  <script src="./app.js?v=20261231i"></script>
+  <script src="./player.js?v=20270102a"></script>
+  <script src="./waveform.js?v=20270102a"></script>
+  <script src="./app.js?v=20270102a"></script>
 </body>
 </html>

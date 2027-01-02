@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var CACHE_V = "20261231i";
+  var CACHE_V = "20270102a";
   var STORAGE_PREFIX = "asr_label_v4:";
   var STORAGE_PREFIX_V3 = "asr_label_v3:";
   var STORAGE_PREFIX_V2 = "asr_label_v2:";
@@ -30,6 +30,8 @@
     videoPicker: document.getElementById("video-picker"),
     videoSelect: document.getElementById("video-select"),
     exportBtn: document.getElementById("btn-export"),
+    importBtn: document.getElementById("btn-import"),
+    importFile: document.getElementById("import-file"),
     progressSummary: document.getElementById("progress-summary"),
     progressGrid: document.getElementById("progress-grid"),
     filters: document.getElementById("status-filters"),
@@ -82,6 +84,7 @@
     prevBtn: document.getElementById("btn-prev"),
     nextBtn: document.getElementById("btn-next"),
     modal: document.getElementById("export-modal"),
+    modalTitle: document.getElementById("export-modal-title"),
     modalBody: document.getElementById("export-modal-body"),
     modalActions: document.getElementById("export-modal-actions")
   };
@@ -1474,6 +1477,226 @@
     triggerDownload(blob, filename);
   }
 
+  function clipDurationSec(clip) {
+    return Math.max(0, (clip.end_sec || 0) - (clip.start_sec || 0));
+  }
+
+  function isManualBoxId(clipId, boxId) {
+    return new RegExp("^" + clipId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "_m\\d+$").test(boxId || "");
+  }
+
+  function validateImportDoc(doc) {
+    if (!doc || typeof doc !== "object") throw new Error("檔案不是有效的 JSON 物件。");
+    var schema = Number(doc.schema_version);
+    if (schema !== 3 && schema !== 4) throw new Error("只接受 schema_version 3 或 4 的匯出檔。");
+    if (!Array.isArray(doc.clips)) throw new Error("匯出檔缺少 clips 清單。");
+    doc.clips.forEach(function (clipExport) {
+      if (!clipExport || !clipExport.id) throw new Error("匯出檔有片段缺少 id。");
+      var clip = originalClip(clipExport.id);
+      if (!clip) throw new Error("找不到片段 " + clipExport.id + "。");
+      var videoCode = clipExport.video_code || clip.video_code;
+      if (videoCode !== state.videoCode || clip.video_code !== state.videoCode) {
+        throw new Error(clipExport.id + " 的 video_code 與目前影片不符。");
+      }
+      var duration = clipDurationSec(clip);
+      var known = {};
+      (clip.segments || []).forEach(function (seg) { known[seg.id] = true; });
+      (clipExport.segments || []).forEach(function (seg) {
+        if (!seg || !seg.id) throw new Error(clip.id + " 有音框缺少 id。");
+        if (!known[seg.id] && !isManualBoxId(clip.id, seg.id)) {
+          throw new Error(clip.id + " 的音框 " + seg.id + " 不存在，也不是有效的手動音框。");
+        }
+        var start = Number(seg.start);
+        var end = Number(seg.end);
+        if (!isFinite(start) || !isFinite(end) || end <= start) {
+          throw new Error(seg.id + " 的時間無效。");
+        }
+        if (start < -0.05 || end > duration + 0.05) {
+          throw new Error(seg.id + " 的時間超出片段範圍。");
+        }
+      });
+    });
+  }
+
+  function labelFromExportClip(clip, clipExport) {
+    var base = baseLabel(clip);
+    var byId = {};
+    var order = [];
+    base.segments.forEach(function (seg) {
+      byId[seg.id] = seg;
+      order.push(seg.id);
+    });
+    (clipExport.segments || []).forEach(function (seg) {
+      var existing = byId[seg.id];
+      var restored = existing ? {
+        id: existing.id,
+        source: existing.source,
+        start: existing.start,
+        end: existing.end,
+        draft_text: existing.draft_text,
+        text: existing.text,
+        state: existing.state,
+        action: existing.action,
+        dataset_text: existing.dataset_text,
+        origin_start: existing.origin_start,
+        origin_end: existing.origin_end,
+        was_in_dataset: existing.was_in_dataset,
+        speaker: existing.speaker,
+        dataset_speaker: existing.dataset_speaker
+      } : {
+        id: seg.id,
+        source: seg.source || "manual",
+        start: Number(seg.start) || 0,
+        end: Number(seg.end) || 0,
+        draft_text: seg.draft_text || "",
+        text: "",
+        state: "ignore",
+        action: "",
+        dataset_text: "",
+        origin_start: Number(seg.start) || 0,
+        origin_end: Number(seg.end) || 0,
+        was_in_dataset: false,
+        speaker: "",
+        dataset_speaker: ""
+      };
+      restored.start = Number(seg.start) || 0;
+      restored.end = Number(seg.end) || 0;
+      restored.text = seg.text == null ? "" : String(seg.text);
+      restored.draft_text = seg.draft_text == null ? restored.draft_text : String(seg.draft_text);
+      restored.speaker = seg.speaker == null ? "" : String(seg.speaker);
+      restored.source = seg.source || restored.source;
+      if (seg.action === "remove") {
+        restored.state = "in_dataset";
+        restored.action = "remove";
+        restored.was_in_dataset = true;
+      } else if (seg.action === "update" || (seg.state === "ready" && (seg.action === "update" || restored.was_in_dataset))) {
+        restored.state = "ready";
+        restored.action = "";
+        restored.was_in_dataset = true;
+      } else if (seg.action === "add" || seg.state === "ready") {
+        restored.state = "ready";
+        restored.action = "";
+        restored.was_in_dataset = !!restored.was_in_dataset;
+      } else {
+        restored.state = "in_dataset";
+        restored.action = "";
+        restored.was_in_dataset = true;
+        restored.dataset_text = restored.dataset_text || restored.text;
+        restored.dataset_speaker = restored.dataset_speaker || restored.speaker;
+        restored.origin_start = restored.was_in_dataset && existing ? existing.origin_start : restored.start;
+        restored.origin_end = restored.was_in_dataset && existing ? existing.origin_end : restored.end;
+      }
+      if (!existing) order.push(seg.id);
+      byId[seg.id] = restored;
+    });
+    base.segments = order.map(function (id) { return byId[id]; });
+    return base;
+  }
+
+  function importConflictIds(doc) {
+    var conflicts = [];
+    doc.clips.forEach(function (clipExport) {
+      var clip = originalClip(clipExport.id);
+      var key = storageKey(clip.video_code, clip.id);
+      if (!state.labels[key]) return;
+      var restored = labelFromExportClip(clip, clipExport);
+      if (segmentSignature(currentLabel(clip).segments) !== segmentSignature(restored.segments)) {
+        conflicts.push(clip.id);
+      }
+    });
+    return conflicts;
+  }
+
+  function applyImportDoc(doc, choices) {
+    var restoredClips = 0;
+    var restoredBoxes = 0;
+    doc.clips.forEach(function (clipExport) {
+      if (choices && choices[clipExport.id] === "local") return;
+      var clip = originalClip(clipExport.id);
+      var label = labelFromExportClip(clip, clipExport);
+      persistClip(clip, label);
+      restoredClips += 1;
+      restoredBoxes += (clipExport.segments || []).length;
+    });
+    (doc.new_speakers || []).forEach(function (name) {
+      var resolved = resolveSpeaker(name);
+      if (resolved && state.newSpeakers.indexOf(resolved) === -1 && !isKnownSpeaker(resolved)) {
+        state.newSpeakers.push(resolved);
+      }
+    });
+    writeJson(NEW_SPEAKERS_KEY, state.newSpeakers);
+    render();
+    return { clips: restoredClips, boxes: restoredBoxes };
+  }
+
+  function showImportSummary(result) {
+    els.modal.hidden = false;
+    if (els.modalTitle) els.modalTitle.textContent = "匯入標註";
+    els.modalBody.innerHTML = "<p>已匯入 " + result.clips + " 則、" + result.boxes + " 個音框。這些變更仍會出現在下次匯出。</p>";
+    els.modalActions.innerHTML = "";
+    addModalButton("關閉", "btn-primary", closeModal);
+  }
+
+  function showImportConflicts(doc, conflicts) {
+    els.modal.hidden = false;
+    if (els.modalTitle) els.modalTitle.textContent = "匯入衝突";
+    els.modalBody.innerHTML = "<p>這些片段在此瀏覽器已有不同的本機編輯：</p>";
+    var wrap = document.createElement("div");
+    wrap.className = "import-conflict";
+    conflicts.forEach(function (clipId) {
+      var row = document.createElement("div");
+      row.className = "import-conflict-row";
+      row.innerHTML = "<strong>" + clipId + "</strong>" +
+        '<label><input type="radio" name="conflict-' + clipId + '" value="file" checked /> 以檔案覆寫</label>' +
+        '<label><input type="radio" name="conflict-' + clipId + '" value="local" /> 保留本機</label>';
+      wrap.appendChild(row);
+    });
+    els.modalBody.appendChild(wrap);
+    els.modalActions.innerHTML = "";
+    addModalButton("套用選擇", "btn-primary", function () {
+      var choices = {};
+      conflicts.forEach(function (clipId) {
+        var picked = els.modalBody.querySelector('input[name="conflict-' + clipId + '"]:checked');
+        choices[clipId] = picked ? picked.value : "file";
+      });
+      closeModal();
+      showImportSummary(applyImportDoc(doc, choices));
+    });
+    addModalButton("取消", "btn-ghost", closeModal);
+  }
+
+  function importExportDoc(doc) {
+    validateImportDoc(doc);
+    var conflicts = importConflictIds(doc);
+    if (conflicts.length) {
+      showImportConflicts(doc, conflicts);
+      return { pending: true, conflicts: conflicts };
+    }
+    var result = applyImportDoc(doc, {});
+    showImportSummary(result);
+    return result;
+  }
+
+  function readImportFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        importExportDoc(JSON.parse(String(reader.result || "")));
+      } catch (err) {
+        els.modal.hidden = false;
+        if (els.modalTitle) els.modalTitle.textContent = "匯入標註";
+        els.modalBody.innerHTML = "<p>匯入失敗：" + String(err.message || err) + "</p>";
+        els.modalActions.innerHTML = "";
+        addModalButton("關閉", "btn-primary", closeModal);
+      }
+    };
+    reader.onerror = function () {
+      showError("無法讀取匯入檔。");
+    };
+    reader.readAsText(file);
+  }
+
   function startExport() {
     var clip = currentClip();
     if (clip) persistClip(clip, collectEditorLabel());
@@ -1483,6 +1706,7 @@
     var filename = "asr_labels_" + state.videoCode + "_" + stampForFilename(new Date()) + ".json";
 
     els.modal.hidden = false;
+    if (els.modalTitle) els.modalTitle.textContent = "匯出標註";
     els.modalBody.innerHTML = "<p>" + exportSummary(payload) + "</p>";
     if (!issues.length) {
       els.modalActions.innerHTML = "";
@@ -1517,6 +1741,13 @@
 
   function bindEvents() {
     els.exportBtn.addEventListener("click", startExport);
+    els.importBtn.addEventListener("click", function () {
+      els.importFile.value = "";
+      els.importFile.click();
+    });
+    els.importFile.addEventListener("change", function () {
+      readImportFile(els.importFile.files && els.importFile.files[0]);
+    });
     var speakerClose = document.getElementById("btn-speaker-close");
     if (speakerClose) speakerClose.addEventListener("click", closeSpeakerPicker);
     if (els.speakerPicker) {
@@ -1842,6 +2073,7 @@
   window.__asrLabeler = {
     getState: function () { return state; },
     buildExportPayload: buildExportPayload,
+    importExportDoc: importExportDoc,
     counts: counts,
     isUnlocked: isUnlocked
   };

@@ -687,7 +687,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 - 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
 - 進入點：首頁頁尾 `p.footer-asr` 內的純文字連結 `<a href="./asr/">語音辨識標記</a>`（見第 10 節）。本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
-- 資源：`asr/styles.css?v=20261231i`、`asr/player.js?v=20261231i`、`asr/waveform.js?v=20261231i`、`asr/app.js?v=20261231i`；解鎖後才以 `fetch("./data/clips.json?v=20261231i", { cache: "no-store" })` 與 `fetch("./data/speakers.json?v=20261231i", { cache: "no-store" })` 讀取片段清單與說話者名單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20261231i`。
+- 資源：`asr/styles.css?v=20270102a`、`asr/player.js?v=20270102a`、`asr/waveform.js?v=20270102a`、`asr/app.js?v=20270102a`；解鎖後才以 `fetch("./data/clips.json?v=20270102a", { cache: "no-store" })` 與 `fetch("./data/speakers.json?v=20270102a", { cache: "no-store" })` 讀取片段清單與說話者名單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20270102a`。
 - `clips.json` 目前為 `schema_version: 2`。每則可有 `segments: [{ id, start, end, source, draft_text, avg_logprob, no_speech_prob, in_dataset, dataset_text, dataset_speaker }]`，`start`／`end` 是相對該則音檔起點的秒數。`in_dataset: true` 表示該音框已在訓練資料集；目前資料尚未設定此欄。`asr/data/speakers.json` 提供 47 人名單、別名、各影片球員，以及特殊值「未知」「多人」。`20261229-05` 的球員為 Jeff、Alvin、秋瑋、Cano。
 - 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目（含該片 `youtube_id`），並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。目前 `20261229-05` 的 `youtube_id` 為 `PMRB9eDLV44`。
 
@@ -727,7 +727,13 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 - 編輯寫入 `localStorage`，鍵名 `asr_label_v4:<video_code>:<clip_id>`。新名字另存在 `asr_new_speakers_v1`，上次說話者存在 `asr_last_speaker_v1`。
 - 待加入但文字空白時，編輯區顯示提示；按「匯出」會先顯示數量摘要，並提示有多少待加入音框尚未標說話者。若有問題可前往修正或仍要匯出。
 
-### 14.3 匯出
+### 14.3 匯出與匯入
+
+- 按鈕 `#btn-import` 文字「匯入」，在 `#btn-export`「匯出」左側。匯入使用隱藏的 `#import-file`（`accept=".json,application/json"`），iPhone／iPad 可從「檔案」選擇，Mac 使用系統檔案選擇器。
+- 匯入接受標註頁匯出的 schema v3 或 v4。會檢查 `video_code`、片段 id，以及音框 id 是否已存在或為合法手動音框 `<clip>_mNN`，且時間在該則範圍內。
+- 匯入只還原檔案中的片段到 `localStorage` 鍵 `asr_label_v4:<video_code>:<clip_id>`，其他片段不動。還原內容包含音框文字、說話者、待加入／已在資料集／移出狀態、手動音框的時間與 id，以及 v4 的 `new_speakers`。
+- 若某則在此瀏覽器已有不同的本機編輯，會列出衝突片段，每則可選「以檔案覆寫」或「保留本機」，也可取消整次匯入。完成後顯示還原的則數與音框數。
+- 匯入後尚未同步回資料集的變更仍算有變更，下次匯出會再次包含這些片段。
 
 - 按鈕 `#btn-export` 文字「匯出」。
 - 檔名 `asr_labels_<video_code>_<YYYYMMDD-HHMM>.json`。
