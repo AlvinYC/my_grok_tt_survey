@@ -687,7 +687,7 @@ markerEnd         = i + 1 < rallies.length ? Math.min(lingerEnd, bounceStart(i +
 
 - 網址：`https://alvinyc.github.io/my_grok_tt_survey/asr/`（本機預覽為 `/asr/`）。
 - 進入點：首頁頁尾 `p.footer-asr` 內的純文字連結 `<a href="./asr/">語音辨識標記</a>`（見第 10 節）。本頁不修改 `index.html`、`styles.css`、`app.js`、`trajectory.js` 或分析用 `data/`。
-- 資源：`asr/styles.css?v=20270102c`、`asr/player.js?v=20270102c`、`asr/waveform.js?v=20270102c`、`asr/app.js?v=20270102c`；解鎖後才以 `fetch("./data/clips.json?v=20270102c", { cache: "no-store" })` 與 `fetch("./data/speakers.json?v=20270102c", { cache: "no-store" })` 讀取片段清單與說話者名單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20270102c`。
+- 資源：`asr/styles.css?v=20270102d`、`asr/player.js?v=20270102d`、`asr/waveform.js?v=20270102d`、`asr/app.js?v=20270102d`；解鎖後才以 `fetch("./data/clips.json?v=20270102d", { cache: "no-store" })` 與 `fetch("./data/speakers.json?v=20270102d", { cache: "no-store" })` 讀取片段清單與說話者名單。音檔路徑取自 clips 的 `audio` 欄（相對 `asr/`），並加上同一 `?v=20270102d`。
 - `clips.json` 目前為 `schema_version: 3`。`asr_runs` 列出辨識批次；目前只有 `asr-v1`（faster-whisper medium、共用 VAD）。片段完整 id 為 `asr-v1/20261229-05_0001`，批次內 `clip_id` 仍是 `20261229-05_0001`。`gold_boxes` 是依絕對時間保存的金標音框，目前為空。每則可有 `segments: [{ id, start, end, source, draft_text, avg_logprob, no_speech_prob }]`，`start`／`end` 是相對該則音檔起點的秒數。`asr/data/speakers.json` 提供 47 人名單、別名、各影片球員，以及特殊值「未知」「多人」。`20261229-05` 的球員為 Jeff、Alvin、秋瑋、Cano。
 - 之後新增影片：在 `asr/data/clips.json` 的 `videos` 與 `clips` 增加項目（含該片 `youtube_id`），並放入 `asr/data/audio/<video_code>/`。`videos.length > 1` 時頁首顯示 `#video-select`；只有 1 部影片時 `#video-picker` 保持 `hidden`。`asr_runs.length > 1` 時顯示 `#run-select`。目前 `20261229-05` 的 `youtube_id` 為 `PMRB9eDLV44`。
 
@@ -720,7 +720,7 @@ iPhone、iPad、macOS 同等對待。預設（寬度 < 760px，例如 390×844�
 - 波形上的 ASR 音框畫成黃色區塊，手動音框畫成藍色區塊。音框文字顯示在波形下方對齊該框，說話者以小名牌顯示在文字下方，過窄時截斷，點一下或 hover 可看全文。拖曳空白處產生待新增區間，按「新增音框」才寫入手動音框，id 使用下一個尚未使用的 `<clip>_mNN`。ASR 與手動音框都可拖邊緣調整；「刪除音框」刪除目前選取的音框。波形上方有圖例：無圖示＝忽略；資料庫＝已在資料集；＋＝待加入；刪除線＝待移出。
 - 波形下方每個音框各有一個標註卡：唯讀 ASR 原稿、「帶入原稿」、可編輯文字、說話者選擇、「確認加入資料集」、「改回忽略」，以及已在資料集時的「移出資料集」。說話者選擇先顯示本片球員快捷鈕，再開啟可搜尋的全部名單；別名會對到正式名字，也可選「未知」「多人」，或新增名單沒有的名字。上次使用的說話者可一鍵沿用。待加入音框可以不填說話者。在波形選取某個音框後，只有該音框的標註卡可編輯，並捲動到可見位置；其他標註卡改為灰底且停用，但仍可閱讀。點灰底卡片會改選該音框，不會改到原本的文字。按「清除選取」、`Esc`、點波形空白處，或切換片段後，所有標註卡恢復可編輯。
 - schema v1 的整則 `text` 不會丟棄，會顯示在「舊版整則標註」，可用「移到目前音框」寫入目前音框。例如 `20261229-05_0025` 的「阿強好球」目前沒有 ASR 音框，仍會顯示這段舊文字。
-- 選填說話者與備註仍在整則層級。
+- 說話者改在每個音框標註。編輯區底部不再顯示整則「說話者（選填）」與「備註（選填）」。舊的本機存檔若仍含這兩欄，載入時忽略，不會中斷。舊匯出檔若帶有這兩欄，匯入時同樣忽略。
 - 播放／重播、循環、速度 `1×`／`0.75×`／`0.5×`。主要播放介面是 `#wave-canvas` 波形：`asr/waveform.js` 用 Web Audio API 解碼目前 mp3 並在前端計算峰值，畫布高 120px、全寬，下方時間尺以秒標示。播放時以 `requestAnimationFrame` 移動紅色播放頭，並顯示目前秒數。有選取音框或待新增區間時，「播放」只播該範圍，到終點停止；循環開啟則重播該範圍。無選取時播放整段。波形 `touch-action: none`，選取時不捲動頁面。
 - YouTube 區塊 `#yt-card` 預設收合。標題列 `#btn-yt-toggle` 顯示「影片」、本則 `start_mmss`–結束時間，以及「展開／收合」。展開／收合寫入 `sessionStorage` 鍵 `asr_yt_panel_expanded_v1`。第一次展開才由 `asr/player.js` 載入 YouTube IFrame Player API 並建立 iframe；之後收合只隱藏 `#yt-panel` 並暫停影片，播放器保持存活。片段 `start_sec`／`end_sec` 等於 YouTube 時間。「影片播放」或快捷鍵 `V` 會先展開面板，再跳到預捲位置並播放。無選取時預捲起點為 `max(0, start_sec - 預捲秒數)`；有波形選取時改為 `max(0, start_sec + 選取起點 - 預捲秒數)`。預捲預設 3 秒，可用 `#preroll-sec` 調整（0–15）。「倒退 5 秒」「快轉 5 秒」移動播放頭。顯示目前影片時間；播放頭落在本則 `[start_sec, end_sec)` 時 `.yt-card` 加上 `.is-in-clip`。切換片段只 cue 到該則預捲位置，不自動播放。影片面板展開時，選取或拖曳音框會把 YouTube cue 到 `clip.start_sec + 音框 start - 預捲秒數`；影片若正在播放則跳轉後繼續播，否則只定位不自動播放。播放片段音檔會暫停影片，播放影片會暫停音檔。影片播到其他片段時顯示該則並可用「跳到此則」切換編輯器。播放器下方提供 `#yt-open-link`，連到 `https://www.youtube.com/watch?v=<youtube_id>&t=<秒>s`，方便在 YouTube 對照目前位置。
 - 篩選為「全部」「有待加入」「已在資料集」。進度摘要顯示待加入與已在資料集的音框數。
