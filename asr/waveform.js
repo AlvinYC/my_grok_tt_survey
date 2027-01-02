@@ -286,6 +286,7 @@
     pending = null;
     activeId = "";
     emit();
+    if (typeof onSelect === "function") onSelect("");
   }
 
   function onPointerDown(event) {
@@ -336,8 +337,11 @@
       var hit = hitSegment(x);
       if (hit) setActive(hit.id);
       else {
+        activeId = "";
+        pending = null;
         if (audio) audio.currentTime = xToTime(x);
         draw();
+        if (typeof onSelect === "function") onSelect("");
       }
     } else if (drag.mode === "start" || drag.mode === "end") {
       var seg = findSegment(drag.id);

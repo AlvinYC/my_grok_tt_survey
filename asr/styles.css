@@ -634,6 +634,17 @@ h2 {
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
+.segment-card.is-locked {
+  background: #eef1f4;
+  color: var(--muted);
+}
+
+.segment-card.is-locked textarea,
+.segment-card.is-locked button {
+  opacity: 0.72;
+  cursor: pointer;
+}
+
 .segment-card textarea {
   width: 100%;
   min-height: 72px;
